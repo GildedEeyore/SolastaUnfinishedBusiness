@@ -246,6 +246,7 @@ internal static class ModUi
         "MysticalCloak",
         "NegativeEnergyFlood",
         "OathOfAncients",
+        "OathOfTheHoly",
         "OllamhHarp",
         "OrbOfSorcery",
         "PathOfTheBattlerager",

@@ -1,0 +1,16 @@
+Condition/&ConditionOathOfTheHolyBeaconOfLightDescription=Whenever the Paladin who created this beacon heals another creature with a spell or Lay On Hands, you also regain half as many Hit Points.
+Condition/&ConditionOathOfTheHolyBeaconOfLightTitle=Beacon of Light
+Condition/&ConditionOathOfTheHolyHolyDeliveranceDescription=If you start your turn Bloodied, you regain Hit Points equal to the Paladin's Charisma modifier plus their Proficiency Bonus.
+Condition/&ConditionOathOfTheHolyHolyDeliveranceTitle=Holy Deliverance
+Feature/&FeatureOathOfTheHolyInfusionOfLightDescription=When you cast a spell that deals Radiant damage, your Lay On Hands pool regains Hit Points equal to the total Radiant damage rolled, up to the pool's maximum of five times your Paladin level.
+Feature/&FeatureOathOfTheHolyInfusionOfLightTitle=Infusion of Light
+Feature/&FeatureOathOfTheHolyLightbringersAuraDescription=When you cast a spell or use Lay On Hands to restore Hit Points to a Bloodied creature within your Aura of Protection, that creature regains an extra 1d6 Hit Points.
+Feature/&FeatureOathOfTheHolyLightbringersAuraTitle=Lightbringer's Aura
+Feature/&PowerOathOfTheHolyBeaconOfLightDescription=As an action, expend one use of your Channel Divinity to wrap an ally within 60 feet in holy energy. For 1 minute, whenever you restore Hit Points to a creature other than that ally with a spell or Lay On Hands, the ally also regains half as many Hit Points.
+Feature/&PowerOathOfTheHolyBeaconOfLightTitle=Channel Divinity: Beacon of Light
+Feature/&PowerOathOfTheHolyHolyDeliveranceDescription=As a bonus action, you imbue your aura with holy light for 10 minutes. The 30-foot aura is filled with bright sunlight, and any ally who starts its turn Bloodied within it regains Hit Points equal to your Charisma modifier plus your Proficiency Bonus. Once you use this feature, you can't use it again until you finish a Long Rest, unless you expend a level 5 spell slot to restore it.
+Feature/&PowerOathOfTheHolyHolyDeliveranceRestoreDescription=Expend a level 5 spell slot to regain your use of Holy Deliverance.
+Feature/&PowerOathOfTheHolyHolyDeliveranceRestoreTitle=Restore Holy Deliverance
+Feature/&PowerOathOfTheHolyHolyDeliveranceTitle=Holy Deliverance
+Subclass/&OathOfTheHolyDescription=The Oath of the Holy unites Paladins who nurture life and wield the Light to heal and support others. Combining piety with martial skill, they hold to high morality, service to others and self-sacrifice: live in service of others of goodwill, ease the suffering of the innocent, and let the Light shine through you to drive back the darkness.
+Subclass/&OathOfTheHolyTitle=Oath of the Holy
