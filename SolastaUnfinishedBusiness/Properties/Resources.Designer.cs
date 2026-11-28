@@ -4715,9 +4715,9 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
-        public static byte[] PolymorphSelf {
+        public static byte[] Polymorph {
             get {
-                object obj = ResourceManager.GetObject("PolymorphSelf", resourceCulture);
+                object obj = ResourceManager.GetObject("Polymorph", resourceCulture);
                 return ((byte[])(obj));
             }
         }

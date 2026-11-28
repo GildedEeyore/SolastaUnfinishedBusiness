@@ -330,8 +330,12 @@ public static class RulesetImplementationManagerLocationPatcher
                 ? GadgetDefinitions.CreatureSex.Female
                 : GadgetDefinitions.CreatureSex.Male;
             var spawnOverrides = new SpawnOverrides();
+            //PATCH: supports the Transmuter's Shape-Shifter keeping mental scores on a self cast Polymorph
+            var keepMentalAbilityScores = effectForm.ShapeChangeForm.KeepMentalAbilityScores ||
+                                          Subclasses.WizardTransmuter.TryUseShapeShifterGameStatistics(
+                                              sourceCharacter, targetCharacter, formsParams.activeEffect);
             var rulesetMonster = new RulesetCharacterMonster(targetSubstitute, 0, spawnOverrides,
-                creatureSex, targetCharacter, effectForm.ShapeChangeForm.KeepMentalAbilityScores);
+                creatureSex, targetCharacter, keepMentalAbilityScores);
             var sourceFaction = sourceCharacter.CurrentFaction.Name ?? string.Empty;
             var sourceAbilityBonus = formsParams.activeEffect.ComputeSourceAbilityBonus(sourceCharacter);
             var proficiencyBonus = formsParams.activeEffect.ComputeSourceProficiencyBonus(sourceCharacter);
@@ -356,8 +360,11 @@ public static class RulesetImplementationManagerLocationPatcher
             service.ReplaceCharacter(entityImplementation, character);
 
             //PATCH: enforces concentration on shape change spell
+            //PATCH: also keeps concentration on a Polymorph cast on oneself as the caster is replaced
             if (formsParams.activeEffect is RulesetEffectSpell rulesetEffectSpell &&
-                rulesetEffectSpell.SpellDefinition.Name == SpellBuilders.ShapechangeName)
+                (rulesetEffectSpell.SpellDefinition.Name == SpellBuilders.ShapechangeName ||
+                 (rulesetEffectSpell.SpellDefinition.Name == SpellBuilders.PolymorphName &&
+                  targetCharacter == sourceCharacter)))
             {
                 rulesetMonster.concentratedSpell = rulesetEffectSpell;
             }

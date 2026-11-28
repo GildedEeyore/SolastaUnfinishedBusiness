@@ -19,7 +19,6 @@ using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.SpellDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.ConditionDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionDamageAffinitys;
-using static SolastaUnfinishedBusiness.Api.DatabaseHelper.MonsterDefinitions;
 using static SolastaUnfinishedBusiness.Builders.Features.AutoPreparedSpellsGroupBuilder;
 
 namespace SolastaUnfinishedBusiness.Subclasses;
@@ -58,6 +57,7 @@ public sealed class WizardTransmuter : AbstractSubclass
     private static readonly HashSet<FeatureDefinitionPower> StonePowers = [];
 
     private static FeatureDefinitionPower _powerStone;
+    private static FeatureDefinitionPower _powerShapeShifterGameStatistics;
     private static FeatureDefinitionPower _powerPotentStone;
     private static FeatureDefinition _featurePotentStone;
     private static ConditionDefinition _conditionDarkvision;
@@ -274,30 +274,38 @@ public sealed class WizardTransmuter : AbstractSubclass
 
         // Shape-Shifter
 
-        var spellPolymorphSelf = BuildPolymorphSelf();
+        var spellPolymorph = SpellBuilders.Polymorph;
 
         var autoPreparedSpellsShapeShifter = FeatureDefinitionAutoPreparedSpellsBuilder
             .Create($"AutoPreparedSpells{Name}ShapeShifter")
             .SetGuiPresentationNoContent(true)
             .SetAutoTag(SpellTag)
-            .SetPreparedSpellGroups(BuildSpellGroup(10, spellPolymorphSelf))
+            .SetPreparedSpellGroups(BuildSpellGroup(10, spellPolymorph))
             .SetSpellcastingClass(CharacterClassDefinitions.Wizard)
             .AddToDB();
 
         var powerShapeShifter = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}ShapeShifter")
-            .SetGuiPresentation(Category.Feature, spellPolymorphSelf)
+            .SetGuiPresentation(Category.Feature, spellPolymorph)
             .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
             .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
             .AddToDB();
 
         powerShapeShifter.AddCustomSubFeatures(
-            new MagicEffectFinishedByMeFreeCast(powerShapeShifter, spellPolymorphSelf.Name));
+            new MagicEffectFinishedByMeFreeCast(powerShapeShifter, SpellBuilders.PolymorphName));
+
+        // the Game Statistics modification on a Polymorph that targets yourself, once per Long Rest
+        _powerShapeShifterGameStatistics = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}ShapeShifterGameStatistics")
+            .SetGuiPresentation(Category.Feature, spellPolymorph)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+            .AddToDB();
 
         var featureSetShapeShifter = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ShapeShifter")
             .SetGuiPresentation($"Power{Name}ShapeShifter", Category.Feature)
-            .SetFeatureSet(autoPreparedSpellsShapeShifter, powerShapeShifter)
+            .SetFeatureSet(autoPreparedSpellsShapeShifter, powerShapeShifter, _powerShapeShifterGameStatistics)
             .AddToDB();
 
         // LEVEL 14
@@ -683,44 +691,32 @@ public sealed class WizardTransmuter : AbstractSubclass
     // Shape-Shifter
     //
 
-    private static SpellDefinition BuildPolymorphSelf()
+    // called when a shape change form is applied: a Polymorph you cast on yourself keeps your Intelligence,
+    // Wisdom, and Charisma scores once per Long Rest
+    internal static bool TryUseShapeShifterGameStatistics(
+        RulesetCharacter source, RulesetCharacter target, RulesetEffect rulesetEffect)
     {
-        var shapes = new[]
+        if (_powerShapeShifterGameStatistics == null ||
+            source == null ||
+            source != target ||
+            rulesetEffect is not RulesetEffectSpell rulesetEffectSpell ||
+            rulesetEffectSpell.SpellDefinition.Name != SpellBuilders.PolymorphName ||
+            !source.HasAnyFeature(_powerShapeShifterGameStatistics))
         {
-            MonsterDefinitions.WildshapeBlackBear, WildShapeBrownBear, WildshapeDirewolf, WildShapeBadlandsSpider,
-            WildshapeDeepSpider, WildShapeApe, WildShapeGiant_Eagle, WildshapeTiger_Drake, WildShapeTundraTiger
-        };
+            return false;
+        }
 
-        return SpellDefinitionBuilder
-            .Create($"{Name}PolymorphSelf")
-            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("PolymorphSelf", Resources.PolymorphSelf, 128))
-            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
-            .SetSpellLevel(4)
-            .SetCastingTime(ActivationTime.Action)
-            .SetSomaticComponent(true)
-            .SetVerboseComponent(true)
-            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
-            .SetRequiresConcentration(true)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetParticleEffectParameters(FeatureDefinitionPowers.PowerDruidWildShape)
-                    .SetDurationData(DurationType.Hour, 1)
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .SetShapeChangeForm(
-                                ShapeChangeForm.Type.FreeListSelection,
-                                true,
-                                ConditionDefinitions.ConditionWildShapeSubstituteForm,
-                                [
-                                    .. shapes.Select(x =>
-                                        new ShapeOptionDescription { requiredLevel = 1, substituteMonster = x })
-                                ])
-                            .Build())
-                    .Build())
-            .AddToDB();
+        var usablePower = PowerProvider.Get(_powerShapeShifterGameStatistics, source);
+
+        if (source.GetRemainingUsesOfPower(usablePower) == 0)
+        {
+            return false;
+        }
+
+        source.UsePower(usablePower);
+        source.LogCharacterUsedPower(_powerShapeShifterGameStatistics);
+
+        return true;
     }
 
     // once per Long Rest, casting the spell with a spell slot gives the slot back

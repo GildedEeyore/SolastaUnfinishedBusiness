@@ -257,6 +257,7 @@ internal static class ModUi
         "PatronCelestial",
         "PatronSoulBlade",
         "PatronUndead",
+        "Polymorph",
         "PowerWordFortify",
         "PowerWordHeal",
         "PowerWordKill",
