@@ -290,6 +290,7 @@ internal static class ModUi
         "RangerFeyWanderer",
         "RangerGloomStalker",
         "RangerWildMaster",
+        "RangerWinterWalker",
         "RayOfSickness",
         "RemarkableTechnique",
         "ResonatingStrike",
