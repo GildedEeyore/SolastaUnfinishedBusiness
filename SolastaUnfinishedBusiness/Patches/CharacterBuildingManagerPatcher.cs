@@ -337,6 +337,7 @@ public static class CharacterBuildingManagerPatcher
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardAbjuration.SpellTag);
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardEvocation.SpellTag);
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardConjurer.SpellTag);
+                hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardDiviner.SpellTag);
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardTransmuter.SpellTag);
             }
 

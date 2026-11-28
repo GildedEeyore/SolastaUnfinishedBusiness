@@ -89,6 +89,7 @@ internal static class SubclassesContext
         WizardAbjuration.LateLoad();
         WizardConjurer.LateLoad();
         WizardDeadMaster.LateLoad();
+        WizardDiviner.LateLoad();
         WizardEvocation.LateLoad();
         WizardTransmuter.LateLoad();
     }
