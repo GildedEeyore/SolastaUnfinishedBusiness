@@ -87,8 +87,10 @@ internal static class SubclassesContext
         RangerSurvivalist.LateLoad();
         SorcerousFieldManipulator.LateLoad();
         WizardAbjuration.LateLoad();
+        WizardConjurer.LateLoad();
         WizardDeadMaster.LateLoad();
         WizardEvocation.LateLoad();
+        WizardTransmuter.LateLoad();
     }
 
     private static void RegisterClassesContext()

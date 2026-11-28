@@ -4705,6 +4705,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] AlterSelf {
+            get {
+                object obj = ResourceManager.GetObject("AlterSelf", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PolymorphSelf {
+            get {
+                object obj = ResourceManager.GetObject("PolymorphSelf", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] SnillocSnowballStorm {
             get {
                 object obj = ResourceManager.GetObject("SnillocSnowballStorm", resourceCulture);
@@ -5508,6 +5528,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] WizardDeadMaster {
             get {
                 object obj = ResourceManager.GetObject("WizardDeadMaster", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] WizardConjurer {
+            get {
+                object obj = ResourceManager.GetObject("WizardConjurer", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] WizardTransmuter {
+            get {
+                object obj = ResourceManager.GetObject("WizardTransmuter", resourceCulture);
                 return ((byte[])(obj));
             }
         }

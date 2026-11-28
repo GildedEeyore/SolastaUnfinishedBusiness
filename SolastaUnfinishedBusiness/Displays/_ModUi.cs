@@ -33,6 +33,7 @@ internal static class ModUi
     [
         "AbiDalzimHorridWilting",
         "AganazzarScorcher",
+        "AlterSelf",
         "AnstruthHarp",
         "ArcaneVigor",
         "AshardalonStride",
@@ -351,9 +352,11 @@ internal static class ModUi
         "WitherAndBloom",
         "WizardAbjuration",
         "WizardBladeDancer",
+        "WizardConjurer",
         "WizardEvocation",
         "WizardGraviturgist",
         "WizardTheurgy",
+        "WizardTransmuter",
         "WizardWarMagic",
         "WrathfulSmite",
         "YolandesRegalPresence"

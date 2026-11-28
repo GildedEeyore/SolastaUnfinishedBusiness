@@ -324,6 +324,7 @@ internal static class SpellsContext
 
         // 2nd level
         RegisterSpell(BuildAganazzarScorcher(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(AlterSelf, 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildArcaneVigor(), 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(BindingIce, 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildBorrowedKnowledge(), 0, SpellListBard, SpellListCleric, SpellListWarlock, SpellListWizard);
