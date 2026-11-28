@@ -45,6 +45,8 @@ internal static class SpellPointsContext
             (RoguishArcaneScoundrel.CastSpellName, SharedSpellsContext.OneThirdCastingSlots,
                 SpellPointsOneThirdCastingSlots),
             (MartialSpellShield.CastSpellName, SharedSpellsContext.OneThirdCastingSlots,
+                SpellPointsOneThirdCastingSlots),
+            (WayOfTheMysticArts.CastSpellName, SharedSpellsContext.OneThirdCastingSlots,
                 SpellPointsOneThirdCastingSlots)
         ];
 

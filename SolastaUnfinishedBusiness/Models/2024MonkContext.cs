@@ -979,6 +979,7 @@ public static partial class Tabletop2024Context
                 rulesetCharacter.UsedKiPoints = 0;
                 rulesetCharacter.KiPointsAltered?.Invoke(rulesetCharacter, rulesetCharacter.RemainingKiPoints);
                 rulesetCharacter.ReceiveHealing(healing, true, rulesetCharacter.Guid);
+                WayOfTheMysticArts.RecoverSpellSlot(rulesetCharacter);
                 EffectHelpers.StartVisualEffect(
                     character, character, PowerTraditionOpenHandWholenessOfBody, EffectHelpers.EffectType.Caster);
             }

@@ -1821,6 +1821,12 @@ public static class RulesetCharacterPatcher
                 WizardDiviner.OnLongRestFinished(__instance);
             }
 
+            //PATCH: Warrior of the Mystic Arts Mystic Focus recovers a spell slot with focus points on a short rest
+            if (!simulate && restType == RestType.ShortRest)
+            {
+                WayOfTheMysticArts.RecoverSpellSlot(__instance);
+            }
+
             // The player isn't recharging the shared pool features, just the pool.
             // Hide the features that use the pool from the UI.
             foreach (var feature in __instance.RecoveredFeatures
