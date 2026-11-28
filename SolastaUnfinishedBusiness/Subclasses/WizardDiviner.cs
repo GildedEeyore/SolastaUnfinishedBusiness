@@ -133,10 +133,23 @@ public sealed class WizardDiviner : AbstractSubclass
                     .Build())
             .AddToDB();
 
+        var powerThirdEyeComprehendLanguages = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Name}ThirdEyeComprehendLanguages")
+            .SetGuiPresentation(Category.Feature, ComprehendLanguages)
+            .SetSharedPool(ActivationTime.BonusAction, powerThirdEye)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create(ComprehendLanguages)
+                    .SetDurationData(DurationType.UntilAnyRest)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddToDB();
+
         var featureSetThirdEye = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ThirdEye")
             .SetGuiPresentation($"Power{Name}ThirdEye", Category.Feature)
-            .SetFeatureSet(powerThirdEye, powerThirdEyeDarkvision, powerThirdEyeSeeInvisibility)
+            .SetFeatureSet(powerThirdEye, powerThirdEyeDarkvision, powerThirdEyeSeeInvisibility,
+                powerThirdEyeComprehendLanguages)
             .AddToDB();
 
         // LEVEL 14
