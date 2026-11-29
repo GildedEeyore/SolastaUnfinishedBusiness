@@ -331,22 +331,61 @@ internal static partial class SpellBuilders
 
     private sealed class MoveStepStartedEctoplasmicTrail(
         FeatureDefinitionPower powerEctoplasm,
-        ConditionDefinition conditionEctoplasm) : IMoveStepStarted
+        ConditionDefinition conditionEctoplasm) : IMoveStepStarted, ICharacterBeforeTurnEndListener
     {
-        public void MoveStepStarted(GameLocationCharacter mover, int3 source, int3 destination)
+        // last cell each cloaked character stood in that was not shared with another creature
+        private static readonly Dictionary<ulong, int3> LastFreePosition = [];
+
+        private static IEnumerable<GameLocationCharacter> OccupantsAt(GameLocationCharacter mover, int3 position)
         {
             var locationCharacterService = ServiceRepository.GetService<IGameLocationCharacterService>();
-            var targets =
-                (Gui.Battle?.AllContenders ??
-                 locationCharacterService.PartyCharacters.Union(locationCharacterService.GuestCharacters))
+
+            return (Gui.Battle?.AllContenders ??
+                    locationCharacterService.PartyCharacters.Union(locationCharacterService.GuestCharacters))
                 .Where(x =>
                     x != mover &&
                     x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
-                    // the step enters a cell occupied by this creature
-                    DistanceCalculation.GetDistanceFromCharacter(x, destination) < 1 &&
-                    // covered only once
-                    !x.RulesetCharacter.HasConditionOfCategoryAndType(
-                        AttributeDefinitions.TagEffect, conditionEctoplasm.Name))
+                    DistanceCalculation.GetDistanceFromCharacter(x, position) < 1);
+        }
+
+        public void OnCharacterBeforeTurnEnded(GameLocationCharacter locationCharacter)
+        {
+            // if the turn ends in a space shared with a creature, return to the last unoccupied space
+            if (!LastFreePosition.TryGetValue(locationCharacter.Guid, out var lastFree))
+            {
+                return;
+            }
+
+            LastFreePosition.Remove(locationCharacter.Guid);
+
+            if (lastFree != locationCharacter.LocationPosition &&
+                OccupantsAt(locationCharacter, locationCharacter.LocationPosition).Any())
+            {
+                locationCharacter.MyExecuteActionTacticalMove(lastFree);
+            }
+        }
+
+        public void MoveStepStarted(GameLocationCharacter mover, int3 source, int3 destination)
+        {
+            if (!OccupantsAt(mover, source).Any())
+            {
+                LastFreePosition[mover.Guid] = source;
+            }
+
+            var occupants = OccupantsAt(mover, destination).ToArray();
+
+            if (occupants.Length == 0)
+            {
+                return;
+            }
+
+            // occupied spaces count as Difficult Terrain: the step costs one extra 5 ft
+            mover.UsedTacticalMoves++;
+            mover.UsedTacticalMovesChanged?.Invoke(mover);
+
+            var targets = occupants
+                .Where(x => !x.RulesetCharacter.HasConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionEctoplasm.Name))
                 .ToArray();
 
             if (targets.Length == 0)
