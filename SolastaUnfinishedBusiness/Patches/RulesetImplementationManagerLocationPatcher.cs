@@ -363,7 +363,7 @@ public static class RulesetImplementationManagerLocationPatcher
             //PATCH: also keeps concentration on a Polymorph cast on oneself as the caster is replaced
             if (formsParams.activeEffect is RulesetEffectSpell rulesetEffectSpell &&
                 (rulesetEffectSpell.SpellDefinition.Name == SpellBuilders.ShapechangeName ||
-                 (rulesetEffectSpell.SpellDefinition.Name == SpellBuilders.PolymorphName &&
+                 (rulesetEffectSpell.SpellDefinition.Name.StartsWith(SpellBuilders.PolymorphName) &&
                   targetCharacter == sourceCharacter)))
             {
                 rulesetMonster.concentratedSpell = rulesetEffectSpell;

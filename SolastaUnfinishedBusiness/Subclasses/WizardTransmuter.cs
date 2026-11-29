@@ -700,7 +700,7 @@ public sealed class WizardTransmuter : AbstractSubclass
             source == null ||
             source != target ||
             rulesetEffect is not RulesetEffectSpell rulesetEffectSpell ||
-            rulesetEffectSpell.SpellDefinition.Name != SpellBuilders.PolymorphName ||
+            !rulesetEffectSpell.SpellDefinition.Name.StartsWith(SpellBuilders.PolymorphName) ||
             !source.HasAnyFeature(_powerShapeShifterGameStatistics))
         {
             return false;
