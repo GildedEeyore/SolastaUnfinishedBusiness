@@ -784,6 +784,18 @@ public static class CharacterActionMagicEffectPatcher
                     continue;
                 }
 
+                //PATCH: support for Sentinel (2024) Guardian on a spell attack hit
+                if (__instance.AttackRollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess &&
+                    rulesetEffect.EffectDescription.RangeType is RangeType.MeleeHit or RangeType.RangeHit)
+                {
+                    var sentinelEvents = Feats.Feats2024.HandleSentinelGuardian(actingCharacter, target);
+
+                    while (sentinelEvents.MoveNext())
+                    {
+                        yield return sentinelEvents.Current;
+                    }
+                }
+
                 //PATCH: support for Sentinel Fighting Style - allows attacks of opportunity on enemies attacking allies
                 var extraAttacksOfOpportunityEvents =
                     AttacksOfOpportunity.ProcessOnCharacterAttackFinished(battleManager,

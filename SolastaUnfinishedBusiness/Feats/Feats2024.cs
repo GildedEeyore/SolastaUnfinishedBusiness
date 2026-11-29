@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
@@ -53,6 +54,21 @@ internal static class Feats2024
         GroupFeats.FeatGroupTwoHandedCombat.AddFeats(featGreatWeaponMaster);
         GroupFeats.FeatGroupMeleeCombat.AddFeats(featShieldMaster, featGreatWeaponMaster, groupCrusher, groupGrappler);
         GroupFeats.FeatGroupUnarmoredCombat.AddFeats(groupGrappler);
+
+        var featSharpshooter = BuildSharpshooter();
+        var featSkulker = BuildSkulker();
+
+        feats.AddRange(featSharpshooter, featSkulker);
+
+        var groupSentinel = BuildSentinel(feats);
+        var groupPolearmMaster = BuildPolearmMaster(feats);
+        var groupSpellSubterfuge = BuildSpellSubterfuge(feats);
+
+        GroupFeats.FeatGroupRangedCombat.AddFeats(featSharpshooter);
+        GroupFeats.FeatGroupAgilityCombat.AddFeats(featSkulker);
+        GroupFeats.FeatGroupDefenseCombat.AddFeats(groupSentinel);
+        GroupFeats.FeatGroupMeleeCombat.AddFeats(groupSentinel, groupPolearmMaster);
+        GroupFeats.FeatGroupSpellCombat.AddFeats(groupSpellSubterfuge);
     }
 
     private static bool IsFinesse(RulesetItem rulesetItem)
@@ -1170,6 +1186,476 @@ internal static class Feats2024
             attacker.UsedSpecialFeatures.TryAdd(SpecialFeatureName, 0);
 
             yield return GrappleContext.CustomBehaviorGrapple.ExecuteGrapple(false, attacker, defender);
+        }
+    }
+
+    #endregion
+
+    #region Sharpshooter (2024)
+
+    private static bool IsRangedWeapon(RulesetAttackMode attackMode, RulesetItem item, RulesetCharacter character)
+    {
+        var itemDefinition = attackMode?.SourceDefinition as ItemDefinition ?? item?.ItemDefinition;
+
+        return itemDefinition?.WeaponDescription?.WeaponTypeDefinition.WeaponProximity == AttackProximity.Range;
+    }
+
+    private static FeatDefinition BuildSharpshooter()
+    {
+        const string NAME = "FeatSharpshooter2024";
+
+        var featureSharpshooter = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentation(NAME, Category.Feat, Gui.NoLocalization)
+            .AddCustomSubFeatures(
+                new ModifyAttackActionModifierBypassCover(),
+                // Firing in Melee
+                new RemoveRangedAttackInMeleeDisadvantage(IsRangedWeapon),
+                // Long Shots
+                new BumpWeaponWeaponAttackRangeToMax(IsRangedWeapon))
+            .AddToDB();
+
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Misaye, featureSharpshooter)
+            .SetAbilityScorePrerequisite(AttributeDefinitions.Dexterity, 13)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .AddToDB();
+    }
+
+    private sealed class ModifyAttackActionModifierBypassCover : IModifyAttackActionModifier
+    {
+        public void OnAttackComputeModifier(
+            RulesetCharacter myself,
+            RulesetCharacter defender,
+            BattleDefinitions.AttackProximity attackProximity,
+            RulesetAttackMode attackMode,
+            string effectName,
+            ref ActionModifier attackModifier)
+        {
+            // only ranged weapon attacks, never total cover
+            if (attackProximity == BattleDefinitions.AttackProximity.PhysicalRange &&
+                attackMode != null &&
+                attackModifier.coverType is CoverType.Half or CoverType.ThreeQuarter)
+            {
+                attackModifier.coverType = CoverType.None;
+            }
+        }
+    }
+
+    #endregion
+
+    #region Sentinel (2024)
+
+    internal sealed class Sentinel2024Marker : CustomReactionAttack
+    {
+        internal static readonly Sentinel2024Marker Mark = new();
+
+        private Sentinel2024Marker()
+        {
+            Name = "ReactionAttackSentinel";
+        }
+    }
+
+    // Guardian: an enemy within 5 feet disengaged or hit somebody else
+    internal static IEnumerator HandleSentinelGuardian(
+        GameLocationCharacter enemy, GameLocationCharacter target)
+    {
+        if (Gui.Battle == null)
+        {
+            yield break;
+        }
+
+        var actionManager = ServiceRepository.GetService<IGameLocationActionService>() as GameLocationActionManager;
+        var battleManager = ServiceRepository.GetService<IGameLocationBattleService>() as GameLocationBattleManager;
+
+        foreach (var unit in Gui.Battle.AllContenders
+                     .Where(u =>
+                         u != enemy &&
+                         u != target &&
+                         u.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                         enemy.IsOppositeSide(u.Side) &&
+                         u.IsWithinRange(enemy, 1))
+                     .ToArray())
+        {
+            foreach (var marker in unit.RulesetCharacter.GetSubFeaturesByType<Sentinel2024Marker>()
+                         .Where(x => x.IsValid(unit, enemy)))
+            {
+                yield return marker.Process(unit, enemy, null, battleManager, actionManager, false);
+            }
+        }
+    }
+
+    private static FeatDefinition BuildSentinel(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatSentinel2024";
+        const string FAMILY = "Sentinel2024";
+
+        var conditionHalted = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Halted")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionRestrained)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(FeatureDefinitionMovementAffinitys.MovementAffinityConditionRestrained)
+            .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
+            .AddToDB();
+
+        var featureSentinel = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(Sentinel2024Marker.Mark, new PhysicalAttackBeforeHitConfirmedHalt(conditionHalted))
+            .AddToDB();
+
+        var featStr = BuildStrOrDexVariant(
+            $"{NAME}Str", FAMILY, AttributeModifierCreed_Of_Einar, featureSentinel);
+        var featDex = BuildStrOrDexVariant(
+            $"{NAME}Dex", FAMILY, AttributeModifierCreed_Of_Misaye, featureSentinel);
+
+        feats.AddRange(featStr, featDex);
+
+        return GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupSentinel2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featDex);
+    }
+
+    private static FeatDefinition BuildStrOrDexVariant(
+        string name, string family, FeatureDefinition abilityScoreIncrease, FeatureDefinition feature)
+    {
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(abilityScoreIncrease, feature)
+            .SetValidators(ValidatorsFeat.IsLevel4, IsStrengthOrDexterity13)
+            .SetFeatFamily(family)
+            .AddToDB();
+    }
+
+    private sealed class PhysicalAttackBeforeHitConfirmedHalt(ConditionDefinition conditionHalted)
+        : IPhysicalAttackBeforeHitConfirmedOnEnemy
+    {
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetActor;
+
+            if (rulesetAttacker == null ||
+                rulesetDefender == null ||
+                attackMode.ActionType != ActionType.Reaction ||
+                attackMode.AttackTags.Contains(AttacksOfOpportunity.NotAoOTag))
+            {
+                yield break;
+            }
+
+            ServiceRepository.GetService<IGameLocationActionService>()
+                .StopCharacterActions(defender, CharacterAction.InterruptionType.ForcedMovement);
+
+            rulesetDefender.InflictCondition(
+                conditionHalted.Name,
+                DurationType.Round,
+                0,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                conditionHalted.Name,
+                0,
+                0,
+                0);
+        }
+    }
+
+    #endregion
+
+    #region Polearm Master (2024)
+
+    private static FeatDefinition BuildPolearmMaster(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatPolearmMaster2024";
+        const string FAMILY = "PolearmMaster2024";
+
+        var featurePolearmMaster = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(
+                // Reactive Strike
+                new CanMakeAoOOnReachEntered
+                {
+                    WeaponValidator = (mode, _, _) => ValidatorsWeapon.IsPolearmType(mode)
+                },
+                // Pole Strike
+                new AddPolearmFollowUpAttack(WeaponTypeDefinitions.QuarterstaffType),
+                new AddPolearmFollowUpAttack(WeaponTypeDefinitions.SpearType),
+                new AddPolearmFollowUpAttack(CustomWeaponsContext.HalberdWeaponType),
+                new AddPolearmFollowUpAttack(CustomWeaponsContext.PikeWeaponType),
+                new AddPolearmFollowUpAttack(CustomWeaponsContext.LongMaceWeaponType))
+            .AddToDB();
+
+        var featStr = BuildStrOrDexVariant(
+            $"{NAME}Str", FAMILY, AttributeModifierCreed_Of_Einar, featurePolearmMaster);
+        var featDex = BuildStrOrDexVariant(
+            $"{NAME}Dex", FAMILY, AttributeModifierCreed_Of_Misaye, featurePolearmMaster);
+
+        feats.AddRange(featStr, featDex);
+
+        return GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupPolearmMaster2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featDex);
+    }
+
+    #endregion
+
+    #region Skulker
+
+    private sealed class SkulkerMarker
+    {
+        internal static readonly SkulkerMarker Mark = new();
+    }
+
+    private static FeatDefinition BuildSkulker()
+    {
+        const string NAME = "FeatSkulker";
+
+        var senseBlindsight = FeatureDefinitionSenseBuilder
+            .Create($"Sense{NAME}Blindsight")
+            .SetGuiPresentation(NAME, Category.Feat, Gui.NoLocalization)
+            .SetSense(SenseMode.Type.Blindsight, 2)
+            .AddCustomSubFeatures(SkulkerMarker.Mark)
+            .AddToDB();
+
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Misaye, senseBlindsight)
+            .SetAbilityScorePrerequisite(AttributeDefinitions.Dexterity, 13)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .AddToDB();
+    }
+
+    internal static bool HasSkulker(RulesetCharacter character)
+    {
+        return character != null && character.HasSubFeatureOfType<SkulkerMarker>();
+    }
+
+    // Fog of War
+    internal static void AddFogOfWarAdvantage(GameLocationCharacter character, ActionModifier actionModifier)
+    {
+        if (Gui.Battle != null && HasSkulker(character.RulesetCharacter))
+        {
+            actionModifier.AbilityCheckAdvantageTrends.Add(
+                new TrendInfo(1, FeatureSourceType.Feat, "FeatSkulker", null));
+        }
+    }
+
+    #endregion
+
+    #region Spell Subterfuge
+
+    private sealed class SneakyCastingMarker
+    {
+        internal static readonly SneakyCastingMarker Mark = new();
+    }
+
+    private const string SneakyCastingPending = "SneakyCastingPending";
+
+    // true when no enemy can see the character other than through three-quarters or total cover
+    private static bool IsHiddenFromAllEnemies(GameLocationCharacter character)
+    {
+        if (Gui.Battle == null ||
+            ServiceRepository.GetService<IGameLocationBattleService>() is not GameLocationBattleManager battleManager)
+        {
+            return true;
+        }
+
+        foreach (var enemy in Gui.Battle.AllContenders
+                     .Where(x =>
+                         x.IsOppositeSide(character.Side) &&
+                         x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false })
+                     .ToArray())
+        {
+            if (!enemy.CanPerceiveTarget(character))
+            {
+                continue;
+            }
+
+            // trace a ranged spell attack from the enemy to find the cover in between
+            var attackParams = new BattleDefinitions.AttackEvaluationParams();
+
+            attackParams.FillForMagic(
+                enemy,
+                enemy.LocationPosition,
+                SpellDefinitions.FireBolt.EffectDescription,
+                "FireBolt",
+                character,
+                character.LocationPosition,
+                new ActionModifier());
+
+            if (battleManager.CanAttack(attackParams) &&
+                attackParams.attackModifier.coverType is not (CoverType.ThreeQuarter or CoverType.Full))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Sneaky Casting: returns true when the stealth check is postponed to the end of the turn
+    internal static bool TrySneakyCasting(GameLocationCharacter character, CharacterAction action)
+    {
+        if (Gui.Battle == null ||
+            Gui.Battle.ActiveContender != character ||
+            character.RulesetCharacter?.HasSubFeatureOfType<SneakyCastingMarker>() != true)
+        {
+            return false;
+        }
+
+        var isSpellAttackOrVerbal = action switch
+        {
+            CharacterActionCastSpell cast =>
+                cast.ActiveSpell.SpellDefinition.VerboseComponent ||
+                cast.ActiveSpell.SpellDefinition.EffectDescription.RangeType
+                    is RangeType.MeleeHit or RangeType.RangeHit,
+            _ => false
+        };
+
+        if (!isSpellAttackOrVerbal)
+        {
+            return false;
+        }
+
+        character.UsedSpecialFeatures.TryAdd(SneakyCastingPending, 0);
+
+        return true;
+    }
+
+    private sealed class CharacterBeforeTurnEndSneakyCasting : ICharacterBeforeTurnEndListener
+    {
+        public void OnCharacterBeforeTurnEnded(GameLocationCharacter locationCharacter)
+        {
+            if (!locationCharacter.UsedSpecialFeatures.Remove(SneakyCastingPending) ||
+                !locationCharacter.Stealthy ||
+                IsHiddenFromAllEnemies(locationCharacter))
+            {
+                return;
+            }
+
+            locationCharacter.SetStealthy(false);
+        }
+    }
+
+    private static FeatDefinition BuildSpellSubterfuge(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatSpellSubterfuge";
+        const string FAMILY = "SpellSubterfuge";
+
+        var featureSneakyCasting = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}SneakyCasting")
+            .SetGuiPresentation(Category.Feature)
+            .AddCustomSubFeatures(SneakyCastingMarker.Mark, new CharacterBeforeTurnEndSneakyCasting())
+            .AddToDB();
+
+        var variants = new List<FeatDefinition>();
+
+        foreach (var (abilityScoreIncrease, abilityScore, postfix) in
+                 new (FeatureDefinition, string, string)[]
+                 {
+                     (AttributeModifierCreed_Of_Pakri, AttributeDefinitions.Intelligence, "Int"),
+                     (AttributeModifierCreed_Of_Maraike, AttributeDefinitions.Wisdom, "Wis"),
+                     (AttributeModifierCreed_Of_Solasta, AttributeDefinitions.Charisma, "Cha")
+                 })
+        {
+            var powerShroudingSpells = FeatureDefinitionPowerBuilder
+                .Create($"Power{NAME}{postfix}ShroudingSpells")
+                .SetGuiPresentation($"Power{NAME}ShroudingSpells", Category.Feature)
+                .SetUsesAbilityBonus(ActivationTime.NoCost, RechargeRate.LongRest, abilityScore)
+                .SetShowCasting(false)
+                .AddToDB();
+
+            powerShroudingSpells.AddCustomSubFeatures(
+                ModifyPowerVisibility.Hidden,
+                new MagicEffectFinishedByMeShroudingSpells(powerShroudingSpells));
+
+            variants.Add(FeatDefinitionWithPrerequisitesBuilder
+                .Create($"{NAME}{postfix}")
+                .SetGuiPresentation(Category.Feat)
+                .SetFeatures(abilityScoreIncrease, powerShroudingSpells, featureSneakyCasting)
+                .SetValidators(ValidatorsFeat.IsLevel4)
+                .SetMustCastSpellsPrerequisite()
+                .SetFeatFamily(FAMILY)
+                .AddToDB());
+        }
+
+        feats.AddRange(variants);
+
+        var group = GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupSpellSubterfuge", FAMILY, ValidatorsFeat.IsLevel4, [.. variants]);
+
+        group.mustCastSpellsPrerequisite = !Main.Settings.DisableCastSpellPreRequisitesOnModFeats;
+
+        return group;
+    }
+
+    private sealed class MagicEffectFinishedByMeShroudingSpells(FeatureDefinitionPower powerShroudingSpells)
+        : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            // only action spells that expend a spell slot
+            if (Gui.Battle == null ||
+                rulesetAttacker is not { IsDeadOrDyingOrUnconscious: false } ||
+                action is not CharacterActionCastSpell
+                {
+                    Countered: false, ExecutionFailed: false, ActionId: Id.CastMain
+                } actionCastSpell ||
+                actionCastSpell.ActiveSpell is not { OriginItem: null, SlotLevel: > 0 } activeSpell ||
+                activeSpell.SpellDefinition.SpellLevel == 0 ||
+                attacker.GetActionTypeStatus(ActionType.Bonus) != ActionStatus.Available)
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(powerShroudingSpells, rulesetAttacker);
+
+            if (rulesetAttacker.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            var accepted = false;
+
+            yield return attacker.MyReactToSpendPower(
+                usablePower,
+                attacker,
+                "ShroudingSpells",
+                reactionValidated: () => accepted = true);
+
+            if (!accepted)
+            {
+                yield break;
+            }
+
+            // Dash spends the bonus action and Hide comes with it
+            ServiceRepository.GetService<IGameLocationActionService>()
+                .ExecuteInstantSingleAction(new CharacterActionParams(attacker, Id.DashBonus));
+
+            if (IsHiddenFromAllEnemies(attacker))
+            {
+                attacker.SetStealthy(true);
+            }
         }
     }
 
