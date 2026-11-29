@@ -10,7 +10,9 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Properties;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterClassDefinitions;
@@ -172,7 +174,7 @@ public sealed class DomainShadow : AbstractSubclass
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
-            .SetGuiPresentation(Category.Subclass, CharacterSubclassDefinitions.DomainOblivion)
+            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.DomainShadow, 256))
             .AddFeaturesAtLevel(1, autoPreparedSpellsDomainShadow, bonusCantripDomainShadow)
             .AddFeaturesAtLevel(2, featureSetShadowform, powerDevouringPlague)
             .AddFeaturesAtLevel(6, powerDispersion)
