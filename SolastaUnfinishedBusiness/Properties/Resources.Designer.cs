@@ -65,6 +65,9 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] DomainShadow {
             get {
                 object obj = ResourceManager.GetObject("DomainShadow", resourceCulture);
+        public static byte[] DomainWar {
+            get {
+                object obj = ResourceManager.GetObject("DomainWar", resourceCulture);
                 return ((byte[])(obj));
             }
         }
