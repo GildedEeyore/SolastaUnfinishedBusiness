@@ -185,16 +185,31 @@ public sealed class WizardConjurer : AbstractSubclass
                     .AddToDB())
             .AddToDB();
 
+        // the activated power only arms this condition; the next qualifying summon spell then splits
+        var conditionSplinteredSummonsReady = ConditionDefinitionBuilder
+            .Create($"Condition{Name}SplinteredSummonsReady")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .AddToDB();
+
         var powerSplinteredSummons = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SplinteredSummons")
             .SetGuiPresentation(Category.Feature, ConjureElemental)
             .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
-            .SetShowCasting(false)
-            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionSplinteredSummonsReady))
+                    .SetParticleEffectParameters(ConjureElemental)
+                    .Build())
             .AddToDB();
 
         powerSplinteredSummons.AddCustomSubFeatures(
-            new MagicEffectFinishedByMeSplinteredSummons(powerSplinteredSummons, conditionSplinteredSummons));
+            new MagicEffectFinishedByMeSplinteredSummons(
+                conditionSplinteredSummons, conditionSplinteredSummonsReady));
 
         var powerSplinteredSummonsRestore = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SplinteredSummonsRestore")
@@ -524,8 +539,8 @@ public sealed class WizardConjurer : AbstractSubclass
     }
 
     private sealed class MagicEffectFinishedByMeSplinteredSummons(
-        FeatureDefinitionPower powerSplinteredSummons,
-        ConditionDefinition conditionSplinteredSummons) : IMagicEffectFinishedByMe
+        ConditionDefinition conditionSplinteredSummons,
+        ConditionDefinition conditionReady) : IMagicEffectFinishedByMe
     {
         public IEnumerator OnMagicEffectFinishedByMe(
             CharacterAction action,
@@ -546,9 +561,9 @@ public sealed class WizardConjurer : AbstractSubclass
             }
 
             var rulesetCaster = attacker.RulesetCharacter;
-            var usablePower = PowerProvider.Get(powerSplinteredSummons, rulesetCaster);
 
-            if (rulesetCaster.GetRemainingUsesOfPower(usablePower) == 0)
+            if (!rulesetCaster.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionReady.Name, out var readyCondition))
             {
                 yield break;
             }
@@ -568,18 +583,8 @@ public sealed class WizardConjurer : AbstractSubclass
                 yield break;
             }
 
-            var validated = false;
-
-            yield return attacker.MyReactToSpendPower(
-                usablePower,
-                attacker,
-                "SplinteredSummons",
-                reactionValidated: () => validated = true);
-
-            if (!validated)
-            {
-                yield break;
-            }
+            // the use was spent when the power was activated
+            rulesetCaster.RemoveCondition(readyCondition);
 
             var copy = SummonCopy(rulesetCaster, rulesetEffect, spirit, glcSpirit);
 
@@ -588,7 +593,6 @@ public sealed class WizardConjurer : AbstractSubclass
                 yield break;
             }
 
-            rulesetCaster.LogCharacterUsedPower(powerSplinteredSummons);
             HalveHitPoints(rulesetCaster, spirit);
             HalveHitPoints(rulesetCaster, copy);
         }

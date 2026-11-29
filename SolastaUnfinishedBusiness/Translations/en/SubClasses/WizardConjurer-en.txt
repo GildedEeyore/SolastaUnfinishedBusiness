@@ -1,5 +1,7 @@
 Condition/&ConditionWizardConjurerDurableSummonsDescription=This creature was summoned by a Conjurer. While it has Temporary Hit Points, it has Resistance to all damage except Force, Necrotic, Psychic, and Radiant damage.
 Condition/&ConditionWizardConjurerDurableSummonsTitle=Durable Summons
+Condition/&ConditionWizardConjurerSplinteredSummonsReadyDescription=Your next Conjuration spell cast with a spell slot that summons a single spirit, such as Summon Elemental, summons two spirits instead of one.
+Condition/&ConditionWizardConjurerSplinteredSummonsReadyTitle=Splintered Summons Ready
 Condition/&ConditionWizardConjurerSplinteredSummonsDescription=This spirit was split in two by Splintered Summons, halving its Hit Point maximum.
 Condition/&ConditionWizardConjurerSplinteredSummonsTitle=Splintered Summons
 Failure/&FailureFlagTargetMustBeMediumOrSmaller=Target must be Medium or smaller
