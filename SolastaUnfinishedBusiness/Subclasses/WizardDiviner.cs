@@ -27,11 +27,16 @@ public sealed class WizardDiviner : AbstractSubclass
         .Create(SpellListDefinitions.SpellListWizard, $"SpellList{Name}")
         .AddToDB();
 
+    // the first 2 spells are limited to level 2 or lower
+    private static readonly SpellListDefinition SpellListDivinerStart = SpellListDefinitionBuilder
+        .Create(SpellListDefinitions.SpellListWizard, $"SpellList{Name}Start")
+        .AddToDB();
+
     // no spell tag here as this works correctly with vanilla
     private static readonly FeatureDefinitionPointPool PointPoolSavant = FeatureDefinitionPointPoolBuilder
         .Create($"MagicAffinity{Name}Savant")
         .SetGuiPresentation(Category.Feature)
-        .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 2, SpellListDiviner)
+        .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 2, SpellListDivinerStart)
         .AddToDB();
 
     // need spell tag here to get this offered on level up and
@@ -195,13 +200,26 @@ public sealed class WizardDiviner : AbstractSubclass
 
     internal static void LateLoad()
     {
+        // keep an entry for every spell level (empty when filtered out) so the spell selection screen
+        // never indexes past the end of the list when the wizard reaches higher level spell slots
         SpellListDiviner.SpellsByLevel.SetRange(
             SpellListDefinitions.SpellListWizard.SpellsByLevel
-                .Where(spellByLevel => spellByLevel.Level <= 2)
                 .Select(spellByLevel => new SpellListDefinition.SpellsByLevelDuplet
                 {
                     Level = spellByLevel.Level,
                     Spells = [.. spellByLevel.Spells.Where(x => x.SchoolOfMagic == SchoolDivination)]
+                }));
+
+        SpellListDivinerStart.SpellsByLevel.SetRange(
+            SpellListDefinitions.SpellListWizard.SpellsByLevel
+                .Select(spellByLevel => new SpellListDefinition.SpellsByLevelDuplet
+                {
+                    Level = spellByLevel.Level,
+                    Spells =
+                    [
+                        .. spellByLevel.Spells.Where(x =>
+                            spellByLevel.Level <= 2 && x.SchoolOfMagic == SchoolDivination)
+                    ]
                 }));
     }
 
