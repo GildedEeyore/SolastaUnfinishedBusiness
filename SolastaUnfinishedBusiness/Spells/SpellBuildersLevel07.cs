@@ -677,11 +677,10 @@ internal static partial class SpellBuilders
             var rawRoll = savingThrowData.SaveOutcomeDelta + savingThrowData.SaveDC -
                           savingThrowData.SaveBonusAndRollModifier;
 
-            // only when the failed save would likely kill the creature, to avoid prompting on every failed save
+            // any failed save, as many spells have side effects that can prove indirectly fatal
             if (rawRoll is < 1 or > 20 ||
                 savingThrowData.SaveOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
-                !CanReweave(helper, defender) ||
-                !WouldKill(defender, savingThrowData.EffectDescription?.EffectForms))
+                !CanReweave(helper, defender))
             {
                 yield break;
             }
