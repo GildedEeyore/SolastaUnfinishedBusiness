@@ -6100,6 +6100,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] TelekineticCrush {
+            get {
+                object obj = ResourceManager.GetObject("TelekineticCrush", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] VortexWarp {
             get {
                 object obj = ResourceManager.GetObject("VortexWarp", resourceCulture);
