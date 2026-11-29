@@ -63,6 +63,7 @@ internal static class ModUi
         "CloudOfDaggers",
         "CollegeOfAudacity",
         "CollegeOfDance",
+        "CollegeOfGlamour",
         "CollegeOfGuts",
         "CollegeOfLife",
         "CollegeOfValiance",
