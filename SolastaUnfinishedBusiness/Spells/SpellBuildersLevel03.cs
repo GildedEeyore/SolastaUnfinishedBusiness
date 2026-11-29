@@ -1170,6 +1170,67 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Bleeding Darkness
+
+    internal static SpellDefinition BuildBleedingDarkness()
+    {
+        const string Name = "BleedingDarkness";
+
+        var conditionBleedingDarkness = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionBlinded, $"ConditionBlindedBy{Name}")
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionBlinded)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .SetFeatures()
+            .AddToDB();
+
+        conditionBleedingDarkness.GuiPresentation.description = "Rules/&ConditionBlindedDescription";
+
+        var spell = SpellDefinitionBuilder
+            .Create(Name)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(Name, Resources.BleedingDarkness, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.Sphere, 2)
+                    .SetSavingThrowData(false, AttributeDefinitions.Constitution, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnEnd)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetDamageForm(DamageTypeCold, 3, DieType.D8)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionBleedingDarkness, ConditionForm.ConditionOperation.Add)
+                            .Build(),
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.DifficultThrough, true),
+                        Darkness.EffectDescription.EffectForms[2],
+                        Darkness.EffectDescription.EffectForms[3])
+                    .SetParticleEffectParameters(Darkness)
+                    .SetImpactEffectParameters(ConeOfCold)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
+
     #region Hunger of the Void
 
     internal static SpellDefinition BuildHungerOfTheVoid()
