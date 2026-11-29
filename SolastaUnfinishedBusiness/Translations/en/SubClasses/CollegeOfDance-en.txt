@@ -1,0 +1,16 @@
+Condition/&ConditionCollegeOfDanceInspiringMovementTitle=Inspiring Movement
+Feature/&FeatureCollegeOfDanceTandemFootworkDescription=When you roll Initiative, you can expend one use of your Bardic Inspiration if you don't have the Incapacitated condition. When you do so, roll your Bardic Inspiration die; you and each ally within 30 feet of you who can see or hear you gain a bonus to Initiative equal to the number rolled.
+Feature/&FeatureCollegeOfDanceTandemFootworkTitle=Tandem Footwork
+Feature/&FeatureSetCollegeOfDanceDazzlingFootworkDescription=While you aren't wearing armor or wielding a Shield, you gain the following benefits:\n• <b>Dance Virtuoso</b>. You have Advantage on Charisma (Performance) checks.\n• <b>Unarmored Defense</b>. Your base Armor Class equals 10 plus your Dexterity and Charisma modifiers.\n• <b>Agile Strikes</b>. When you expend a use of your Bardic Inspiration as part of an action, Bonus Action, or Reaction, you can make one Unarmed Strike as part of it.\n• <b>Bardic Damage</b>. You can use Dexterity instead of Strength for the attack rolls of your Unarmed Strikes. When you deal damage with an Unarmed Strike, you can deal Bludgeoning damage equal to a roll of your Bardic Inspiration die plus your Dexterity modifier, instead of the strike's normal damage. This roll doesn't expend the die.
+Feature/&FeatureSetCollegeOfDanceDazzlingFootworkTitle=Dazzling Footwork
+Feature/&FeatureSetCollegeOfDanceLeadingEvasionDescription=When you are subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail.
+Feature/&FeatureSetCollegeOfDanceLeadingEvasionTitle=Leading Evasion
+Feature/&PowerCollegeOfDanceInspiringMovementDescription=As a bonus action, you can expend one use of your Bardic Inspiration to let yourself and one ally within 30 feet move up to half your Speed further this turn without provoking Opportunity Attacks.
+Feature/&PowerCollegeOfDanceInspiringMovementTitle=Inspiring Movement
+Feedback/&FeatureCollegeOfDanceTandemFootworkLine={0} uses Tandem Footwork: Bardic Inspiration die ({1}) rolled, Initiative bonus {2}.
+Reaction/&CustomReactionTandemFootworkDescription=Initiative has been rolled. You can expend one use of Bardic Inspiration to grant yourself and allies within 30 feet a bonus to Initiative.
+Reaction/&CustomReactionTandemFootworkReactDescription=Expend a Bardic Inspiration use to boost Initiative.
+Reaction/&CustomReactionTandemFootworkReactTitle=Tandem
+Reaction/&CustomReactionTandemFootworkTitle=Tandem Footwork
+Subclass/&CollegeOfDanceDescription=Bards of the College of Dance know that the Words of Creation can't be contained within speech or song; the words are uttered by the movements of celestial bodies and flow through the motions of the smallest creatures. These Bards practice a way of being in harmony with the whirling cosmos that emphasizes agility, speed, and grace.
+Subclass/&CollegeOfDanceTitle=College of Dance
