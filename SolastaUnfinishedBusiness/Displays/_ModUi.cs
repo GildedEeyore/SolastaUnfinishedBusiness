@@ -246,6 +246,7 @@ internal static class ModUi
         "Invulnerability",
         "KineticJaunt",
         "LaeralsSilverLance",
+        "LifeInversionField",
         "LightningArrow",
         "LightningLure",
         "MacFuirmidhCittern",
