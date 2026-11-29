@@ -283,6 +283,12 @@ internal static class CustomItemsContext
             return false;
         }
 
+        // Crossbow Expert (2024) can load without a free hand
+        if (Feats.Feats2024.IgnoresCrossbowLoading(item, hero))
+        {
+            return false;
+        }
+
         Tags.Clear();
         item.FillTags(Tags, hero, true);
 
