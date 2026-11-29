@@ -1012,6 +1012,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] CollegeOfSpirits {
+            get {
+                object obj = ResourceManager.GetObject("CollegeOfSpirits", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] CollegeOfDance {
             get {
                 object obj = ResourceManager.GetObject("CollegeOfDance", resourceCulture);
