@@ -648,7 +648,7 @@ public sealed class WizardConjurer : AbstractSubclass
             {
                 ApplyDurableSummons(rulesetCaster, copy, conditionDurableSummons);
 
-                if (!spirit.HasConditionOfType(conditionDurableSummons.Name) || spirit.TemporaryHitPoints == 0)
+                if (!spirit.HasConditionOfType(conditionDurableSummons.Name))
                 {
                     ApplyDurableSummons(rulesetCaster, spirit, conditionDurableSummons);
                 }
