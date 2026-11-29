@@ -65,9 +65,23 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] DomainShadow {
             get {
                 object obj = ResourceManager.GetObject("DomainShadow", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] DomainWar {
             get {
                 object obj = ResourceManager.GetObject("DomainWar", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] GreaterPsionicBlast {
             get {
                 object obj = ResourceManager.GetObject("GreaterPsionicBlast", resourceCulture);
