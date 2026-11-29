@@ -294,12 +294,7 @@ public sealed class CollegeOfSpirits : AbstractSubclass
             _ => SingleTarget(Side.All)
                 .SetEffectForms(
                     HealingForm(2, false),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionBlinded),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionCharmed),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionDeafened),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionParalyzed),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionPoisoned),
-                    EffectFormBuilder.RemoveConditionForm(ConditionDefinitions.ConditionStunned))
+                    BuildPriestRemoveConditionForm())
                 .Build()
         };
 
@@ -328,6 +323,28 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         return EffectDescriptionBuilder
             .Create()
             .SetTargetingData(Side.Enemy, RangeType.Distance, RangeInCells, TargetType.Sphere, RangeInCells);
+    }
+
+    // same mechanic as Lesser Restoration: one condition from the list ends on the target
+    private static EffectForm BuildPriestRemoveConditionForm()
+    {
+        var lesserRestorationForm = LesserRestoration.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.Condition);
+
+        return EffectFormBuilder
+            .Create()
+            .SetConditionForm(
+                lesserRestorationForm.ConditionForm.ConditionDefinition,
+                lesserRestorationForm.ConditionForm.Operation,
+                false,
+                false,
+                ConditionDefinitions.ConditionBlinded,
+                ConditionDefinitions.ConditionCharmed,
+                ConditionDefinitions.ConditionDeafened,
+                ConditionDefinitions.ConditionParalyzed,
+                ConditionDefinitions.ConditionPoisoned,
+                ConditionDefinitions.ConditionStunned)
+            .Build();
     }
 
     private static EffectForm HealingForm(int diceNumber, bool variablePool)
@@ -489,18 +506,43 @@ public sealed class CollegeOfSpirits : AbstractSubclass
                     yield break;
                 }
 
-                var rolls = rulesetCharacter.HasAnyFeature(_featureMysticalConnection) ? 2 : 1;
-
                 RemoveChanneledSpirits(rulesetCharacter);
 
-                for (var i = 0; i < rolls; i++)
-                {
-                    var roll = RollDie(dieType, AdvantageType.None, out var firstRoll, out var secondRoll);
+                var roll = RollDie(dieType, AdvantageType.None, out var firstRoll, out var secondRoll);
 
-                    rulesetCharacter.ShowDieRoll(dieType, firstRoll, secondRoll, advantage: AdvantageType.None,
-                        title: Gui.Localize($"Feature/&FeatureSet{Name}SpiritsFromBeyondTitle"));
+                rulesetCharacter.ShowDieRoll(dieType, firstRoll, secondRoll, advantage: AdvantageType.None,
+                    title: Gui.Localize($"Feature/&FeatureSet{Name}SpiritsFromBeyondTitle"));
+
+                if (!rulesetCharacter.HasAnyFeature(_featureMysticalConnection))
+                {
                     ChannelSpirit(rulesetCharacter, roll);
+
+                    yield break;
                 }
+
+                // Mystical Connection: roll twice and choose one of the two spirits, or any spirit on a repeated number
+                var roll2 = RollDie(dieType, AdvantageType.None, out firstRoll, out secondRoll);
+
+                rulesetCharacter.ShowDieRoll(dieType, firstRoll, secondRoll, advantage: AdvantageType.None,
+                    title: Gui.Localize($"Feature/&Feature{Name}MysticalConnectionTitle"));
+
+                var numbers = roll == roll2
+                    ? Enumerable.Range(1, GetMaxDieNumber(rulesetCharacter)).ToList()
+                    : [roll, roll2];
+                var chosen = numbers[0];
+
+                yield return action.ActingCharacter.MyReactToSelectOption(
+                    action.ActingCharacter,
+                    "MysticalConnection",
+                    Gui.Localize("Reaction/&CustomReactionMysticalConnectionDescription"),
+                    numbers
+                        .Select(x => (Gui.Format("Reaction/&CustomReactionMysticalConnectionOption",
+                            x.ToString(),
+                            Gui.Localize($"Feature/&Power{Name}Channel{SpiritNames[x - 1]}Title")), true))
+                        .ToList(),
+                    option => chosen = numbers[option]);
+
+                ChannelSpirit(rulesetCharacter, chosen);
             }
             else if (baseDefinition is FeatureDefinitionPower power)
             {
