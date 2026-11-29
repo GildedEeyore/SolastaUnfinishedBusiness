@@ -46,9 +46,8 @@ public sealed class DomainDiscipline : AbstractSubclass
     {
         // LEVEL 03 - Discipline Domain Spells
 
-        // Arcane Vigor is a spell of this mod and Circle of Power is the game's "CircleOfMagicalNegation", both with
-        // Destructive Wave being this mod's "DivineWrath". Prayer of Mending doesn't exist in the game or in the mod,
-        // so Prayer of Healing stands in for it
+        // Arcane Vigor, Circle of Power ("CircleOfMagicalNegation") and Destructive Wave ("DivineWrath") are spells of
+        // this mod. Prayer of Mending doesn't exist in the game or in the mod, so Prayer of Healing stands in for it
         var autoPreparedSpellsDomainDiscipline = FeatureDefinitionAutoPreparedSpellsBuilder
             .Create($"AutoPreparedSpells{Name}")
             .SetGuiPresentation("ExpandedSpells", Category.Feature)
@@ -57,7 +56,7 @@ public sealed class DomainDiscipline : AbstractSubclass
                 BuildSpellGroup(3, GuidingBolt, SpellsContext.ArcaneVigor, MagicWeapon, ShieldOfFaith),
                 BuildSpellGroup(5, PrayerOfHealing, ProtectionFromEnergy),
                 BuildSpellGroup(7, GuardianOfFaith, Stoneskin),
-                BuildSpellGroup(9, GetDefinition<SpellDefinition>("CircleOfMagicalNegation"), SpellsContext.DivineWrath))
+                BuildSpellGroup(9, SpellsContext.CircleOfMagicalNegation, SpellsContext.DivineWrath))
             .SetSpellcastingClass(Cleric)
             .AddToDB();
 

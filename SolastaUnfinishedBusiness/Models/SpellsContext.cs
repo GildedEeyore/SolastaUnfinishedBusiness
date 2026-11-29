@@ -52,6 +52,7 @@ internal static class SpellsContext
     internal static readonly SpellDefinition BlessingOfRime = BuildBlessingOfRime();
     internal static readonly SpellDefinition BlindingSmite = BuildBlindingSmite();
     internal static readonly SpellDefinition BurstOfRadiance = BuildBurstOfRadiance();
+    internal static readonly SpellDefinition CircleOfMagicalNegation = BuildCircleOfMagicalNegation();
     internal static readonly SpellDefinition ChromaticOrb = BuildChromaticOrb();
     internal static readonly SpellDefinition Command = BuildCommand();
     internal static readonly SpellDefinition CorruptingBolt = BuildCorruptingBolt();
@@ -409,7 +410,7 @@ internal static class SpellsContext
 
         //5th level
         RegisterSpell(BanishingSmite, 0, SpellListPaladin);
-        RegisterSpell(BuildCircleOfMagicalNegation(), 0, SpellListPaladin);
+        RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin);
         RegisterSpell(BuildDawn(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(DivineWrath, 0, SpellListPaladin);
         RegisterSpell(BuildEmpoweredKnowledge(), 0, SpellListBard, SpellListSorcerer, SpellListWizard,
