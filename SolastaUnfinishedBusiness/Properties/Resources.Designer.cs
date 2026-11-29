@@ -5831,6 +5831,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] LifeInversionField {
+            get {
+                object obj = ResourceManager.GetObject("LifeInversionField", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] SummonUndead {
             get {
                 object obj = ResourceManager.GetObject("SummonUndead", resourceCulture);
