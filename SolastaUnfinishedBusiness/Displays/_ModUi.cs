@@ -353,6 +353,7 @@ internal static class ModUi
         "VileBrew",
         "VitalityTransfer",
         "VitriolicSphere",
+        "VortexWarp",
         "VoidGrasp",
         "VoyagerStaff",
         "WallOfForce",
