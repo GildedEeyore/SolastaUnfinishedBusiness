@@ -57,14 +57,6 @@ internal static class CastingFeats
         const string NAME = "FeatColdCaster";
         const string FAMILY = "ColdCaster";
 
-        var spellList = SpellListDefinitionBuilder
-            .Create($"SpellList{NAME}")
-            .SetGuiPresentationNoContent(true)
-            .ClearSpells()
-            .SetSpellsAtLevel(0, DatabaseHelper.SpellDefinitions.RayOfFrost)
-            .FinalizeSpells()
-            .AddToDB();
-
         // Frostbite: the target subtracts 1d4 from its next saving throw
         var conditionFrostbite = ConditionDefinitionBuilder
             .Create($"Condition{NAME}Frostbite")
@@ -97,22 +89,28 @@ internal static class CastingFeats
 
         foreach (var (castingAbility, attributeIncrease, postfix) in castingAbilities)
         {
-            // same cantrip only repertoire as Arcane Omens, with the ability chosen with the feat
+            // cantrip only repertoire that learns one Wizard cantrip (Ray of Frost, or another if it's already known)
             var castSpell = FeatureDefinitionCastSpellBuilder
                 .Create(DatabaseHelper.FeatureDefinitionCastSpells.CastSpellGnomeShadow, $"CastSpell{NAME}{postfix}")
                 .SetGuiPresentation($"CastSpell{NAME}", Category.Feature)
                 .SetSpellCastingOrigin(FeatureDefinitionCastSpell.CastingOrigin.Race)
                 .SetSpellCastingAbility(castingAbility)
-                .SetSpellKnowledge(SpellKnowledge.FixedList)
+                .SetSpellKnowledge(SpellKnowledge.Selection)
                 .SetKnownCantrips(1, 1, FeatureDefinitionCastSpellBuilder.CasterProgression.Flat)
                 .AddCustomSubFeatures(new FeatHelpers.SpellTag(FAMILY))
-                .SetSpellList(spellList)
+                .SetSpellList(DatabaseHelper.SpellListDefinitions.SpellListWizard)
+                .AddToDB();
+
+            var pointPool = FeatureDefinitionPointPoolBuilder
+                .Create($"PointPool{NAME}{postfix}")
+                .SetGuiPresentationNoContent(true)
+                .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Cantrip, 1, null, FAMILY)
                 .AddToDB();
 
             groupFeats.Add(FeatDefinitionWithPrerequisitesBuilder
                 .Create($"{NAME}{postfix}")
                 .SetGuiPresentation(Category.Feat)
-                .SetFeatures(attributeIncrease, castSpell, featureFrostbite)
+                .SetFeatures(attributeIncrease, castSpell, pointPool, featureFrostbite)
                 .SetValidators(ValidatorsFeat.IsLevel4)
                 .SetFeatFamily(FAMILY)
                 .AddToDB());
@@ -304,18 +302,18 @@ internal static class CastingFeats
                 yield break;
             }
 
-            SpellDefinition selectedCantrip = null;
+            (SpellDefinition cantrip, GameLocationCharacter target) selected = default;
 
-            // one prompt listing every cantrip that can be cast at the creature that was hit
+            // one prompt listing every cantrip that can be cast
             yield return attacker.MyReactToSelectOption(
                 attacker,
                 Clearcasting,
                 Gui.Format($"Reaction/&CustomReaction{Clearcasting}Description", defender.Name),
-                cantrips.Select(x => (x.FormatTitle(), true)).ToList(),
-                option => selectedCantrip = cantrips[option]);
+                cantrips.Select(x => (x.cantrip.FormatTitle(), true)).ToList(),
+                option => selected = cantrips[option]);
 
-            if (selectedCantrip == null ||
-                !rulesetAttacker.CanCastCantrip(selectedCantrip, out var spellRepertoire))
+            if (selected.cantrip == null ||
+                !rulesetAttacker.CanCastCantrip(selected.cantrip, out var spellRepertoire))
             {
                 yield break;
             }
@@ -324,35 +322,53 @@ internal static class CastingFeats
 
             var actionParams = new CharacterActionParams(attacker, Id.CastNoCost)
             {
-                ActionModifiers = { new ActionModifier() }, TargetCharacters = { defender }
+                ActionModifiers = { new ActionModifier() }, TargetCharacters = { selected.target }
             };
 
-            attacker.MyExecuteActionCastNoCost(selectedCantrip, 0, actionParams, spellRepertoire);
+            attacker.MyExecuteActionCastNoCost(selected.cantrip, 0, actionParams, spellRepertoire);
         }
 
-        // ready attack cantrips that take an action to cast, hit one creature and reach the creature that was hit
-        private static List<SpellDefinition> GetValidCantrips(
+        // known cantrips that take an action to cast and can be cast now, harmful ones at the creature that was hit
+        private static List<(SpellDefinition cantrip, GameLocationCharacter target)> GetValidCantrips(
             GameLocationCharacter attacker, GameLocationCharacter defender)
         {
             var battleManager = ServiceRepository.GetService<IGameLocationBattleService>() as GameLocationBattleManager;
             var rulesetAttacker = attacker.RulesetCharacter;
-            var cantrips = new List<SpellDefinition>();
+            var result = new List<(SpellDefinition, GameLocationCharacter)>();
 
             if (!battleManager || rulesetAttacker is not RulesetCharacterHero)
             {
-                return cantrips;
+                return result;
             }
 
-            rulesetAttacker.EnumerateReadyAttackCantrips(cantrips);
+            var cantrips = rulesetAttacker.SpellRepertoires
+                .SelectMany(x => x.KnownCantrips.Concat(x.ExtraSpellsByTag.SelectMany(y => y.Value)))
+                .Where(x => x.SpellLevel == 0 && !x.SpellsBundle && x.ActivationTime == ActivationTime.Action)
+                .Distinct();
 
-            cantrips.RemoveAll(cantrip =>
+            foreach (var cantrip in cantrips)
             {
-                if (cantrip.ActivationTime != ActivationTime.Action ||
-                    cantrip.SpellsBundle ||
-                    cantrip.EffectDescription.TargetType is not (TargetType.Individuals or TargetType.IndividualsUnique) ||
-                    !rulesetAttacker.CanCastCantrip(cantrip, out _))
+                var effectDescription = cantrip.EffectDescription;
+
+                if (!rulesetAttacker.CanCastCantrip(cantrip, out _))
                 {
-                    return true;
+                    continue;
+                }
+
+                var harmful = effectDescription.TargetSide == Side.Enemy ||
+                              effectDescription.HasFormOfType(EffectForm.EffectFormType.Damage);
+
+                if (!harmful)
+                {
+                    // beneficial or utility cantrips, like Light, are cast on the caster
+                    result.Add((cantrip, attacker));
+
+                    continue;
+                }
+
+                if (effectDescription.TargetType is not (TargetType.Individuals or TargetType.IndividualsUnique))
+                {
+                    continue;
                 }
 
                 var attackParams = new BattleDefinitions.AttackEvaluationParams();
@@ -360,16 +376,19 @@ internal static class CastingFeats
                 attackParams.FillForMagic(
                     attacker,
                     attacker.LocationPosition,
-                    cantrip.EffectDescription,
+                    effectDescription,
                     cantrip.Name,
                     defender,
                     defender.LocationPosition,
                     new ActionModifier());
 
-                return !battleManager.IsValidAttackForReadiedAction(attackParams, false, CoverType.ThreeQuarter);
-            });
+                if (battleManager.IsValidAttackForReadiedAction(attackParams, false, CoverType.ThreeQuarter))
+                {
+                    result.Add((cantrip, defender));
+                }
+            }
 
-            return cantrips;
+            return result;
         }
     }
 
@@ -381,12 +400,10 @@ internal static class CastingFeats
     {
         const string NAME = "FeatFingersOfFrost";
 
-        var behaviorColdMastery = new ColdMasteryBehavior();
-
         var featureColdMastery = FeatureDefinitionBuilder
             .Create($"Feature{NAME}ColdMastery")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(behaviorColdMastery)
+            .AddCustomSubFeatures(new ColdMasteryBehavior())
             .AddToDB();
 
         var featureFrostbite = FeatureDefinitionBuilder
@@ -403,56 +420,13 @@ internal static class CastingFeats
             .AddToDB();
     }
 
-    // resistance to cold is ignored while the character is casting a spell
-    private sealed class ColdMasteryBehavior
-        : IModifyDamageAffinity, IMagicEffectInitiatedByMe, IMagicEffectFinishedByMe
+    // resistance to cold is ignored by any damage the character deals, spells and weapons alike
+    private sealed class ColdMasteryBehavior : IModifyDamageAffinity
     {
-        private readonly Dictionary<ulong, int> _castingSpells = new();
-
-        public IEnumerator OnMagicEffectInitiatedByMe(
-            CharacterAction action,
-            RulesetEffect activeEffect,
-            GameLocationCharacter attacker,
-            List<GameLocationCharacter> targets)
-        {
-            var rulesetAttacker = attacker.RulesetCharacter;
-
-            if (rulesetAttacker != null && action is CharacterActionCastSpell)
-            {
-                _castingSpells.TryGetValue(rulesetAttacker.guid, out var count);
-                _castingSpells[rulesetAttacker.guid] = count + 1;
-            }
-
-            yield break;
-        }
-
-        public IEnumerator OnMagicEffectFinishedByMe(
-            CharacterAction action,
-            GameLocationCharacter attacker,
-            List<GameLocationCharacter> targets)
-        {
-            var rulesetAttacker = attacker.RulesetCharacter;
-
-            if (rulesetAttacker != null &&
-                action is CharacterActionCastSpell &&
-                _castingSpells.TryGetValue(rulesetAttacker.guid, out var count))
-            {
-                if (count <= 1)
-                {
-                    _castingSpells.Remove(rulesetAttacker.guid);
-                }
-                else
-                {
-                    _castingSpells[rulesetAttacker.guid] = count - 1;
-                }
-            }
-
-            yield break;
-        }
-
         public void ModifyDamageAffinity(RulesetActor defender, RulesetActor attacker, List<FeatureDefinition> features)
         {
-            if (attacker == null || !_castingSpells.ContainsKey(attacker.guid))
+            // also called for the owner as the defender, so only the attacker that has the feature counts
+            if (attacker == null || !attacker.GetSubFeaturesByType<IModifyDamageAffinity>().Contains(this))
             {
                 return;
             }
