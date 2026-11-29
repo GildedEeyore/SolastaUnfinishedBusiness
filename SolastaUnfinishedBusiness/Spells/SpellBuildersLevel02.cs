@@ -1842,4 +1842,78 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Vortex Warp
+
+    internal static SpellDefinition BuildVortexWarp()
+    {
+        const string NAME = "VortexWarp";
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.VortexWarp, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Detection)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    // 90 feet
+                    .SetTargetingData(Side.All, RangeType.Distance, 18, TargetType.Position)
+                    .InviteOptionalAlly()
+                    .SetSavingThrowData(true, AttributeDefinitions.Constitution, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination, 6)
+                            .Build())
+                    .SetParticleEffectParameters(DimensionDoor)
+                    .Build())
+            .AddCustomSubFeatures(new ModifyTeleportEffectBehaviorVortexWarp(), new ModifyEffectDescriptionVortexWarp())
+            .AddToDB();
+
+        spell.EffectDescription.EffectParticleParameters.targetParticleReference = new AssetReference();
+
+        return spell;
+    }
+
+    private sealed class ModifyTeleportEffectBehaviorVortexWarp : IModifyTeleportEffectBehavior
+    {
+        public bool AllyOnly => false;
+
+        public bool TeleportSelf => false;
+
+        public int MaxTargets => 1;
+    }
+
+    private sealed class ModifyEffectDescriptionVortexWarp : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition.Name == "VortexWarp";
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            // +30 feet (6 cells) for each slot level above 2nd
+            if (rulesetEffect is RulesetEffectSpell { SlotLevel: > 2 } spellEffect)
+            {
+                effectDescription.rangeParameter = 18 + (6 * (spellEffect.SlotLevel - 2));
+            }
+
+            return effectDescription;
+        }
+    }
+
+    #endregion
 }
