@@ -513,6 +513,16 @@ public sealed class WizardConjurer : AbstractSubclass
     // Splintered Summons
     //
 
+    // the 2024 "Summon" spells, plus the vanilla Conjure Elemental and Conjure Fey they replace
+    private static bool IsSplinterableSummonSpell(SpellDefinition spell)
+    {
+        var name = spell.Name;
+
+        return name.StartsWith("Summon") ||
+               name.StartsWith("ConjureElemental") && !name.StartsWith("ConjureElementals") ||
+               name.StartsWith("ConjureFey");
+    }
+
     private sealed class MagicEffectFinishedByMeSplinteredSummons(
         FeatureDefinitionPower powerSplinteredSummons,
         ConditionDefinition conditionSplinteredSummons) : IMagicEffectFinishedByMe
@@ -526,7 +536,7 @@ public sealed class WizardConjurer : AbstractSubclass
 
             // only spells that summon a single spirit with its own stat block (Summon Elemental and similar)
             if (!IsSpellCastWithSlot(rulesetEffect, SchoolConjuration, out var rulesetEffectSpell) ||
-                !rulesetEffectSpell.SpellDefinition.Name.StartsWith("Summon") ||
+                !IsSplinterableSummonSpell(rulesetEffectSpell.SpellDefinition) ||
                 rulesetEffectSpell.EffectDescription.EffectForms.All(x =>
                     x.FormType != EffectForm.EffectFormType.Summon ||
                     x.SummonForm.SummonType != SummonForm.Type.Creature ||
