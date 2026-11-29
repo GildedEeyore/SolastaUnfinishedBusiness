@@ -2432,6 +2432,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] EctoplasmicTrail {
+            get {
+                object obj = ResourceManager.GetObject("EctoplasmicTrail", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] KineticJaunt {
             get {
                 object obj = ResourceManager.GetObject("KineticJaunt", resourceCulture);
