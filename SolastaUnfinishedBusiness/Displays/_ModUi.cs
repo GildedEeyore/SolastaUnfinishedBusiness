@@ -254,6 +254,7 @@ internal static class ModUi
         "MartialArcaneArcher",
         "MartialForceKnight",
         "MartialRoyalKnight",
+        "MartialSorrowKnight",
         "MartialSpellShield",
         "MartialTactician",
         "MassHeal",
