@@ -60,7 +60,7 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         var proficiencySpiritualFocus = FeatureDefinitionProficiencyBuilder
             .Create($"Proficiency{Name}SpiritualFocus")
             .SetGuiPresentationNoContent(true)
-            .SetProficiencies(ProficiencyType.ToolOrExpertise, ToolTypeDefinitions.GamingSetDiceType.Name)
+            .SetProficiencies(ProficiencyType.ToolOrExpertise, GetDefinition<ToolTypeDefinition>("GamingSetDiceType").Name)
             .AddToDB();
 
         var featureSetChanneler = FeatureDefinitionFeatureSetBuilder
