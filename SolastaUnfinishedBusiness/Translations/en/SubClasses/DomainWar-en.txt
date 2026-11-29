@@ -14,4 +14,4 @@ Reaction/&CustomReactionGuidedStrikeReactDescription=Add +10 to the attack roll.
 Reaction/&CustomReactionGuidedStrikeReactTitle=Guide
 Reaction/&CustomReactionGuidedStrikeTitle=Guided Strike
 Subclass/&DomainWarDescription=Clerics who tap into the War Domain excel in battle, inspiring others to fight the good fight or offering acts of violence as prayers. Gods of war watch over warriors and reward them for their great deeds.
-Subclass/&DomainWarTitle=War
+Subclass/&DomainWarTitle=War Domain
