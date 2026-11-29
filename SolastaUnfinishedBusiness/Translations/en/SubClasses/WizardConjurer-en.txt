@@ -1,5 +1,7 @@
 Condition/&ConditionWizardConjurerDurableSummonsDescription=This creature was summoned by a Conjurer. While it has Temporary Hit Points, it has Resistance to all damage except Force, Necrotic, Psychic, and Radiant damage.
 Condition/&ConditionWizardConjurerDurableSummonsTitle=Durable Summons
+Condition/&ConditionWizardConjurerSplinteredSummonsReadyDescription=Your next Conjuration spell cast with a spell slot that summons a single spirit, such as Summon Elemental, summons two spirits instead of one.
+Condition/&ConditionWizardConjurerSplinteredSummonsReadyTitle=Splintered Summons Ready
 Condition/&ConditionWizardConjurerSplinteredSummonsDescription=This spirit was split in two by Splintered Summons, halving its Hit Point maximum.
 Condition/&ConditionWizardConjurerSplinteredSummonsTitle=Splintered Summons
 Failure/&FailureFlagTargetMustBeMediumOrSmaller=Target must be Medium or smaller
@@ -19,7 +21,7 @@ Feature/&PowerWizardConjurerBenignTranspositionTeleportTitle=Benign Transpositio
 Feature/&PowerWizardConjurerBenignTranspositionTitle=Benign Transposition
 Feature/&PowerWizardConjurerDistantTranspositionRestoreDescription=Expend a spell slot of level 3 or higher to restore one use of Benign Transposition.
 Feature/&PowerWizardConjurerDistantTranspositionRestoreTitle=Restore Benign Transposition
-Feature/&PowerWizardConjurerSplinteredSummonsDescription=When you cast a Conjuration spell that summons a spirit with its own stat block, such as Summon Elemental, you can summon two of that spirit instead of one, each in a different unoccupied space. Each spirit's Hit Point maximum and current Hit Points are halved, and losing Concentration on the spell dismisses both. Once you use this feature, you can't use it again until you finish a Long Rest, unless you expend a spell slot of level 5 or higher (no action required) to restore your use of it.
+Feature/&PowerWizardConjurerSplinteredSummonsDescription=When you use a spell slot to cast a Conjuration spell that summons a spirit whose stat block is included in the spell description, such as Summon Aberration, you can modify the spell to summon two creatures with the spell instead of one. Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Concentration on the spell, both creatures disappear.\n\nOnce you use this feature to modify a spell in this way, you must finish a Long Rest before you can do so again. You can also restore your use of it by expending a level 5+ spell slot (no action required).\n\nUse the power to ready it, then cast the spell.
 Feature/&PowerWizardConjurerSplinteredSummonsRestoreDescription=Expend a spell slot of level 5 or higher to restore your use of Splintered Summons.
 Feature/&PowerWizardConjurerSplinteredSummonsRestoreTitle=Restore Splintered Summons
 Feature/&PowerWizardConjurerSplinteredSummonsTitle=Splintered Summons

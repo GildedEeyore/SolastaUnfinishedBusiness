@@ -185,16 +185,36 @@ public sealed class WizardConjurer : AbstractSubclass
                     .AddToDB())
             .AddToDB();
 
+        // the activated power only arms this condition; the next qualifying summon spell then splits
+        var conditionSplinteredSummonsReady = ConditionDefinitionBuilder
+            .Create($"Condition{Name}SplinteredSummonsReady")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .AddToDB();
+
         var powerSplinteredSummons = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SplinteredSummons")
             .SetGuiPresentation(Category.Feature, ConjureElemental)
             .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
-            .SetShowCasting(false)
-            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionSplinteredSummonsReady))
+                    .SetParticleEffectParameters(ConjureElemental)
+                    .Build())
             .AddToDB();
 
+        // the use is spent on activation, so give it back if the condition ends without splitting a spell
+        conditionSplinteredSummonsReady.AddCustomSubFeatures(
+            new RefundUnusedSplinteredSummons(powerSplinteredSummons));
+
         powerSplinteredSummons.AddCustomSubFeatures(
-            new MagicEffectFinishedByMeSplinteredSummons(powerSplinteredSummons, conditionSplinteredSummons));
+            new MagicEffectFinishedByMeSplinteredSummons(
+                conditionSplinteredSummons, conditionSplinteredSummonsReady, featureDurableSummons,
+                conditionDurableSummons));
 
         var powerSplinteredSummonsRestore = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SplinteredSummonsRestore")
@@ -402,6 +422,36 @@ public sealed class WizardConjurer : AbstractSubclass
     // Durable Summons
     //
 
+    private static void ApplyDurableSummons(
+        RulesetCharacter rulesetCaster,
+        RulesetCharacterMonster monster,
+        ConditionDefinition conditionDurableSummons)
+    {
+        var temporaryHitPoints = 2 * rulesetCaster.GetClassLevel(CharacterClassDefinitions.Wizard);
+
+        monster.ReceiveTemporaryHitPoints(
+            temporaryHitPoints, DurationType.Permanent, 0, TurnOccurenceType.EndOfTurn, rulesetCaster.Guid);
+
+        if (monster.HasConditionOfType(conditionDurableSummons.Name))
+        {
+            return;
+        }
+
+        monster.InflictCondition(
+            conditionDurableSummons.Name,
+            DurationType.Permanent,
+            0,
+            TurnOccurenceType.EndOfTurn,
+            AttributeDefinitions.TagEffect,
+            rulesetCaster.Guid,
+            rulesetCaster.CurrentFaction.Name,
+            1,
+            conditionDurableSummons.Name,
+            0,
+            0,
+            0);
+    }
+
     private sealed class MagicEffectFinishedByMeDurableSummons(
         FeatureDefinition featureDurableSummons,
         ConditionDefinition conditionDurableSummons) : IMagicEffectFinishedByMe
@@ -419,28 +469,13 @@ public sealed class WizardConjurer : AbstractSubclass
             }
 
             var rulesetCaster = attacker.RulesetCharacter;
-            var temporaryHitPoints = 2 * rulesetCaster.GetClassLevel(CharacterClassDefinitions.Wizard);
             var logged = false;
 
             foreach (var monster in GetConjuredCreatures(rulesetEffect)
                          .Where(x => !x.HasConditionOfType(conditionDurableSummons.Name))
                          .ToArray())
             {
-                monster.ReceiveTemporaryHitPoints(
-                    temporaryHitPoints, DurationType.Permanent, 0, TurnOccurenceType.EndOfTurn, rulesetCaster.Guid);
-                monster.InflictCondition(
-                    conditionDurableSummons.Name,
-                    DurationType.Permanent,
-                    0,
-                    TurnOccurenceType.EndOfTurn,
-                    AttributeDefinitions.TagEffect,
-                    rulesetCaster.Guid,
-                    rulesetCaster.CurrentFaction.Name,
-                    1,
-                    conditionDurableSummons.Name,
-                    0,
-                    0,
-                    0);
+                ApplyDurableSummons(rulesetCaster, monster, conditionDurableSummons);
 
                 if (logged)
                 {
@@ -513,9 +548,45 @@ public sealed class WizardConjurer : AbstractSubclass
     // Splintered Summons
     //
 
+    // all the mod's 2024 "Summon" spells (Summon Elemental, Summon Undead), plus the vanilla Conjure Elemental and Conjure Fey they replace
+    private static bool IsSplinterableSummonSpell(SpellDefinition spell)
+    {
+        var name = spell.Name;
+
+        return name.StartsWith("Summon") ||
+               name.StartsWith("ConjureElemental") && !name.StartsWith("ConjureElementals") ||
+               name.StartsWith("ConjureFey");
+    }
+
+    private sealed class RefundUnusedSplinteredSummons(FeatureDefinitionPower power) : IOnConditionAddedOrRemoved
+    {
+        internal static bool Splitting;
+
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            if (Splitting)
+            {
+                return;
+            }
+
+            var usablePower = PowerProvider.Get(power, target);
+
+            if (target.GetRemainingUsesOfPower(usablePower) < target.GetMaxUsesOfPower(usablePower))
+            {
+                target.RepayPowerUse(usablePower);
+            }
+        }
+    }
+
     private sealed class MagicEffectFinishedByMeSplinteredSummons(
-        FeatureDefinitionPower powerSplinteredSummons,
-        ConditionDefinition conditionSplinteredSummons) : IMagicEffectFinishedByMe
+        ConditionDefinition conditionSplinteredSummons,
+        ConditionDefinition conditionReady,
+        FeatureDefinition featureDurableSummons,
+        ConditionDefinition conditionDurableSummons) : IMagicEffectFinishedByMe
     {
         public IEnumerator OnMagicEffectFinishedByMe(
             CharacterAction action,
@@ -525,8 +596,12 @@ public sealed class WizardConjurer : AbstractSubclass
             var rulesetEffect = action.ActionParams.RulesetEffect;
 
             // only spells that summon a single spirit with its own stat block (Summon Elemental and similar)
-            if (!IsSpellCastWithSlot(rulesetEffect, SchoolConjuration, out var rulesetEffectSpell) ||
-                !rulesetEffectSpell.SpellDefinition.Name.StartsWith("Summon") ||
+            // Summon Undead is a Necromancy spell, so the school check uses the spell's own school
+            if (!IsSpellCastWithSlot(
+                    rulesetEffect,
+                    (rulesetEffect as RulesetEffectSpell)?.SpellDefinition.SchoolOfMagic,
+                    out var rulesetEffectSpell) ||
+                !IsSplinterableSummonSpell(rulesetEffectSpell.SpellDefinition) ||
                 rulesetEffectSpell.EffectDescription.EffectForms.All(x =>
                     x.FormType != EffectForm.EffectFormType.Summon ||
                     x.SummonForm.SummonType != SummonForm.Type.Creature ||
@@ -536,9 +611,9 @@ public sealed class WizardConjurer : AbstractSubclass
             }
 
             var rulesetCaster = attacker.RulesetCharacter;
-            var usablePower = PowerProvider.Get(powerSplinteredSummons, rulesetCaster);
 
-            if (rulesetCaster.GetRemainingUsesOfPower(usablePower) == 0)
+            if (!rulesetCaster.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionReady.Name, out var readyCondition))
             {
                 yield break;
             }
@@ -558,18 +633,9 @@ public sealed class WizardConjurer : AbstractSubclass
                 yield break;
             }
 
-            var validated = false;
-
-            yield return attacker.MyReactToSpendPower(
-                usablePower,
-                attacker,
-                "SplinteredSummons",
-                reactionValidated: () => validated = true);
-
-            if (!validated)
-            {
-                yield break;
-            }
+            RefundUnusedSplinteredSummons.Splitting = true;
+            rulesetCaster.RemoveCondition(readyCondition);
+            RefundUnusedSplinteredSummons.Splitting = false;
 
             var copy = SummonCopy(rulesetCaster, rulesetEffect, spirit, glcSpirit);
 
@@ -578,9 +644,19 @@ public sealed class WizardConjurer : AbstractSubclass
                 yield break;
             }
 
-            rulesetCaster.LogCharacterUsedPower(powerSplinteredSummons);
             HalveHitPoints(rulesetCaster, spirit);
             HalveHitPoints(rulesetCaster, copy);
+
+            // each splintered spirit gets Durable Summons' temporary hit points, which the halving doesn't touch
+            if (rulesetCaster.HasAnyFeature(featureDurableSummons))
+            {
+                ApplyDurableSummons(rulesetCaster, copy, conditionDurableSummons);
+
+                if (!spirit.HasConditionOfType(conditionDurableSummons.Name))
+                {
+                    ApplyDurableSummons(rulesetCaster, spirit, conditionDurableSummons);
+                }
+            }
         }
 
         private void HalveHitPoints(RulesetCharacter rulesetCaster, RulesetCharacterMonster monster)
