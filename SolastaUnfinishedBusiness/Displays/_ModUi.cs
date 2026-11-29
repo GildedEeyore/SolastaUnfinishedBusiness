@@ -77,6 +77,7 @@ internal static class ModUi
         "DomainGrave",
         "DomainNature",
         "DomainOrder",
+        "DomainShadow",
         "DomainTempest",
         "DomainSmith",
         "DossLute",
