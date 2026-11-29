@@ -42,6 +42,7 @@ internal static class SpellsContext
     private static readonly Dictionary<SpellDefinition, List<SpellListDefinition>> SpellSpellListMap = [];
 
     internal static readonly SpellDefinition AirBlast = BuildAirBlast();
+    internal static readonly SpellDefinition ArcaneVigor = BuildArcaneVigor();
     internal static readonly SpellDefinition AshardalonStride = BuildAshardalonStride();
     internal static readonly SpellDefinition AuraOfLife = BuildAuraOfLife();
     internal static readonly SpellDefinition AuraOfVitality = BuildAuraOfVitality();
@@ -331,7 +332,7 @@ internal static class SpellsContext
         // 2nd level
         RegisterSpell(BuildAganazzarScorcher(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(AlterSelf, 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
-        RegisterSpell(BuildArcaneVigor(), 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
+        RegisterSpell(ArcaneVigor, 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(BindingIce, 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildBorrowedKnowledge(), 0, SpellListBard, SpellListCleric, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCloudOfDaggers(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
