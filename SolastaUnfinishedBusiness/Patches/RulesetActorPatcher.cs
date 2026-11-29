@@ -104,7 +104,8 @@ public static class RulesetActorPatcher
         {
             __result = __result ||
                        SorcerousSpellfire.HasSpellAvoidance(__instance) ||
-                       RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.ElminstersElusionTarget == __instance;
+                       RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.ElminstersElusionTarget == __instance ||
+                       RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.InterposeShieldTarget == __instance;
         }
     }
 

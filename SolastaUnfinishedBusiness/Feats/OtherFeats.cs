@@ -1041,7 +1041,8 @@ internal static class OtherFeats
     {
         var hero = attacker.GetOriginalHero();
 
-        if (hero?.TrainedFeats.Contains(FeatGrappler) == true)
+        if (hero?.TrainedFeats.Contains(FeatGrappler) == true ||
+            hero?.TrainedFeats.Any(Feats2024.Grappler2024Feats.Contains) == true)
         {
             sourceConditionName =
                 attacker.SizeDefinition.WieldingSize < defender.SizeDefinition.WieldingSize
