@@ -213,7 +213,8 @@ public sealed class WizardConjurer : AbstractSubclass
 
         powerSplinteredSummons.AddCustomSubFeatures(
             new MagicEffectFinishedByMeSplinteredSummons(
-                conditionSplinteredSummons, conditionSplinteredSummonsReady));
+                conditionSplinteredSummons, conditionSplinteredSummonsReady, featureDurableSummons,
+                conditionDurableSummons));
 
         var powerSplinteredSummonsRestore = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SplinteredSummonsRestore")
@@ -421,6 +422,36 @@ public sealed class WizardConjurer : AbstractSubclass
     // Durable Summons
     //
 
+    private static void ApplyDurableSummons(
+        RulesetCharacter rulesetCaster,
+        RulesetCharacterMonster monster,
+        ConditionDefinition conditionDurableSummons)
+    {
+        var temporaryHitPoints = 2 * rulesetCaster.GetClassLevel(CharacterClassDefinitions.Wizard);
+
+        monster.ReceiveTemporaryHitPoints(
+            temporaryHitPoints, DurationType.Permanent, 0, TurnOccurenceType.EndOfTurn, rulesetCaster.Guid);
+
+        if (monster.HasConditionOfType(conditionDurableSummons.Name))
+        {
+            return;
+        }
+
+        monster.InflictCondition(
+            conditionDurableSummons.Name,
+            DurationType.Permanent,
+            0,
+            TurnOccurenceType.EndOfTurn,
+            AttributeDefinitions.TagEffect,
+            rulesetCaster.Guid,
+            rulesetCaster.CurrentFaction.Name,
+            1,
+            conditionDurableSummons.Name,
+            0,
+            0,
+            0);
+    }
+
     private sealed class MagicEffectFinishedByMeDurableSummons(
         FeatureDefinition featureDurableSummons,
         ConditionDefinition conditionDurableSummons) : IMagicEffectFinishedByMe
@@ -438,28 +469,13 @@ public sealed class WizardConjurer : AbstractSubclass
             }
 
             var rulesetCaster = attacker.RulesetCharacter;
-            var temporaryHitPoints = 2 * rulesetCaster.GetClassLevel(CharacterClassDefinitions.Wizard);
             var logged = false;
 
             foreach (var monster in GetConjuredCreatures(rulesetEffect)
                          .Where(x => !x.HasConditionOfType(conditionDurableSummons.Name))
                          .ToArray())
             {
-                monster.ReceiveTemporaryHitPoints(
-                    temporaryHitPoints, DurationType.Permanent, 0, TurnOccurenceType.EndOfTurn, rulesetCaster.Guid);
-                monster.InflictCondition(
-                    conditionDurableSummons.Name,
-                    DurationType.Permanent,
-                    0,
-                    TurnOccurenceType.EndOfTurn,
-                    AttributeDefinitions.TagEffect,
-                    rulesetCaster.Guid,
-                    rulesetCaster.CurrentFaction.Name,
-                    1,
-                    conditionDurableSummons.Name,
-                    0,
-                    0,
-                    0);
+                ApplyDurableSummons(rulesetCaster, monster, conditionDurableSummons);
 
                 if (logged)
                 {
@@ -568,7 +584,9 @@ public sealed class WizardConjurer : AbstractSubclass
 
     private sealed class MagicEffectFinishedByMeSplinteredSummons(
         ConditionDefinition conditionSplinteredSummons,
-        ConditionDefinition conditionReady) : IMagicEffectFinishedByMe
+        ConditionDefinition conditionReady,
+        FeatureDefinition featureDurableSummons,
+        ConditionDefinition conditionDurableSummons) : IMagicEffectFinishedByMe
     {
         public IEnumerator OnMagicEffectFinishedByMe(
             CharacterAction action,
@@ -624,6 +642,17 @@ public sealed class WizardConjurer : AbstractSubclass
 
             HalveHitPoints(rulesetCaster, spirit);
             HalveHitPoints(rulesetCaster, copy);
+
+            // each splintered spirit gets Durable Summons' temporary hit points, which the halving doesn't touch
+            if (rulesetCaster.HasAnyFeature(featureDurableSummons))
+            {
+                ApplyDurableSummons(rulesetCaster, copy, conditionDurableSummons);
+
+                if (!spirit.HasConditionOfType(conditionDurableSummons.Name) || spirit.TemporaryHitPoints == 0)
+                {
+                    ApplyDurableSummons(rulesetCaster, spirit, conditionDurableSummons);
+                }
+            }
         }
 
         private void HalveHitPoints(RulesetCharacter rulesetCaster, RulesetCharacterMonster monster)
