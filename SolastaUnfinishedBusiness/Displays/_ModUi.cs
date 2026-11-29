@@ -88,6 +88,7 @@ internal static class ModUi
         "ElementalInfusion",
         "ElementalWeapon",
         "ElminstersElusion",
+        "EnemiesAbound",
         "EmpoweredKnowledge",
         "EnduringSting",
         "EnsnaringStrike",
