@@ -14,6 +14,7 @@ using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
+using SolastaUnfinishedBusiness.CustomUI;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterClassDefinitions;
@@ -218,7 +219,7 @@ public sealed class DomainDiscipline : AbstractSubclass
     // ReSharper disable once UnassignedGetOnlyAutoProperty
     internal override FeatureDefinitionSubclassChoice SubclassChoice { get; }
 
-    internal override DeityDefinition DeityDefinition => DeityDefinitions.Misaye;
+    internal override DeityDefinition DeityDefinition => GetDefinition<DeityDefinition>("Misaye");
 
     private static EffectDescription BuildHolyBoltEffect(TargetType targetType, int targetParameter)
     {
@@ -505,7 +506,7 @@ public sealed class DomainDiscipline : AbstractSubclass
     {
         public void ModifyDamageAffinity(RulesetActor defender, RulesetActor attacker, List<FeatureDefinition> features)
         {
-            if (defender.TemporaryHitPoints > 0)
+            if (defender is RulesetCharacter { TemporaryHitPoints: > 0 })
             {
                 return;
             }
