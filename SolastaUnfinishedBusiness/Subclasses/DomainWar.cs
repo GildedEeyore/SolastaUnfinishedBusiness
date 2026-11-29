@@ -162,7 +162,7 @@ public sealed class DomainWar : AbstractSubclass
     internal override FeatureDefinitionSubclassChoice SubclassChoice { get; }
 
     // ReSharper disable once UnassignedGetOnlyAutoProperty
-    internal override DeityDefinition DeityDefinition { get; }
+    internal override DeityDefinition DeityDefinition => DeityDefinitions.Einar;
 
     //
     // Guided Strike
