@@ -44,6 +44,7 @@ internal static class ModUi
         "BanishingSmite",
         "BindingIce",
         "BladeWard",
+        "BleedingDarkness",
         "BlessedWarrior",
         "BlindFighting",
         "BlindingSmite",
