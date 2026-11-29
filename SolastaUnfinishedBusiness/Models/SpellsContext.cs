@@ -365,6 +365,7 @@ internal static class SpellsContext
         RegisterSpell(BuildCacophonicShield(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
         RegisterSpell(CorruptingBolt, 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(CrusadersMantle, 0, SpellListPaladin);
+        RegisterSpell(BuildEnemiesAbound(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(ElementalWeapon, 0, SpellListDruid, SpellListPaladin, SpellListRanger, spellListInventorClass);
         RegisterSpell(BuildHungerOfTheVoid(), 0, SpellListWarlock);
         RegisterSpell(PulseWave, 0, SpellListWizard);
