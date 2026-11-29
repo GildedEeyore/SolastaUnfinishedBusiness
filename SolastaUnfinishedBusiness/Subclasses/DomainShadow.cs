@@ -139,7 +139,7 @@ public sealed class DomainShadow : AbstractSubclass
                 .AddToDB())
             .ToList();
 
-        damageAffinities.Add(FeatureDefinitionActionAffinitys.ActionAffinityConditionIncapacitated);
+        damageAffinities.Add(GetDefinition<FeatureDefinitionActionAffinity>("ActionAffinityConditionIncapacitated"));
         damageAffinities.Add(FeatureDefinitionMoveModes.MoveModeFly8);
 
         var conditionDispersion = ConditionDefinitionBuilder
