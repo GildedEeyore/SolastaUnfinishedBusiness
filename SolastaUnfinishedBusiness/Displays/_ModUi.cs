@@ -74,6 +74,7 @@ internal static class ModUi
         "Dissuader",
         "DivineWrath",
         "DomainArcana",
+        "DomainDiscipline",
         "DomainGrave",
         "DomainNature",
         "DomainOrder",

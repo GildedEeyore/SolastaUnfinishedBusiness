@@ -2728,6 +2728,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] DomainDiscipline {
+            get {
+                object obj = ResourceManager.GetObject("DomainDiscipline", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] OathOfTheHoly {
             get {
                 object obj = ResourceManager.GetObject("OathOfTheHoly", resourceCulture);
