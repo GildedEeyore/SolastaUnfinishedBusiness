@@ -6031,5 +6031,15 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] VortexWarp {
+            get {
+                object obj = ResourceManager.GetObject("VortexWarp", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
     }
 }
