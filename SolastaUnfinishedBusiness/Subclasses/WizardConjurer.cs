@@ -207,6 +207,10 @@ public sealed class WizardConjurer : AbstractSubclass
                     .Build())
             .AddToDB();
 
+        // the use is spent on activation, so give it back if the condition ends without splitting a spell
+        conditionSplinteredSummonsReady.AddCustomSubFeatures(
+            new RefundUnusedSplinteredSummons(powerSplinteredSummons));
+
         powerSplinteredSummons.AddCustomSubFeatures(
             new MagicEffectFinishedByMeSplinteredSummons(
                 conditionSplinteredSummons, conditionSplinteredSummonsReady));
@@ -538,6 +542,30 @@ public sealed class WizardConjurer : AbstractSubclass
                name.StartsWith("ConjureFey");
     }
 
+    private sealed class RefundUnusedSplinteredSummons(FeatureDefinitionPower power) : IOnConditionAddedOrRemoved
+    {
+        internal static bool Splitting;
+
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            if (Splitting)
+            {
+                return;
+            }
+
+            var usablePower = PowerProvider.Get(power, target);
+
+            if (target.GetRemainingUsesOfPower(usablePower) < target.GetMaxUsesOfPower(usablePower))
+            {
+                target.RepayPowerUse(usablePower);
+            }
+        }
+    }
+
     private sealed class MagicEffectFinishedByMeSplinteredSummons(
         ConditionDefinition conditionSplinteredSummons,
         ConditionDefinition conditionReady) : IMagicEffectFinishedByMe
@@ -583,8 +611,9 @@ public sealed class WizardConjurer : AbstractSubclass
                 yield break;
             }
 
-            // the use was spent when the power was activated
+            RefundUnusedSplinteredSummons.Splitting = true;
             rulesetCaster.RemoveCondition(readyCondition);
+            RefundUnusedSplinteredSummons.Splitting = false;
 
             var copy = SummonCopy(rulesetCaster, rulesetEffect, spirit, glcSpirit);
 
