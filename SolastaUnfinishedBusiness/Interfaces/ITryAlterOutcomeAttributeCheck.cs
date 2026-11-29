@@ -403,7 +403,7 @@ internal static class TryAlterOutcomeAttributeCheck
             }
 
             foreach (var tryAlterOutcomeAttributeCheck in unit.RulesetCharacter
-                         .GetSubFeaturesByType<ITryAlterOutcomeAttributeCheck>())
+                         .GetSubFeaturesByTypeIncludingSpells<ITryAlterOutcomeAttributeCheck>())
             {
                 yield return tryAlterOutcomeAttributeCheck.OnTryAlterAttributeCheck(
                     battleManager, rawRoll, abilityCheckData, actingCharacter, unit);

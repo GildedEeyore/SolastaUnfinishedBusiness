@@ -2339,4 +2339,70 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Mordenkainen's Lucubration
+
+    internal static SpellDefinition BuildMordenkainensLucubration()
+    {
+        const string NAME = "MordenkainensLucubration";
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.MordenkainensLucubration, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
+            .SetSpellLevel(5)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel)
+                    .SetParticleEffectParameters(Heal)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeMordenkainensLucubration())
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeMordenkainensLucubration : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered ||
+                action.ExecutionFailed ||
+                action.ActionParams.RulesetEffect is not RulesetEffectSpell { SpellRepertoire: { } repertoire } spell)
+            {
+                yield break;
+            }
+
+            // level 2 or lower with a 5th level slot, level 3 with a 6th or 7th level slot, level 4 with 8th or higher
+            var maxLevel = spell.SlotLevel switch { >= 8 => 4, >= 6 => 3, _ => 2 };
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+
+            // the highest expended slots are recovered first, up to two of them
+            for (var i = 0; i < 2; i++)
+            {
+                var level = Enumerable.Range(1, maxLevel)
+                    .Reverse()
+                    .FirstOrDefault(x => repertoire.usedSpellsSlots.TryGetValue(x, out var used) && used > 0);
+
+                if (level == 0)
+                {
+                    break;
+                }
+
+                repertoire.usedSpellsSlots[level]--;
+                repertoire.RepertoireRefreshed?.Invoke(repertoire);
+                rulesetCaster.LogCharacterActivatesAbility(
+                    spell.SpellDefinition.GuiPresentation.Title,
+                    "Feedback/&RecoverSpellSlotOfLevel",
+                    extra: [(ConsoleStyleDuplet.ParameterType.Positive, level.ToString())]);
+            }
+        }
+    }
+
+    #endregion
 }

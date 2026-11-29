@@ -323,6 +323,22 @@ internal static class RulesetActorExtensions
         return list;
     }
 
+    // same as GetSubFeaturesByType but also collects the sub features of the spells the character can cast,
+    // used by reaction spells that alter the outcome of a D20 test
+    [NotNull]
+    internal static List<T> GetSubFeaturesByTypeIncludingSpells<T>([CanBeNull] this RulesetActor actor)
+        where T : class
+    {
+        var list = actor.GetSubFeaturesByType<T>();
+
+        if (actor is RulesetCharacter rulesetCharacter)
+        {
+            list.AddRange(rulesetCharacter.UsableSpells.SelectMany(x => x.GetAllSubFeaturesOfType<T>()));
+        }
+
+        return list;
+    }
+
     internal static bool HasSubFeatureOfType<T>([CanBeNull] this RulesetActor actor, params Type[] typesToSkip)
         where T : class
     {

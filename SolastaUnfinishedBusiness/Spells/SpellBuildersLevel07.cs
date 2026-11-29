@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
@@ -487,6 +488,304 @@ internal static partial class SpellBuilders
             }
 
             yield break;
+        }
+    }
+
+    #endregion
+
+    #region Fractured Awareness
+
+    internal static SpellDefinition BuildFracturedAwareness()
+    {
+        const string NAME = "FracturedAwareness";
+
+        var conditionFracturedAwareness = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionFeebleMinded)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{NAME}")
+                    .SetGuiPresentation($"Condition{NAME}", Category.Condition, Gui.NoLocalization)
+                    .SetMyAttackAdvantage(AdvantageType.Disadvantage)
+                    .AddToDB(),
+                FeatureDefinitionSavingThrowAffinityBuilder
+                    .Create($"SavingThrowAffinity{NAME}")
+                    .SetGuiPresentation($"Condition{NAME}", Category.Condition, Gui.NoLocalization)
+                    .SetAffinities(CharacterSavingThrowAffinity.Disadvantage, false,
+                        AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB(),
+                FeatureDefinitionAbilityCheckAffinityBuilder
+                    .Create($"AbilityCheckAffinity{NAME}")
+                    .SetGuiPresentation($"Condition{NAME}", Category.Condition, Gui.NoLocalization)
+                    .BuildAndSetAffinityGroups(CharacterAbilityCheckAffinity.Disadvantage,
+                        AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB())
+            .AddToDB();
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.FracturedAwareness, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
+            .SetSpellLevel(7)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Intelligence, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .SetDamageForm(DamageTypePsychic, 12, DieType.D10)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .SetConditionForm(conditionFracturedAwareness, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(Feeblemind)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeFracturedAwareness(conditionFracturedAwareness))
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeFracturedAwareness(ConditionDefinition conditionFracturedAwareness)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+            var target = action.ActionParams.TargetCharacters.FirstOrDefault()?.RulesetCharacter;
+
+            // on a successful save the spell ends
+            if (target != null &&
+                !target.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect, conditionFracturedAwareness.Name))
+            {
+                rulesetCaster.BreakConcentration();
+            }
+        }
+    }
+
+    #endregion
+
+    #region Reweave Fate
+
+    internal static SpellDefinition BuildReweaveFate()
+    {
+        const string NAME = "ReweaveFate";
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.ReweaveFate, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
+            .SetSpellLevel(7)
+            .SetCastingTime(ActivationTime.Reaction)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(false)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                    .SetParticleEffectParameters(Aid)
+                    .Build())
+            .AddToDB();
+
+        spell.AddCustomSubFeatures(new TryAlterOutcomeReweaveFate(spell));
+
+        return spell;
+    }
+
+    private sealed class TryAlterOutcomeReweaveFate(SpellDefinition spellReweaveFate)
+        : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck, ITryAlterOutcomeSavingThrow
+    {
+        // anything that changes attack rolls
+        public int HandlerPriority => -10;
+
+        public IEnumerator OnTryAlterOutcomeAttack(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            RulesetEffect rulesetEffect)
+        {
+            if (action.AttackRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                !CanReweave(helper, attacker))
+            {
+                yield break;
+            }
+
+            // any reaction within an attack flow must use the attacker as waiter
+            yield return helper.MyReactToCastSpell(
+                spellReweaveFate, attacker, attacker, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                var rawRoll = action.AttackRoll;
+                var newRoll = RollWithAdvantage(helper);
+
+                action.AttackSuccessDelta += newRoll - rawRoll;
+                action.AttackRoll = newRoll;
+
+                if (action.AttackSuccessDelta >= 0 && newRoll != 1)
+                {
+                    action.AttackRollOutcome = newRoll == 20 ? RollOutcome.CriticalSuccess : RollOutcome.Success;
+                }
+                else
+                {
+                    action.AttackRollOutcome = newRoll == 1 ? RollOutcome.CriticalFailure : RollOutcome.Failure;
+                }
+
+                Finish(helper, attacker, rawRoll, newRoll,
+                    action.AttackRollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess);
+            }
+        }
+
+        public IEnumerator OnTryAlterAttributeCheck(
+            GameLocationBattleManager battleManager,
+            int rawRoll,
+            AbilityCheckData abilityCheckData,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper)
+        {
+            if (rawRoll == 0 ||
+                abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                !CanReweave(helper, defender))
+            {
+                yield break;
+            }
+
+            // any reaction within an attribute check flow must use the yielder as waiter
+            yield return helper.MyReactToCastSpell(
+                spellReweaveFate, defender, helper, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                var newRoll = RollWithAdvantage(helper);
+
+                abilityCheckData.AbilityCheckSuccessDelta += newRoll - rawRoll;
+                abilityCheckData.AbilityCheckRoll = newRoll;
+                abilityCheckData.AbilityCheckRollOutcome = abilityCheckData.AbilityCheckSuccessDelta >= 0
+                    ? RollOutcome.Success
+                    : RollOutcome.Failure;
+
+                Finish(helper, defender, rawRoll, newRoll,
+                    abilityCheckData.AbilityCheckRollOutcome == RollOutcome.Success);
+            }
+        }
+
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            // the save delta is roll + bonuses - DC, so the raw d20 can be recovered from it
+            var rawRoll = savingThrowData.SaveOutcomeDelta + savingThrowData.SaveDC -
+                          savingThrowData.SaveBonusAndRollModifier;
+
+            if (rawRoll is < 1 or > 20 ||
+                savingThrowData.SaveOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                !CanReweave(helper, defender))
+            {
+                yield break;
+            }
+
+            // any reaction within a saving flow must use the yielder as waiter
+            yield return helper.MyReactToCastSpell(
+                spellReweaveFate, defender, helper, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                var newRoll = RollWithAdvantage(helper);
+
+                savingThrowData.SaveOutcomeDelta += newRoll - rawRoll;
+                savingThrowData.SaveOutcome = savingThrowData.SaveOutcomeDelta >= 0
+                    ? RollOutcome.Success
+                    : RollOutcome.Failure;
+
+                Finish(helper, defender, rawRoll, newRoll, savingThrowData.SaveOutcome == RollOutcome.Success);
+            }
+        }
+
+        private bool CanReweave(GameLocationCharacter helper, GameLocationCharacter roller)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+
+            // only creatures on the caster's side are helped
+            return rulesetHelper is { IsDeadOrDyingOrUnconscious: false } &&
+                   !roller.IsOppositeSide(helper.Side) &&
+                   helper.CanReact() &&
+                   helper.IsWithinRange(roller, 12) &&
+                   helper.CanPerceiveTarget(roller) &&
+                   rulesetHelper.AreSpellComponentsValid(spellReweaveFate);
+        }
+
+        private static int RollWithAdvantage(GameLocationCharacter helper)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+            var first = rulesetHelper.RollDie(DieType.D20, RollContext.None, false, AdvantageType.None, out _, out _);
+            var second = rulesetHelper.RollDie(DieType.D20, RollContext.None, false, AdvantageType.None, out _, out _);
+
+            return System.Math.Max(first, second);
+        }
+
+        private static void Finish(
+            GameLocationCharacter helper,
+            GameLocationCharacter roller,
+            int rawRoll,
+            int newRoll,
+            bool succeeded)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+
+            rulesetHelper.LogCharacterActivatesAbility(
+                "Spell/&ReweaveFateTitle",
+                "Feedback/&ReweaveFateUsed",
+                extra:
+                [
+                    (ConsoleStyleDuplet.ParameterType.Player, roller.Name),
+                    (ConsoleStyleDuplet.ParameterType.Negative, rawRoll.ToString()),
+                    (ConsoleStyleDuplet.ParameterType.Positive, newRoll.ToString())
+                ]);
+
+            // if the new roll succeeds the creature gains 6d10 temporary hit points
+            if (!succeeded || roller.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetRoller)
+            {
+                return;
+            }
+
+            var tempHitPoints = rulesetHelper.RollDiceAndSum(DieType.D10, RollContext.None, 6, [], false);
+
+            rulesetRoller.ReceiveTemporaryHitPoints(
+                tempHitPoints, DurationType.UntilLongRest, 0, TurnOccurenceType.StartOfTurn, rulesetHelper.Guid);
         }
     }
 
