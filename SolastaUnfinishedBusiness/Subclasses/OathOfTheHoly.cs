@@ -95,8 +95,9 @@ public sealed class OathOfTheHoly : AbstractSubclass
             .AddCustomSubFeatures(new CharacterTurnStartListenerHolyDeliverance())
             .AddToDB();
 
-        var lightSourceForm = Daylight.EffectDescription.EffectForms
-            .First(x => x.FormType == EffectForm.EffectFormType.LightSource).LightSourceForm;
+        // the vanilla Daylight spell has no light source form as it uses a proxy, so borrow Faerie Fire's one
+        var lightSourceForm = FaerieFire.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.LightSource).LightSourceForm;
 
         var powerHolyDeliverance = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}HolyDeliverance")
