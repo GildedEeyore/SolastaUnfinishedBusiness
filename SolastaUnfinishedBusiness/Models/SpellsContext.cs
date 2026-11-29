@@ -433,6 +433,7 @@ internal static class SpellsContext
         RegisterSpell(GravityFissure, 0, SpellListWizard);
         RegisterSpell(BuildGreaterPsionicBlast(), 0, SpellListWizard);
         RegisterSpell(BuildHeroicInfusion(), 0, SpellListWizard);
+        RegisterSpell(BuildMentalPrison(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildMysticalCloak(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildPoisonWave(), 0, SpellListWizard);
         RegisterSpell(BuildFizbanPlatinumShield(), 0, SpellListSorcerer, SpellListWizard);

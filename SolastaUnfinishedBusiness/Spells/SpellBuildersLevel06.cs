@@ -867,6 +867,150 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Mental Prison
+
+    internal static SpellDefinition BuildMentalPrison()
+    {
+        const string NAME = "MentalPrison";
+
+        var battlePackage = AiHelpers.BuildDecisionPackageBreakFree($"Condition{NAME}");
+
+        var conditionMentalPrison = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(
+                RuleDefinitions.ConditionRestrained, Category.Rules, ConditionDefinitions.ConditionCharmed)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetParentCondition(ConditionDefinitions.ConditionRestrained)
+            .SetPossessive()
+            .SetBrain(battlePackage, true)
+            .SetFeatures(
+                ActionAffinityGrappled,
+                FeatureDefinitionBuilder
+                    .Create($"Feature{NAME}")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(new PhysicalAttackFinishedByMeMentalPrison($"Condition{NAME}"))
+                    .AddToDB())
+            .AddToDB();
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.MentalPrison, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolIllusion)
+            .SetSpellLevel(6)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(false)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Intelligence, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .SetDamageForm(DamageTypePsychic, 8, DieType.D10)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionMentalPrison, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(Feeblemind)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeMentalPrison(conditionMentalPrison))
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeMentalPrison(ConditionDefinition conditionMentalPrison)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+            var target = action.ActionParams.TargetCharacters.FirstOrDefault()?.RulesetCharacter;
+
+            // on a successful save the spell ends
+            if (target != null &&
+                !target.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect, conditionMentalPrison.Name))
+            {
+                rulesetCaster.BreakConcentration();
+            }
+        }
+    }
+
+    private sealed class PhysicalAttackFinishedByMeMentalPrison(string conditionName) : IPhysicalAttackFinishedByMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            // only melee attacks break the illusion
+            if (attackMode == null || attackMode.Ranged)
+            {
+                yield break;
+            }
+
+            var rulesetPrisoner = attacker.RulesetCharacter;
+
+            if (rulesetPrisoner == null ||
+                !rulesetPrisoner.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionName, out var activeCondition))
+            {
+                yield break;
+            }
+
+            var rulesetCaster = EffectHelpers.GetCharacterByGuid(activeCondition.SourceGuid);
+
+            rulesetPrisoner.RemoveCondition(activeCondition);
+
+            var rolls = new List<int>();
+            var damageForm = new DamageForm { DamageType = DamageTypePsychic, DieType = DieType.D10, DiceNumber = 5 };
+            var damageRoll = rulesetCaster != null
+                ? rulesetCaster.RollDamage(damageForm, 0, false, 0, 0, 1, false, false, false, rolls)
+                : rulesetPrisoner.RollDamage(damageForm, 0, false, 0, 0, 1, false, false, false, rolls);
+            var applyFormsParams = new RulesetImplementationDefinitions.ApplyFormsParams
+            {
+                sourceCharacter = rulesetCaster ?? rulesetPrisoner,
+                targetCharacter = rulesetPrisoner,
+                position = attacker.LocationPosition
+            };
+
+            RulesetActor.InflictDamage(
+                damageRoll,
+                damageForm,
+                damageForm.DamageType,
+                applyFormsParams,
+                rulesetPrisoner,
+                false,
+                (rulesetCaster ?? rulesetPrisoner).Guid,
+                false,
+                attackMode.AttackTags,
+                new RollInfo(damageForm.DieType, rolls, 0),
+                false,
+                out _);
+
+            // the spell ends
+            rulesetCaster?.BreakConcentration();
+        }
+    }
+
+    #endregion
+
     #region Heroic Infusion
 
     internal static SpellDefinition BuildHeroicInfusion()

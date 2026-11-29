@@ -259,6 +259,7 @@ internal static class ModUi
         "MartialSpellShield",
         "MartialTactician",
         "MassHeal",
+        "MentalPrison",
         "MetamagicSeekingSpell",
         "MetamagicTransmutedSpell",
         "MeteorSwarmSingleTarget",
