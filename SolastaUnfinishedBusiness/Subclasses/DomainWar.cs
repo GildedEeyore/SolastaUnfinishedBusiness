@@ -8,7 +8,9 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Properties;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterClassDefinitions;
@@ -142,7 +144,7 @@ public sealed class DomainWar : AbstractSubclass
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
-            .SetGuiPresentation(Category.Subclass, CharacterSubclassDefinitions.DomainBattle)
+            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.DomainWar, 256))
             .AddFeaturesAtLevel(1, autoPreparedSpellsDomainWar, powerWarPriest)
             .AddFeaturesAtLevel(2, featureSetGuidedStrike)
             .AddFeaturesAtLevel(6, featureSetWarGodsBlessing)
