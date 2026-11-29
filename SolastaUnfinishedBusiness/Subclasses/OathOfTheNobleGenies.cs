@@ -9,6 +9,7 @@ using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
@@ -56,12 +57,12 @@ public sealed class OathOfTheNobleGenies : AbstractSubclass
             .SetAutoTag("Oath")
             .SetPreparedSpellGroups(
                 BuildSpellGroup(3,
-                    GetDefinition<SpellDefinition>("ChromaticOrb"),
-                    GetDefinition<SpellDefinition>("ThunderousSmite")),
+                    SpellsContext.ChromaticOrb,
+                    SpellsContext.ThunderousSmite),
                 BuildSpellGroup(5, SpellDefinitions.MirrorImage),
                 BuildSpellGroup(9, Fly),
-                BuildSpellGroup(13, ConjureMinorElementals, GetDefinition<SpellDefinition>("SummonElemental")),
-                BuildSpellGroup(17, GetDefinition<SpellDefinition>("BanishingSmite")))
+                BuildSpellGroup(13, ConjureMinorElementals, SpellsContext.SummonElemental),
+                BuildSpellGroup(17, SpellsContext.BanishingSmite))
             .SetSpellcastingClass(CharacterClassDefinitions.Paladin)
             .AddToDB();
 

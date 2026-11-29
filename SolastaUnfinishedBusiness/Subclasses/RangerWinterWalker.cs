@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
@@ -51,7 +52,7 @@ public sealed class RangerWinterWalker : AbstractSubclass
             .SetAutoTag("Ranger")
             .SetSpellcastingClass(CharacterClassDefinitions.Ranger)
             .SetPreparedSpellGroups(
-                BuildSpellGroup(3, GetDefinition<SpellDefinition>("IceBlade")),
+                BuildSpellGroup(3, SpellsContext.IceBlade),
                 BuildSpellGroup(5, HoldPerson),
                 BuildSpellGroup(9, RemoveCurse),
                 BuildSpellGroup(13, IceStorm),
