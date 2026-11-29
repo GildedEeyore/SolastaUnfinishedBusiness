@@ -147,6 +147,15 @@ public sealed class CollegeOfGlamour : AbstractSubclass
             .SetFeatures(commandPowers.ToArray<FeatureDefinition>())
             .AddToDB();
 
+        // powers can't hold concentration, so the unearthly appearance ends when the bard concentrates on a spell
+        var featureConcentration = FeatureDefinitionBuilder
+            .Create($"Feature{Name}UnearthlyAppearanceConcentration")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new MagicEffectFinishedByMeUnearthlyAppearance(conditionUnearthlyAppearance))
+            .AddToDB();
+
+        conditionUnearthlyAppearance.Features.Add(featureConcentration);
+
         var powerMantleOfMajesty = FeatureDefinitionPowerBuilder
             .Create(MantleOfMajestyName)
             .SetGuiPresentation(Category.Feature, PowerBardGiveBardicInspiration)
@@ -563,6 +572,32 @@ public sealed class CollegeOfGlamour : AbstractSubclass
 
             repertoire.SpendSpellSlot(slotLevel);
             character.UpdateUsageForPower(powerMantleOfMajesty, -1);
+        }
+    }
+
+    private sealed class MagicEffectFinishedByMeUnearthlyAppearance(ConditionDefinition conditionUnearthlyAppearance)
+        : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
+                actionCastSpell.ActiveSpell is not { } activeSpell ||
+                !activeSpell.SpellDefinition.RequiresConcentration)
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (rulesetAttacker != null &&
+                rulesetAttacker.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionUnearthlyAppearance.Name, out var activeCondition))
+            {
+                rulesetAttacker.RemoveCondition(activeCondition);
+            }
         }
     }
 
