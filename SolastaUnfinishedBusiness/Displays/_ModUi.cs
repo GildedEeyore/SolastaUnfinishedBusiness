@@ -80,6 +80,7 @@ internal static class ModUi
         "DomainShadow",
         "DomainTempest",
         "DomainSmith",
+        "DomainWar",
         "DossLute",
         "DraconicTransformation",
         "DruidicWarrior",
