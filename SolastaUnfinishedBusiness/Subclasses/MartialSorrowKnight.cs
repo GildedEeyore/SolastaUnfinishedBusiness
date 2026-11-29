@@ -6,6 +6,8 @@ using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
@@ -45,7 +47,7 @@ public sealed class MartialSorrowKnight : AbstractSubclass
             .SetUsesFixed(ActivationTime.NoCost, RechargeRate.ShortRest, 1, 0)
             .AddToDB();
 
-        var hasDice = new ValidatorsValidatePowerUse(c => c.GetRemainingPowerCharges(_powerPool) > 0);
+        var hasDice = new ValidatorsValidatePowerUse(c => c.GetRemainingPowerUses(_powerPool) > 0);
         var limiter = new LimitEffectInstances("SorrowKnightDespairingStrike", _ => 1);
 
         var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
@@ -90,7 +92,7 @@ public sealed class MartialSorrowKnight : AbstractSubclass
         var dread = BuildOption(
             "Dread",
             additionalDamage, hasDice, limiter,
-            DurationType.Round, 1, TurnOccurenceType.StartOfSourceTurn,
+            DurationType.Round, 1, (TurnOccurenceType)ExtraTurnOccurenceType.StartOfSourceTurn,
             null,
             conditionDread);
 
@@ -99,7 +101,7 @@ public sealed class MartialSorrowKnight : AbstractSubclass
         var apathetic = BuildOption(
             "Apathetic",
             additionalDamage, hasDice, limiter,
-            DurationType.Round, 1, TurnOccurenceType.StartOfSourceTurn,
+            DurationType.Round, 1, (TurnOccurenceType)ExtraTurnOccurenceType.StartOfSourceTurn,
             AttributeDefinitions.Wisdom,
             ConditionDefinitions.ConditionIncapacitated);
 
