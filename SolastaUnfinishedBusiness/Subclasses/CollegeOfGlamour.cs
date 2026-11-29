@@ -13,6 +13,7 @@ using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionPowers;
@@ -43,7 +44,7 @@ public sealed class CollegeOfGlamour : AbstractSubclass
             .SetGuiPresentationNoContent(true)
             .SetAutoTag("College")
             .SetSpellcastingClass(CharacterClassDefinitions.Bard)
-            .SetPreparedSpellGroups(BuildSpellGroup(3, CharmPerson, MirrorImage))
+            .SetPreparedSpellGroups(BuildSpellGroup(3, CharmPerson, SpellDefinitions.MirrorImage))
             .AddToDB();
 
         var powerBeguilingMagic = FeatureDefinitionPowerBuilder
@@ -318,7 +319,7 @@ public sealed class CollegeOfGlamour : AbstractSubclass
 
         return conditions.Any(x =>
             x.SourceGuid == rulesetActorCaster.Guid &&
-            x.ConditionDefinition.IsSubtypeOf(ConditionDefinitions.ConditionCharmed));
+            x.ConditionDefinition.IsSubtypeOf(ConditionDefinitions.ConditionCharmed.Name));
     }
 
     //
@@ -342,7 +343,7 @@ public sealed class CollegeOfGlamour : AbstractSubclass
             if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
                 actionCastSpell.ActiveSpell is not { OriginItem: null, SlotLevel: > 0 } activeSpell ||
                 activeSpell.SpellDefinition.SpellLevel == 0 ||
-                activeSpell.SpellDefinition.SchoolOfMagic is not (SchoolEnchantment or SchoolIllusion))
+                activeSpell.SpellDefinition.SchoolOfMagic is not ("SchoolEnchantment" or "SchoolIllusion"))
             {
                 yield break;
             }
@@ -516,9 +517,9 @@ public sealed class CollegeOfGlamour : AbstractSubclass
             }
 
             var target = candidates[selectedOption / commandPowers.Count];
-            var commandPower = commandPowers[selectedOption % commandPowers.Count];
+            var selectedPower = commandPowers[selectedOption % commandPowers.Count];
 
-            attacker.MyExecuteActionPowerNoCost(PowerProvider.Get(commandPower, rulesetAttacker), target);
+            attacker.MyExecuteActionPowerNoCost(PowerProvider.Get(selectedPower, rulesetAttacker), target);
         }
     }
 
