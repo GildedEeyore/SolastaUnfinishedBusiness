@@ -548,7 +548,7 @@ public sealed class WizardConjurer : AbstractSubclass
     // Splintered Summons
     //
 
-    // the 2024 "Summon" spells, plus the vanilla Conjure Elemental and Conjure Fey they replace
+    // all the mod's 2024 "Summon" spells (Summon Elemental, Summon Undead), plus the vanilla Conjure Elemental and Conjure Fey they replace
     private static bool IsSplinterableSummonSpell(SpellDefinition spell)
     {
         var name = spell.Name;
@@ -596,7 +596,11 @@ public sealed class WizardConjurer : AbstractSubclass
             var rulesetEffect = action.ActionParams.RulesetEffect;
 
             // only spells that summon a single spirit with its own stat block (Summon Elemental and similar)
-            if (!IsSpellCastWithSlot(rulesetEffect, SchoolConjuration, out var rulesetEffectSpell) ||
+            // Summon Undead is a Necromancy spell, so the school check uses the spell's own school
+            if (!IsSpellCastWithSlot(
+                    rulesetEffect,
+                    (rulesetEffect as RulesetEffectSpell)?.SpellDefinition.SchoolOfMagic,
+                    out var rulesetEffectSpell) ||
                 !IsSplinterableSummonSpell(rulesetEffectSpell.SpellDefinition) ||
                 rulesetEffectSpell.EffectDescription.EffectForms.All(x =>
                     x.FormType != EffectForm.EffectFormType.Summon ||
