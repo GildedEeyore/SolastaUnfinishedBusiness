@@ -2342,9 +2342,12 @@ internal static partial class SpellBuilders
 
     #region Mordenkainen's Lucubration
 
+    internal const string MordenkainensLucubrationName = "MordenkainensLucubration";
+    internal const int MordenkainensLucubrationMaxSlots = 2;
+
     internal static SpellDefinition BuildMordenkainensLucubration()
     {
-        const string NAME = "MordenkainensLucubration";
+        const string NAME = MordenkainensLucubrationName;
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -2381,9 +2384,22 @@ internal static partial class SpellBuilders
             // level 2 or lower with a 5th level slot, level 3 with a 6th or 7th level slot, level 4 with 8th or higher
             var maxLevel = spell.SlotLevel switch { >= 8 => 4, >= 6 => 3, _ => 2 };
             var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+            var hero = rulesetCaster.GetOriginalHero();
 
-            // the highest expended slots are recovered first, up to two of them
-            for (var i = 0; i < 2; i++)
+            // player controlled heroes pick the slots on the same screen Arcane Recovery uses
+            // the screen limits the choice to 2 slots and the combined level budget lets 2 slots of the maximum level
+            if (hero != null &&
+                ServiceRepository.GetService<IPlayerControllerService>()?.ActivePlayerController
+                    ?.IsCharacterControlled(hero) == true)
+            {
+                Gui.GuiService.GetScreen<SlotRecoveryModal>().ShowSlotRecovery(
+                    hero, MordenkainensLucubrationName, repertoire, maxLevel * 2, maxLevel);
+
+                yield break;
+            }
+
+            // otherwise the highest expended slots are recovered first, up to two of them
+            for (var i = 0; i < MordenkainensLucubrationMaxSlots; i++)
             {
                 var level = Enumerable.Range(1, maxLevel)
                     .Reverse()

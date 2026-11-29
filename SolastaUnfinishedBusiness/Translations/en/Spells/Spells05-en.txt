@@ -6,6 +6,7 @@ Condition/&ConditionSpiritLanternWardAllyDescription=Soul fragments dart around 
 Condition/&ConditionSpiritLanternWardAllyTitle=Warded by Soul Fragments
 Condition/&ConditionTelekinesisDescription=You can use your action to attempt to maintain your telekinetic grip on the creature by repeating the contest, or target a new creature, ending the restrained effect on the previously affected creature.
 Condition/&ConditionTelekinesisTitle=Telekinesis
+Failure/&FailureLucubrationSlotLimit=You can recover at most two spell slots
 Failure/&MustBeUndead=Target must be Undead
 Feature/&AdditionalDamageHolyWeaponDescription=Deal an extra 2d8 radiant damage on a hit
 Feature/&AdditionalDamageHolyWeaponTitle=Holy Weapon

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -613,7 +614,7 @@ internal static partial class SpellBuilders
     }
 
     private sealed class TryAlterOutcomeReweaveFate(SpellDefinition spellReweaveFate)
-        : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck, ITryAlterOutcomeSavingThrow
+        : ITryAlterOutcomeAttack, ITryAlterOutcomeSavingThrow
     {
         // anything that changes attack rolls
         public int HandlerPriority => -10;
@@ -628,8 +629,10 @@ internal static partial class SpellBuilders
             RulesetAttackMode attackMode,
             RulesetEffect rulesetEffect)
         {
+            // only when a hit would likely kill the target, to avoid prompting on every missed attack
             if (action.AttackRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
-                !CanReweave(helper, attacker))
+                !CanReweave(helper, attacker) ||
+                !WouldKill(defender, (attackMode?.EffectDescription ?? rulesetEffect?.EffectDescription)?.EffectForms))
             {
                 yield break;
             }
@@ -662,41 +665,6 @@ internal static partial class SpellBuilders
             }
         }
 
-        public IEnumerator OnTryAlterAttributeCheck(
-            GameLocationBattleManager battleManager,
-            int rawRoll,
-            AbilityCheckData abilityCheckData,
-            GameLocationCharacter defender,
-            GameLocationCharacter helper)
-        {
-            if (rawRoll == 0 ||
-                abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
-                !CanReweave(helper, defender))
-            {
-                yield break;
-            }
-
-            // any reaction within an attribute check flow must use the yielder as waiter
-            yield return helper.MyReactToCastSpell(
-                spellReweaveFate, defender, helper, ReactionValidated, battleManager);
-
-            yield break;
-
-            void ReactionValidated(CharacterActionParams actionParams)
-            {
-                var newRoll = RollWithAdvantage(helper);
-
-                abilityCheckData.AbilityCheckSuccessDelta += newRoll - rawRoll;
-                abilityCheckData.AbilityCheckRoll = newRoll;
-                abilityCheckData.AbilityCheckRollOutcome = abilityCheckData.AbilityCheckSuccessDelta >= 0
-                    ? RollOutcome.Success
-                    : RollOutcome.Failure;
-
-                Finish(helper, defender, rawRoll, newRoll,
-                    abilityCheckData.AbilityCheckRollOutcome == RollOutcome.Success);
-            }
-        }
-
         public IEnumerator OnTryAlterOutcomeSavingThrow(
             GameLocationBattleManager battleManager,
             GameLocationCharacter attacker,
@@ -709,9 +677,11 @@ internal static partial class SpellBuilders
             var rawRoll = savingThrowData.SaveOutcomeDelta + savingThrowData.SaveDC -
                           savingThrowData.SaveBonusAndRollModifier;
 
+            // only when the failed save would likely kill the creature, to avoid prompting on every failed save
             if (rawRoll is < 1 or > 20 ||
                 savingThrowData.SaveOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
-                !CanReweave(helper, defender))
+                !CanReweave(helper, defender) ||
+                !WouldKill(defender, savingThrowData.EffectDescription?.EffectForms))
             {
                 yield break;
             }
@@ -746,6 +716,24 @@ internal static partial class SpellBuilders
                    helper.IsWithinRange(roller, 12) &&
                    helper.CanPerceiveTarget(roller) &&
                    rulesetHelper.AreSpellComponentsValid(spellReweaveFate);
+        }
+
+        // the average damage of the effect forms would reduce the creature to 0 hit points
+        private static bool WouldKill(GameLocationCharacter target, List<EffectForm> effectForms)
+        {
+            var rulesetTarget = target.RulesetCharacter;
+
+            if (rulesetTarget == null || effectForms == null)
+            {
+                return false;
+            }
+
+            var damage = effectForms
+                .Where(x => x.FormType == EffectForm.EffectFormType.Damage)
+                .Sum(x => x.DamageForm.DiceNumber * (DiceMaxValue[(int)x.DamageForm.DieType] + 1) / 2 +
+                          x.DamageForm.BonusDamage);
+
+            return damage > 0 && damage >= rulesetTarget.CurrentHitPoints + rulesetTarget.TemporaryHitPoints;
         }
 
         private static int RollWithAdvantage(GameLocationCharacter helper)
