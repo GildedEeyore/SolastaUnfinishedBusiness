@@ -398,6 +398,9 @@ public static class RulesetImplementationManagerPatcher
         // the target whose successful save negates the damage instead of halving it, while this damage form applies
         internal static RulesetActor ElminstersElusionTarget { get; private set; }
 
+        // same as above, for Shield Master (2024) Interpose Shield
+        internal static RulesetActor InterposeShieldTarget { get; private set; }
+
         //PATCH: supports Elminster's Elusion through RulesetActor.HasSpecialHalfDamage
         [UsedImplicitly]
         public static void Prefix(EffectForm effectForm, RulesetImplementationDefinitions.ApplyFormsParams formsParams)
@@ -408,11 +411,19 @@ public static class RulesetImplementationManagerPatcher
                     formsParams.targetCharacter, formsParams.activeEffect, effectForm, formsParams.saveOutcome)
                     ? formsParams.targetCharacter
                     : null;
+
+            InterposeShieldTarget =
+                formsParams.rolledSaveThrow &&
+                Feats.Feats2024.HasInterposeShieldNoDamage(
+                    formsParams.targetCharacter, effectForm, formsParams.saveOutcome)
+                    ? formsParams.targetCharacter
+                    : null;
         }
 
         [UsedImplicitly]
         public static void Postfix()
         {
+            InterposeShieldTarget = null;
             ElminstersElusionTarget = null;
         }
 

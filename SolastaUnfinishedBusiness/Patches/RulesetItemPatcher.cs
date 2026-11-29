@@ -43,6 +43,12 @@ public static class RulesetItemPatcher
             //PATCH: removes `Loading` tag for Oath of Demon Hunter crossbows
             OathOfDemonHunter.IgnoreCrossbowLoadingProperty.ModifyTags(__instance, context as RulesetCharacter, tagsMap);
 
+            //PATCH: removes `Loading` tag for Crossbow Expert (2024)
+            if (Feats.Feats2024.IgnoresCrossbowLoading(__instance, context as RulesetCharacter))
+            {
+                tagsMap.Remove(TagsDefinitions.WeaponTagLoading);
+            }
+
             //PATCH: adds `Unfinished Business` tag to all CE items 
             CeContentPackContext.AddCeTag(item, tagsMap);
         }

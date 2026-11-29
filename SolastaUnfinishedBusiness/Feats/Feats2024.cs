@@ -4,6 +4,8 @@ using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -36,6 +38,21 @@ internal static class Feats2024
         var groupFairyTrickster = BuildFairyTrickster(feats);
 
         GroupFeats.FeatGroupAgilityCombat.AddFeats(groupFairyTrickster);
+
+        var featCrossbowExpert = BuildCrossbowExpert();
+        var featShieldMaster = BuildShieldMaster();
+        var featGreatWeaponMaster = BuildGreatWeaponMaster();
+
+        feats.AddRange(featCrossbowExpert, featShieldMaster, featGreatWeaponMaster);
+
+        var groupCrusher = BuildCrusher(feats);
+        var groupGrappler = BuildGrappler(feats);
+
+        GroupFeats.FeatGroupRangedCombat.AddFeats(featCrossbowExpert);
+        GroupFeats.FeatGroupDefenseCombat.AddFeats(featShieldMaster);
+        GroupFeats.FeatGroupTwoHandedCombat.AddFeats(featGreatWeaponMaster);
+        GroupFeats.FeatGroupMeleeCombat.AddFeats(featShieldMaster, featGreatWeaponMaster, groupCrusher, groupGrappler);
+        GroupFeats.FeatGroupUnarmoredCombat.AddFeats(groupGrappler);
     }
 
     private static bool IsFinesse(RulesetItem rulesetItem)
@@ -516,6 +533,643 @@ internal static class Feats2024
                     0,
                     0);
             }
+        }
+    }
+
+    #endregion
+
+    #region Crossbow Expert (2024)
+
+    private sealed class CrossbowExpert2024Marker
+    {
+        internal static readonly CrossbowExpert2024Marker Mark = new();
+    }
+
+    private static IsWeaponValidHandler IsCrossbow()
+    {
+        return ValidatorsWeapon.IsOfWeaponType(
+            WeaponTypeDefinitions.LightCrossbowType,
+            WeaponTypeDefinitions.HeavyCrossbowType,
+            CustomWeaponsContext.HandXbowWeaponType);
+    }
+
+    // used to remove the Loading tag and the free hand requirement from crossbows
+    internal static bool IgnoresCrossbowLoading(RulesetItem item, RulesetCharacter character)
+    {
+        return item != null &&
+               character != null &&
+               IsCrossbow()(null, item, character) &&
+               character.HasSubFeatureOfType<CrossbowExpert2024Marker>();
+    }
+
+    private static FeatDefinition BuildCrossbowExpert()
+    {
+        const string NAME = "FeatCrossbowExpert2024";
+
+        var featureCrossbowExpert = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(
+                CrossbowExpert2024Marker.Mark,
+                new RemoveRangedAttackInMeleeDisadvantage(IsCrossbow()),
+                new ModifyWeaponAttackModeCrossbowExpert())
+            .AddToDB();
+
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Misaye, featureCrossbowExpert)
+            .SetAbilityScorePrerequisite(AttributeDefinitions.Dexterity, 13)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .AddToDB();
+    }
+
+    // Dual Wielding: add the ability modifier to the damage of the off-hand Light crossbow attack
+    private sealed class ModifyWeaponAttackModeCrossbowExpert : IModifyWeaponAttackMode
+    {
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem weapon,
+            bool canAddAbilityDamageBonus)
+        {
+            if (canAddAbilityDamageBonus ||
+                attackMode.ActionType != ActionType.Bonus ||
+                attackMode.SlotName != EquipmentDefinitions.SlotTypeOffHand ||
+                attackMode.SourceObject is not RulesetItem item ||
+                !ValidatorsWeapon.IsOfWeaponType(CustomWeaponsContext.HandXbowWeaponType)(null, item, character))
+            {
+                return;
+            }
+
+            var damage = attackMode.EffectDescription.FindFirstDamageForm();
+            var ability = attackMode.AbilityScore;
+
+            if (damage == null ||
+                string.IsNullOrEmpty(ability) ||
+                damage.DamageBonusTrends.Exists(x =>
+                    x.sourceType == FeatureSourceType.AbilityScore && x.sourceName == ability))
+            {
+                return;
+            }
+
+            var modifier = AttributeDefinitions.ComputeAbilityScoreModifier(character.TryGetAttributeValue(ability));
+
+            if (modifier <= 0)
+            {
+                return;
+            }
+
+            damage.BonusDamage += modifier;
+            damage.DamageBonusTrends.Add(new TrendInfo(modifier, FeatureSourceType.AbilityScore, ability, null));
+        }
+    }
+
+    #endregion
+
+    #region Shield Master (2024)
+
+    private static FeatDefinition BuildShieldMaster()
+    {
+        const string NAME = "FeatShieldMaster2024";
+
+        // Shield Bash
+        var powerBash = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}Bash")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        var powerBashPush = BuildShieldBashOption(
+            $"Power{NAME}BashPush", powerBash, MotionForm.MotionType.PushFromOrigin);
+        var powerBashProne = BuildShieldBashOption(
+            $"Power{NAME}BashProne", powerBash, MotionForm.MotionType.FallProne);
+
+        PowerBundle.RegisterPowerBundle(powerBash, true, powerBashPush, powerBashProne);
+
+        powerBash.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new PhysicalAttackFinishedByMeShieldBash(powerBash));
+
+        // Interpose Shield
+        var powerInterpose = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}InterposeShield")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        powerInterpose.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new TryAlterOutcomeSavingThrowInterposeShield(powerInterpose));
+
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(
+                AttributeModifierCreed_Of_Einar, powerBash, powerBashPush, powerBashProne, powerInterpose)
+            .SetArmorProficiencyPrerequisite(EquipmentDefinitions.ShieldCategory)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildShieldBashOption(
+        string name, FeatureDefinitionPower powerPool, MotionForm.MotionType motionType)
+    {
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feature)
+            .SetSharedPool(ActivationTime.NoCost, powerPool)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 1, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(
+                        false,
+                        AttributeDefinitions.Strength,
+                        true,
+                        EffectDifficultyClassComputation.AbilityScoreAndProficiency,
+                        AttributeDefinitions.Strength,
+                        8)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetMotionForm(motionType, 1)
+                            .Build())
+                    .Build())
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+            .AddToDB();
+    }
+
+    private sealed class PhysicalAttackFinishedByMeShieldBash(FeatureDefinitionPower powerBash)
+        : IPhysicalAttackFinishedByMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                rulesetAttacker == null ||
+                attackMode == null ||
+                attackMode.ActionType != ActionType.Main ||
+                attackMode.Ranged ||
+                !ValidatorsWeapon.IsMelee(attackMode) ||
+                ValidatorsWeapon.IsUnarmed(attackMode) ||
+                defender.RulesetActor is not { IsDeadOrDyingOrUnconscious: false } ||
+                !rulesetAttacker.IsWearingShield() ||
+                !attacker.IsWithinRange(defender, 1) ||
+                !attacker.OnceInMyTurnIsValid(powerBash.Name))
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(powerBash, rulesetAttacker);
+
+            yield return attacker.MyReactToSpendPowerBundle(
+                usablePower,
+                [defender],
+                attacker,
+                "ShieldMaster2024",
+                reactionValidated: _ => attacker.UsedSpecialFeatures.TryAdd(powerBash.Name, 0),
+                battleManager: battleManager);
+        }
+    }
+
+    // targets whose successful Dexterity saving throw negates the damage of the stored effect
+    private static readonly Dictionary<ulong, EffectDescription> InterposedShields = new();
+
+    // used by RulesetImplementationManagerPatcher through RulesetActor.HasSpecialHalfDamage
+    internal static bool HasInterposeShieldNoDamage(
+        RulesetActor target, EffectForm effectForm, RollOutcome saveOutcome)
+    {
+        return target != null &&
+               saveOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess &&
+               effectForm.SavingThrowAffinity == EffectSavingThrowType.HalfDamage &&
+               InterposedShields.TryGetValue(target.Guid, out var effectDescription) &&
+               effectDescription.EffectForms.Contains(effectForm);
+    }
+
+    private sealed class TryAlterOutcomeSavingThrowInterposeShield(FeatureDefinitionPower powerInterpose)
+        : ITryAlterOutcomeSavingThrow
+    {
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+
+            if (helper != defender || rulesetHelper == null)
+            {
+                yield break;
+            }
+
+            // forget any previous effect
+            InterposedShields.Remove(rulesetHelper.Guid);
+
+            var effectDescription = savingThrowData.EffectDescription;
+
+            if (savingThrowData.SaveOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                savingThrowData.SavingThrowAbility != AttributeDefinitions.Dexterity ||
+                effectDescription == null ||
+                !effectDescription.EffectForms.Exists(x =>
+                    x.FormType == EffectForm.EffectFormType.Damage &&
+                    x.SavingThrowAffinity == EffectSavingThrowType.HalfDamage) ||
+                !rulesetHelper.IsWearingShield() ||
+                !helper.CanReact())
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(powerInterpose, rulesetHelper);
+
+            // any reaction within a saving flow must use the yielder as waiter
+            yield return defender.MyReactToSpendPower(
+                usablePower,
+                defender,
+                "InterposeShield2024",
+                "SpendPowerInterposeShield2024Description".Formatted(
+                    Category.Reaction, attacker?.Name ?? ReactionRequestCustom.EnvTitle, savingThrowData.Title),
+                ReactionValidated,
+                battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                defender.SpendActionType(ActionType.Reaction);
+                InterposedShields[rulesetHelper.Guid] = effectDescription;
+            }
+        }
+    }
+
+    #endregion
+
+    #region Great Weapon Master (2024)
+
+    private static FeatDefinition BuildGreatWeaponMaster()
+    {
+        const string NAME = "FeatGreatWeaponMaster2024";
+
+        var conditionHew = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Hew")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDisengaging)
+            .SetPossessive()
+            .AddCustomSubFeatures(
+                new AddExtraMainHandAttack(ActionType.Bonus, ValidatorsCharacter.HasMeleeWeaponInMainHand))
+            .AddToDB();
+
+        var featureGreatWeaponMaster = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CustomBehaviorGreatWeaponMaster(conditionHew))
+            .AddToDB();
+
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Einar, featureGreatWeaponMaster)
+            .SetAbilityScorePrerequisite(AttributeDefinitions.Strength, 13)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .AddToDB();
+    }
+
+    private sealed class CustomBehaviorGreatWeaponMaster(ConditionDefinition conditionHew)
+        : IPhysicalAttackBeforeHitConfirmedOnEnemy, IPhysicalAttackFinishedByMe, IOnReducedToZeroHpByMe
+    {
+        // Heavy Weapon Mastery
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            var damage = attackMode?.EffectDescription.FindFirstDamageForm();
+
+            if (damage == null ||
+                attackMode.ActionType != ActionType.Main ||
+                (Gui.Battle != null && Gui.Battle.ActiveContender != attacker) ||
+                !ValidatorsWeapon.HasAnyWeaponTag(
+                    attackMode.SourceDefinition as ItemDefinition, TagsDefinitions.WeaponTagHeavy))
+            {
+                yield break;
+            }
+
+            actualEffectForms.Add(
+                EffectFormBuilder
+                    .Create()
+                    .SetDamageForm(
+                        damage.DamageType,
+                        bonusDamage: attacker.RulesetCharacter.TryGetAttributeValue(
+                            AttributeDefinitions.ProficiencyBonus))
+                    .Build());
+        }
+
+        // Hew
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            if (rollOutcome == RollOutcome.CriticalSuccess)
+            {
+                ApplyHew(attacker, attackMode);
+            }
+
+            yield break;
+        }
+
+        public IEnumerator HandleReducedToZeroHpByMe(
+            GameLocationCharacter attacker,
+            GameLocationCharacter downedCreature,
+            RulesetAttackMode attackMode,
+            RulesetEffect activeEffect)
+        {
+            ApplyHew(attacker, attackMode);
+
+            yield break;
+        }
+
+        private void ApplyHew(GameLocationCharacter attacker, RulesetAttackMode attackMode)
+        {
+            var rulesetCharacter = attacker.RulesetCharacter;
+
+            if (attackMode?.SourceObject is not RulesetItem item ||
+                !ValidatorsWeapon.IsMelee(null, item, rulesetCharacter) ||
+                (Gui.Battle != null && Gui.Battle.ActiveContender != attacker))
+            {
+                return;
+            }
+
+            rulesetCharacter.InflictCondition(
+                conditionHew.Name,
+                DurationType.Round,
+                0,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCharacter.guid,
+                rulesetCharacter.CurrentFaction.Name,
+                1,
+                conditionHew.Name,
+                0,
+                0,
+                0);
+        }
+    }
+
+    #endregion
+
+    #region Crusher (2024)
+
+    private static FeatDefinition BuildCrusher(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatCrusher2024";
+        const string FAMILY = "Crusher2024";
+
+        var conditionCrushed = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Crushed")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDistracted)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSpecialDuration(DurationType.Round, 1, (TurnOccurenceType)ExtraTurnOccurenceType.StartOfSourceTurn)
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{NAME}Crushed")
+                    .SetGuiPresentation($"Condition{NAME}Crushed", Category.Condition, Gui.NoLocalization)
+                    .SetAttackOnMeAdvantage(AdvantageType.Advantage)
+                    .AddToDB())
+            .AddToDB();
+
+        var featureCrusher = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CustomBehaviorCrusher(conditionCrushed))
+            .AddToDB();
+
+        var featStr = BuildCrusherVariant($"{NAME}Str", FAMILY, AttributeModifierCreed_Of_Einar, featureCrusher);
+        var featCon = BuildCrusherVariant($"{NAME}Con", FAMILY, AttributeModifierCreed_Of_Arun, featureCrusher);
+
+        feats.AddRange(featStr, featCon);
+
+        return GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupCrusher2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featCon);
+    }
+
+    private static FeatDefinition BuildCrusherVariant(
+        string name, string family, FeatureDefinition abilityScoreIncrease, FeatureDefinition featureCrusher)
+    {
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(abilityScoreIncrease, featureCrusher, CampaignsContext.ActionAffinityFeatCrusherToggle)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .SetFeatFamily(family)
+            .AddToDB();
+    }
+
+    private sealed class CustomBehaviorCrusher(ConditionDefinition conditionCrushed)
+        : IPhysicalAttackBeforeHitConfirmedOnEnemy, IMagicEffectBeforeHitConfirmedOnEnemy
+    {
+        private const string SpecialFeatureName = "FeatureCrusher2024";
+
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            Apply(attacker, defender, actualEffectForms, criticalHit);
+
+            yield break;
+        }
+
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            // only spell attacks count as attacks
+            if (rulesetEffect.EffectDescription.RangeType is RangeType.MeleeHit or RangeType.RangeHit)
+            {
+                Apply(attacker, defender, actualEffectForms, criticalHit);
+            }
+
+            yield break;
+        }
+
+        private void Apply(
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            List<EffectForm> actualEffectForms,
+            bool criticalHit)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rulesetAttacker == null ||
+                rulesetDefender == null ||
+                !actualEffectForms.Exists(x =>
+                    x.FormType == EffectForm.EffectFormType.Damage &&
+                    x.DamageForm.DamageType == DamageTypeBludgeoning))
+            {
+                return;
+            }
+
+            if (criticalHit)
+            {
+                actualEffectForms.Add(EffectFormBuilder.ConditionForm(conditionCrushed));
+            }
+
+            // no more than one size larger than the attacker
+            if (!attacker.OncePerTurnIsValid(SpecialFeatureName) ||
+                !rulesetAttacker.IsToggleEnabled((Id)ExtraActionId.FeatCrusherToggle) ||
+                GrappleContext.TooBigToGrapple(rulesetAttacker, rulesetDefender))
+            {
+                return;
+            }
+
+            attacker.UsedSpecialFeatures.TryAdd(SpecialFeatureName, 1);
+            actualEffectForms.Add(
+                EffectFormBuilder
+                    .Create()
+                    .SetMotionForm(MotionForm.MotionType.PushFromOrigin, 1)
+                    .Build());
+        }
+    }
+
+    #endregion
+
+    #region Grappler (2024)
+
+    internal static readonly List<FeatDefinition> Grappler2024Feats = [];
+
+    private static FeatDefinition BuildGrappler(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatGrappler2024";
+        const string FAMILY = "Grappler2024";
+
+        // Attack Advantage and Fast Wrestler are handled by the grapple conditions in GrappleContext
+        var featurePunchAndGrab = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}PunchAndGrab")
+            .SetGuiPresentation(Category.Feature)
+            .AddCustomSubFeatures(new PhysicalAttackFinishedByMePunchAndGrab())
+            .AddToDB();
+
+        var featStr = BuildGrapplerVariant(
+            $"{NAME}Str", FAMILY, AttributeModifierCreed_Of_Einar, featurePunchAndGrab);
+        var featDex = BuildGrapplerVariant(
+            $"{NAME}Dex", FAMILY, AttributeModifierCreed_Of_Misaye, featurePunchAndGrab);
+
+        feats.AddRange(featStr, featDex);
+        Grappler2024Feats.Clear();
+        Grappler2024Feats.Add(featStr);
+        Grappler2024Feats.Add(featDex);
+
+        return GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupGrappler2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featDex);
+    }
+
+    private static FeatDefinition BuildGrapplerVariant(
+        string name, string family, FeatureDefinition abilityScoreIncrease, FeatureDefinition featurePunchAndGrab)
+    {
+        return FeatDefinitionWithPrerequisitesBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(abilityScoreIncrease, featurePunchAndGrab)
+            .SetValidators(ValidatorsFeat.IsLevel4, IsStrengthOrDexterity13)
+            .SetFeatFamily(family)
+            .AddToDB();
+    }
+
+    private static (bool result, string output) IsStrengthOrDexterity13(
+        FeatDefinition featDefinition, RulesetCharacterHero hero)
+    {
+        var text = Gui.Localize("Tooltip/&PreReqStrengthOrDexterity13");
+        var isValid = hero.TryGetAttributeValue(AttributeDefinitions.Strength) >= 13 ||
+                      hero.TryGetAttributeValue(AttributeDefinitions.Dexterity) >= 13;
+
+        return isValid ? (true, text) : (false, Gui.Colorize(text, Gui.ColorFailure));
+    }
+
+    private sealed class PhysicalAttackFinishedByMePunchAndGrab : IPhysicalAttackFinishedByMe
+    {
+        private const string SpecialFeatureName = "FeaturePunchAndGrab2024";
+
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                rulesetAttacker == null ||
+                attackMode == null ||
+                attackMode.ActionType != ActionType.Main ||
+                !ValidatorsWeapon.IsUnarmed(attackMode) ||
+                rulesetDefender is not { IsDeadOrDyingOrUnconscious: false } ||
+                !attacker.OnceInMyTurnIsValid(SpecialFeatureName) ||
+                GrappleContext.HasGrappleSource(rulesetAttacker) ||
+                GrappleContext.CantGrapple(rulesetAttacker, rulesetDefender))
+            {
+                yield break;
+            }
+
+            var grab = false;
+
+            yield return attacker.MyReactToDoNothing(
+                ExtraActionId.DoNothingFree,
+                attacker,
+                "Grappler2024",
+                "CustomReactionGrappler2024Description".Formatted(Category.Reaction, defender.Name),
+                () => grab = true);
+
+            if (!grab)
+            {
+                yield break;
+            }
+
+            attacker.UsedSpecialFeatures.TryAdd(SpecialFeatureName, 0);
+
+            yield return GrappleContext.CustomBehaviorGrapple.ExecuteGrapple(false, attacker, defender);
         }
     }
 
