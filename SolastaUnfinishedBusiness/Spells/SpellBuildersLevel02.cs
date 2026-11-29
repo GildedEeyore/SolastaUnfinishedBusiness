@@ -16,6 +16,7 @@ using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
+using TA;
 using UnityEngine.AddressableAssets;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -203,6 +204,160 @@ internal static partial class SpellBuilders
         spell.EffectDescription.EffectParticleParameters.zoneParticleReference = new AssetReference();
 
         return spell;
+    }
+
+    #endregion
+
+    #region Ectoplasmic Trail
+
+    internal static SpellDefinition BuildEctoplasmicTrail()
+    {
+        const string NAME = "EctoplasmicTrail";
+
+        var conditionEctoplasm = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Ectoplasm")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDiseased)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionMovementAffinityBuilder
+                    .Create($"MovementAffinity{NAME}Ectoplasm")
+                    .SetGuiPresentationNoContent(true)
+                    .SetBaseSpeedAdditiveModifier(-2)
+                    .AddToDB())
+            .SetRecurrentEffectForms(
+                EffectFormBuilder
+                    .Create()
+                    .SetDamageForm(DamageTypeNecrotic, 2, DieType.D8)
+                    .SetCreatedBy()
+                    .Build())
+            .AddToDB();
+
+        var powerEctoplasm = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}")
+            .SetGuiPresentation(NAME, Category.Spell, hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
+                    .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .ExcludeCaster()
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionEctoplasm))
+                    .SetImpactEffectParameters(ChillTouch)
+                    .Build())
+            .AddToDB();
+
+        var moveThroughEnemy = FeatureDefinitionMoveThroughEnemyModifierBuilder
+            .Create($"MoveThroughEnemyModifier{NAME}")
+            .SetGuiPresentation(Category.Feature)
+            .SetMinSizeDifference(0)
+            .AddToDB();
+
+        var conditions = new List<ConditionDefinition>();
+
+        for (var effectLevel = 2; effectLevel <= 9; effectLevel++)
+        {
+            var features = new List<FeatureDefinition>
+            {
+                moveThroughEnemy, FeatureDefinitionCombatAffinitys.CombatAffinityDisengaging
+            };
+
+            if (effectLevel > 2)
+            {
+                features.Add(
+                    FeatureDefinitionMovementAffinityBuilder
+                        .Create($"MovementAffinity{NAME}{effectLevel}")
+                        .SetGuiPresentationNoContent(true)
+                        .SetBaseSpeedAdditiveModifier(2 * (effectLevel - 2))
+                        .AddToDB());
+            }
+
+            var condition = ConditionDefinitionBuilder
+                .Create($"Condition{NAME}{effectLevel}")
+                .SetGuiPresentation(NAME, Category.Spell, ConditionFreedomOfMovement)
+                .SetPossessive()
+                .SetFeatures(features)
+                .AddCustomSubFeatures(new MoveStepStartedEctoplasmicTrail(powerEctoplasm, conditionEctoplasm))
+                .SetConditionParticleReference(ConditionMonkSlowFall)
+                .AddToDB();
+
+            condition.GuiPresentation.description = Gui.EmptyContent;
+
+            conditions.Add(condition);
+        }
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.EctoplasmicTrail, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolNecromancy)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.BonusAction)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 0, TurnOccurenceType.EndOfSourceTurn)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditions[0]))
+                    .SetParticleEffectParameters(ChillTouch)
+                    .Build())
+            .AddToDB();
+
+        spell.AddCustomSubFeatures(new CustomBehaviorEctoplasmicTrail([.. conditions]));
+
+        return spell;
+    }
+
+    private sealed class CustomBehaviorEctoplasmicTrail(params ConditionDefinition[] conditions)
+        : IPowerOrSpellInitiatedByMe
+    {
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var effectLevel = action.ActionParams.RulesetEffect.EffectLevel;
+
+            action.ActionParams.RulesetEffect.EffectDescription.EffectForms[0].ConditionForm.conditionDefinition =
+                conditions[Math.Max(0, Math.Min(conditions.Length - 1, effectLevel - 2))];
+
+            yield break;
+        }
+    }
+
+    private sealed class MoveStepStartedEctoplasmicTrail(
+        FeatureDefinitionPower powerEctoplasm,
+        ConditionDefinition conditionEctoplasm) : IMoveStepStarted
+    {
+        public void MoveStepStarted(GameLocationCharacter mover, int3 source, int3 destination)
+        {
+            var locationCharacterService = ServiceRepository.GetService<IGameLocationCharacterService>();
+            var targets =
+                (Gui.Battle?.AllContenders ??
+                 locationCharacterService.PartyCharacters.Union(locationCharacterService.GuestCharacters))
+                .Where(x =>
+                    x != mover &&
+                    x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                    // the step enters a cell occupied by this creature
+                    DistanceCalculation.GetDistanceFromCharacter(x, destination) < 1 &&
+                    // covered only once
+                    !x.RulesetCharacter.HasConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, conditionEctoplasm.Name))
+                .ToArray();
+
+            if (targets.Length == 0)
+            {
+                return;
+            }
+
+            var usablePower = PowerProvider.Get(powerEctoplasm, mover.RulesetCharacter);
+
+            mover.MyExecuteActionSpendPower(usablePower, targets);
+        }
     }
 
     #endregion

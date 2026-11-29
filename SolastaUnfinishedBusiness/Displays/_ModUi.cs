@@ -84,6 +84,7 @@ internal static class ModUi
         "DruidicWarrior",
         "DragonsBreathSpell",
         "EarthTremor",
+        "EctoplasmicTrail",
         "ElementalBane",
         "ElementalInfusion",
         "ElementalWeapon",

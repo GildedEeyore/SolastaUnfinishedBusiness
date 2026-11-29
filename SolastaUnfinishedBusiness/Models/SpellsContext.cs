@@ -335,6 +335,7 @@ internal static class SpellsContext
         ConjureGoblinoids.contentPack = CeContentPackContext.CeContentPack;
         RegisterSpell(ConjureGoblinoids, 0, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildElminstersElusion(), 0, SpellListWizard);
+        RegisterSpell(BuildEctoplasmicTrail(), 0, SpellListWarlock);
         RegisterSpell(BuildKineticJaunt(), 0, SpellListBard, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
         RegisterSpell(BuildDragonsBreath(), 0, SpellListSorcerer, SpellListWizard);
