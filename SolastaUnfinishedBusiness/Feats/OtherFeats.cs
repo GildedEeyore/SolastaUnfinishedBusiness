@@ -930,7 +930,7 @@ internal static class OtherFeats
             .AddToDB();
     }
 
-    private sealed class AllowRerollDiceBrawler : IAllowRerollDice
+    internal sealed class AllowRerollDiceBrawler : IAllowRerollDice
     {
         public bool IsValid(RulesetActor rulesetActor, bool attackModeDamage, DamageForm damageForm)
         {
@@ -938,7 +938,7 @@ internal static class OtherFeats
         }
     }
 
-    private sealed class CustomBehaviorBrawler(ConditionDefinition conditionBrawler)
+    internal sealed class CustomBehaviorBrawler(ConditionDefinition conditionBrawler)
         : IPhysicalAttackBeforeHitConfirmedOnEnemy, IPhysicalAttackFinishedByMe
     {
         public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(

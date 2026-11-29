@@ -58,6 +58,7 @@ internal static class FeatsContext
         ArmorFeats.CreateFeats(feats);
         CasterFeats.CreateFeats(feats);
         OtherFeats.CreateFeats(feats); // must come before Class Feats
+        OriginFeats.CreateFeats(feats);
         ClassFeats.CreateFeats(feats);
         CraftyFeats.CreateFeats(feats);
         CriticalVirtuosoFeats.CreateFeats(feats);
