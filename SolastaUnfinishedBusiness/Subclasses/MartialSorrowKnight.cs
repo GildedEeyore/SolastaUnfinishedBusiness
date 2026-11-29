@@ -73,7 +73,9 @@ public sealed class MartialSorrowKnight : AbstractSubclass
             additionalDamage, hasDice, limiter,
             DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn,
             AttributeDefinitions.Intelligence,
-            ConditionDefinitions.ConditionDeafened);
+            ConditionDefinitions.ConditionDeafened,
+            // Charmed makes the target regard its allies as enemies; negated by the same saving throw
+            ConditionDefinitions.ConditionCharmed);
 
         var conditionDread = ConditionDefinitionBuilder
             .Create("ConditionSorrowKnightDreadAffected")
@@ -213,10 +215,11 @@ public sealed class MartialSorrowKnight : AbstractSubclass
             .SetOrUpdateGuiPresentation(Category.Condition)
             .AddToDB();
 
-        var powerDreadedAppearance = FeatureDefinitionPowerBuilder
-            .Create("PowerSorrowKnightDreadedAppearance")
-            .SetGuiPresentation(Category.Feature, IconSprite)
-            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.ShortRest)
+        var powerDreadedAppearanceEmanation = FeatureDefinitionPowerBuilder
+            .Create("PowerSorrowKnightDreadedAppearanceEmanation")
+            .SetGuiPresentation("PowerSorrowKnightDreadedAppearance", Category.Feature, IconSprite)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
@@ -238,7 +241,28 @@ public sealed class MartialSorrowKnight : AbstractSubclass
                     .Build())
             .AddToDB();
 
-        powerDreadedAppearance.AddCustomSubFeatures(new ModifyEffectDescriptionDieSize(powerDreadedAppearance));
+        // teleport up to 30 feet, then the emanation triggers (once per Short or Long Rest)
+        var powerDreadedAppearance = FeatureDefinitionPowerBuilder
+            .Create("PowerSorrowKnightDreadedAppearance")
+            .SetGuiPresentation(Category.Feature, IconSprite)
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.ShortRest)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Distance, EmpatheticInquiryRangeInCells,
+                        TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination)
+                            .Build())
+                    .UseQuickAnimations()
+                    .SetParticleEffectParameters(SpellDefinitions.MistyStep)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeDreadedAppearance(powerDreadedAppearanceEmanation))
+            .AddToDB();
+
+        powerDreadedAppearance.AddCustomSubFeatures(new ModifyEffectDescriptionDieSize(powerDreadedAppearanceEmanation));
 
         // LEVEL 15 Grim Constitution (resistances only; the Hit Point maximum saving throw is not implemented)
 
@@ -283,7 +307,7 @@ public sealed class MartialSorrowKnight : AbstractSubclass
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, IconSprite)
             .AddFeaturesAtLevel(3, featureSetDespairingStrikes, featureSetSolemnGaze)
-            .AddFeaturesAtLevel(7, powerDreadedAppearance)
+            .AddFeaturesAtLevel(7, powerDreadedAppearance, powerDreadedAppearanceEmanation)
             .AddFeaturesAtLevel(10, featureSetUnsettledStrikes)
             .AddFeaturesAtLevel(15, poolIncrease15, featureSetGrimConstitution)
             .AddFeaturesAtLevel(18, featureGrievingMantle)
@@ -473,6 +497,23 @@ public sealed class MartialSorrowKnight : AbstractSubclass
         public void RemoveFeature(RulesetCharacterHero hero, string tag)
         {
             // empty
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeDreadedAppearance(FeatureDefinitionPower powerEmanation)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (baseDefinition.Name != "PowerSorrowKnightDreadedAppearance")
+            {
+                yield break;
+            }
+
+            var attacker = action.ActingCharacter;
+            var usablePower = PowerProvider.Get(powerEmanation, attacker.RulesetCharacter);
+
+            attacker.MyExecuteActionPowerNoCost(usablePower);
         }
     }
 
