@@ -1,0 +1,17 @@
+Feature/&FeatureSetDomainWarAvatarOfBattleDescription=You gain resistance to bludgeoning, piercing, and slashing damage.
+Feature/&FeatureSetDomainWarAvatarOfBattleTitle=Avatar of Battle
+Feature/&FeatureSetDomainWarGodsBlessingDescription=You can expend a use of your Channel Divinity to cast Shield of Faith or Spiritual Weapon rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require concentration and lasts for 1 minute.
+Feature/&FeatureSetDomainWarGodsBlessingTitle=War God's Blessing
+Feature/&FeatureSetDomainWarGuidedStrikeDescription=When you or a creature within 30 feet of you misses with an attack roll, you can expend one use of your Channel Divinity and give that roll a +10 bonus, potentially causing it to hit. When you use this feature to benefit another creature's attack roll, you must take a Reaction to do so.
+Feature/&FeatureSetDomainWarGuidedStrikeTitle=Channel Divinity: Guided Strike
+Feature/&PowerDomainWarGuidedStrikeDescription=When you or a creature within 30 feet of you misses with an attack roll, you can expend one use of your Channel Divinity and give that roll a +10 bonus, potentially causing it to hit. When you use this feature to benefit another creature's attack roll, you must take a Reaction to do so.
+Feature/&PowerDomainWarGuidedStrikeTitle=Guided Strike
+Feature/&PowerDomainWarWarPriestDescription=As a bonus action, you can make one attack with a weapon or an unarmed strike. You can use this bonus action a number of times equal to your Wisdom modifier (minimum of once). You regain all expended uses when you finish a short or long rest.
+Feature/&PowerDomainWarWarPriestTitle=War Priest
+Feedback/&GuidedStrikeToHitRoll={0} uses {1} to add +{2} to the attack roll
+Reaction/&CustomReactionGuidedStrikeDescription={0} missed {1}. You can expend a use of Channel Divinity to add +{2} to the attack roll.
+Reaction/&CustomReactionGuidedStrikeReactDescription=Add +10 to the attack roll.
+Reaction/&CustomReactionGuidedStrikeReactTitle=Guide
+Reaction/&CustomReactionGuidedStrikeTitle=Guided Strike
+Subclass/&DomainWarDescription=Clerics who tap into the War Domain excel in battle, inspiring others to fight the good fight or offering acts of violence as prayers. Gods of war watch over warriors and reward them for their great deeds.
+Subclass/&DomainWarTitle=War

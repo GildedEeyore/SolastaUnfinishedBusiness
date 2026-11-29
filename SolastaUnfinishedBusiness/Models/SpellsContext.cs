@@ -77,6 +77,7 @@ internal static class SpellsContext
     internal static readonly SpellDefinition PsychicWhip = BuildPsychicWhip();
     internal static readonly SpellDefinition PulseWave = BuildPulseWave();
     internal static readonly SpellDefinition RayOfSickness = BuildRayOfSickness();
+    internal static readonly SpellDefinition CrusadersMantle = BuildCrusadersMantle();
     internal static readonly SpellDefinition Sanctuary = BuildSanctuary();
     internal static readonly SpellDefinition SearingSmite = BuildSearingSmite();
     internal static readonly SpellDefinition SkinOfRetribution = BuildSkinOfRetribution();
@@ -358,7 +359,7 @@ internal static class SpellsContext
         RegisterSpell(BuildBoomingStep(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCacophonicShield(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
         RegisterSpell(CorruptingBolt, 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
-        RegisterSpell(BuildCrusadersMantle(), 0, SpellListPaladin);
+        RegisterSpell(CrusadersMantle, 0, SpellListPaladin);
         RegisterSpell(ElementalWeapon, 0, SpellListDruid, SpellListPaladin, SpellListRanger, spellListInventorClass);
         RegisterSpell(BuildHungerOfTheVoid(), 0, SpellListWarlock);
         RegisterSpell(PulseWave, 0, SpellListWizard);
