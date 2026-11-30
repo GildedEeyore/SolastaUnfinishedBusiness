@@ -38,3 +38,4 @@ Reaction/&CustomReactionSorrowKnightShadeFormDescription={0} is hit by {1} and c
 Reaction/&CustomReactionSorrowKnightShadeFormTitle=Shade Form
 Subclass/&MartialSorrowKnightDescription=Sorrow knights suffuse their opponents with grief and misery from the gloomy plane called the Shadowfell. A sorrow knight's intense loss is the weapon they wield against their foes and their motivator to ensure that no one experiences that same pain.
 Subclass/&MartialSorrowKnightTitle=Sorrow Knight
+Feedback/&AdditionalDamageDespairingStrikeLine={0} strikes {1} with despair (+{2})!

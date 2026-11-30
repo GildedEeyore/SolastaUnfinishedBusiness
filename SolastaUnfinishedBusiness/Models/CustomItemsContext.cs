@@ -5,6 +5,8 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.CustomUI;
+using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static RuleDefinitions;
@@ -35,12 +37,59 @@ internal static class CustomItemsContext
         _helmOfAwareness ??= BuildHelmOfAwareness();
         _glovesOfThievery ??= BuildGlovesOfThievery();
 
+        BuildDiamond1500();
         LoadAfterRestIdentify();
 
         SwitchAllowClubsToBeThrown();
         SwitchUniversalSylvanArmorAndLightbringer();
         SwitchMagicStaffFoci();
         SwitchAllMagicThrownReturn();
+    }
+
+    // material component for Shapechange, as the base game has no diamond worth 1,500 gp
+    private static void BuildDiamond1500()
+    {
+        const string NAME = "Diamond1500GP";
+
+        var original = GetDefinition<ItemDefinition>("1000_GP_Diamond");
+        var diamond = ItemDefinitionBuilder
+            .Create(original, NAME)
+            .SetGuiPresentation(Category.Item, Sprites.GetSprite(NAME, Resources.Diamond1500GP, 128))
+            .SetCosts(original.Costs.Select(x => x * 3 / 2).ToArray())
+            .AddToDB();
+
+        // sold wherever the 1,000 gp diamond is, otherwise by whoever sells other component gems
+        var merchants = DatabaseRepository.GetDatabase<MerchantDefinition>().ToArray();
+
+        if (!AddToMerchantsSelling(x => x == original))
+        {
+            string[] gems = ["500_GP_Ruby", "300_GP_Opal", "100_GP_Pearl", "50_GP_Sapphire"];
+
+            AddToMerchantsSelling(x => gems.Contains(x.Name));
+        }
+
+        return;
+
+        bool AddToMerchantsSelling(System.Func<ItemDefinition, bool> isMatch)
+        {
+            var added = false;
+
+            foreach (var merchant in merchants)
+            {
+                var stock = merchant.StockUnitDescriptions
+                    .FirstOrDefault(x => x.ItemDefinition && isMatch(x.ItemDefinition));
+
+                if (stock == null)
+                {
+                    continue;
+                }
+
+                merchant.StockUnitDescriptions.Add(StockUnitDescriptionBuilder.From(stock).SetItem(diamond).Build());
+                added = true;
+            }
+
+            return added;
+        }
     }
 
     private static ItemDefinition BuildHelmOfAwareness()

@@ -826,3 +826,5 @@ Reaction/&UseDissuaderRepelReactDescription=Push enemies within 30 feet up to 30
 Reaction/&UseDissuaderRepelReactTitle=Repel
 Reaction/&UseDissuaderRepelTitle=Repel
 Reaction/&UsePowerDissuaderRepelDescription={0} entered a space within 5 feet of you. You can use your reaction to push enemies away with your Dissuader.
+Item/&Diamond1500GPDescription=A flawless diamond, worth <#A95827>1500 gold pieces</color>.
+Item/&Diamond1500GPTitle=Diamond (1500 gp)

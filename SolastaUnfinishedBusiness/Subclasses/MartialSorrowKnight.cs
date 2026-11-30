@@ -513,7 +513,18 @@ public sealed class MartialSorrowKnight : AbstractSubclass
             var attacker = action.ActingCharacter;
             var usablePower = PowerProvider.Get(powerEmanation, attacker.RulesetCharacter);
 
-            attacker.MyExecuteActionPowerNoCost(usablePower);
+            // every enemy within 10 feet of where the Sorrow Knight teleported to
+            var targets = ServiceRepository.GetService<IGameLocationCharacterService>().AllValidEntities
+                .Where(x => x.Side != attacker.Side &&
+                            x.Side != Side.Neutral &&
+                            x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                            attacker.IsWithinRange(x, EmanationRadiusInCells))
+                .ToArray();
+
+            if (targets.Length > 0)
+            {
+                attacker.MyExecuteActionPowerNoCost(usablePower, targets);
+            }
         }
     }
 

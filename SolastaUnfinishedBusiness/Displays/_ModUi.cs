@@ -75,6 +75,7 @@ internal static class ModUi
         "CrusadersMantle",
         "Dawn",
         "DissonantWhispers",
+        "Diamond1500GP",
         "Dissuader",
         "DivineWrath",
         "DomainArcana",
