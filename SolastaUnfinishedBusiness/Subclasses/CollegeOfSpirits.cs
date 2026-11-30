@@ -95,7 +95,7 @@ public sealed class CollegeOfSpirits : AbstractSubclass
                 .SetPossessive()
                 .SetConditionType(ConditionType.Beneficial)
                 .SetFeatures(powerUnleash)
-                .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+                .AddCustomSubFeatures(new OnConditionAddedOrRemovedUnleash())
                 .AddToDB();
 
             ChannelingConditions.Add(conditionChanneling);
@@ -112,7 +112,9 @@ public sealed class CollegeOfSpirits : AbstractSubclass
                         .Build())
                 .AddToDB();
 
-            powerChannel.AddCustomSubFeatures(new ValidatePowerUseControlledChanneling(spiritNumber));
+            // only reachable through the Controlled Channeling bundle, so hidden from the power menu
+            powerChannel.AddCustomSubFeatures(
+                ModifyPowerVisibility.Hidden, new ValidatePowerUseControlledChanneling(spiritNumber));
             ControlledChannelingPowers.Add(powerChannel);
         }
 
@@ -126,7 +128,7 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         var featureSpirits = FeatureDefinitionBuilder
             .Create($"Feature{Name}SpiritsBehavior")
             .SetGuiPresentationNoContent(true)
-            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeSpirits())
+            .AddCustomSubFeatures(new MagicEffectFinishedByMeSpirits())
             .AddToDB();
 
         var featureSetSpiritsFromBeyond = FeatureDefinitionFeatureSetBuilder
@@ -485,11 +487,33 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         }
     }
 
-    private sealed class PowerOrSpellFinishedByMeSpirits : IPowerOrSpellFinishedByMe
+    // grants the Unleash power while a spirit is channeled; unlike AddUsablePowersFromCondition it does not
+    // terminate the power's effect on removal, or unleashing would immediately end its own conditions
+    private sealed class OnConditionAddedOrRemovedUnleash : IOnConditionAddedOrRemoved
     {
-        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
         {
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+            AddUsablePowersFromCondition.Marker.OnConditionAdded(target, rulesetCondition);
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var powers = rulesetCondition.ConditionDefinition.Features.OfType<FeatureDefinitionPower>().ToArray();
+
+            target.UsablePowers.RemoveAll(x => powers.Contains(x.PowerDefinition));
+        }
+    }
+
+    // must be a character wide hook: IPowerOrSpellFinishedByMe only fires from the used power itself
+    private sealed class MagicEffectFinishedByMeSpirits : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            var rulesetCharacter = attacker.RulesetCharacter;
+            var baseDefinition = action.ActionParams.RulesetEffect?.SourceDefinition;
 
             if (rulesetCharacter is not { IsDeadOrDyingOrUnconscious: false })
             {

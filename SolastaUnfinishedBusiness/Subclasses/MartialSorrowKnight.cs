@@ -300,7 +300,7 @@ public sealed class MartialSorrowKnight : AbstractSubclass
         var featureGrievingMantle = FeatureDefinitionBuilder
             .Create("FeatureSorrowKnightGrievingMantle")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeGrievingMantle(conditionGrievingMantle))
+            .AddCustomSubFeatures(new MagicEffectFinishedByMeGrievingMantle(conditionGrievingMantle))
             .AddToDB();
 
         Subclass = CharacterSubclassDefinitionBuilder
@@ -521,17 +521,22 @@ public sealed class MartialSorrowKnight : AbstractSubclass
     // Grieving Mantle
     //
 
-    private sealed class PowerOrSpellFinishedByMeGrievingMantle(ConditionDefinition conditionGrievingMantle)
-        : IPowerOrSpellFinishedByMe
+    private sealed class MagicEffectFinishedByMeGrievingMantle(ConditionDefinition conditionGrievingMantle)
+        : IMagicEffectFinishedByMe
     {
-        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
         {
-            if (!baseDefinition.Name.StartsWith("PowerFighterActionSurge"))
+            var baseDefinition = action.ActionParams.RulesetEffect?.SourceDefinition;
+
+            if (!baseDefinition || !baseDefinition.Name.StartsWith("PowerFighterActionSurge"))
             {
                 yield break;
             }
 
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+            var rulesetCharacter = attacker.RulesetCharacter;
 
             rulesetCharacter.InflictCondition(
                 conditionGrievingMantle.Name,
