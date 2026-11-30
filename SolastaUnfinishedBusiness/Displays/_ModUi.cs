@@ -40,6 +40,39 @@ internal static class ModUi
         "AuraOfLife",
         "AuraOfPerseverance",
         "AuraOfVitality",
+        "Background2024Acolyte",
+        "Background2024AgentOfTheNinthQuill",
+        "Background2024BejeweledConclaveSpy",
+        "Background2024Charlatan",
+        "Background2024ChondathanFreebooter",
+        "Background2024CosmicDawnExperiment",
+        "Background2024CovenantOfTheGraveRecruit",
+        "Background2024Criminal",
+        "Background2024CrucibleStormChaser",
+        "Background2024DeadMagicDweller",
+        "Background2024Farmer",
+        "Background2024FlamingFistMercenary",
+        "Background2024GenieTouched",
+        "Background2024Guard",
+        "Background2024Guide",
+        "Background2024Hermit",
+        "Background2024HorizonWeaverInitiate",
+        "Background2024IceFisher",
+        "Background2024KnightOfTheGauntlet",
+        "Background2024Merchant",
+        "Background2024MoonwellPilgrim",
+        "Background2024MulhorandiTombRaider",
+        "Background2024Noble",
+        "Background2024PhantasmicCircusTrouper",
+        "Background2024RashemiWanderer",
+        "Background2024Sage",
+        "Background2024Sailor",
+        "Background2024Scribe",
+        "Background2024SeerApprentice",
+        "Background2024ShadowmastersExile",
+        "Background2024Soldier",
+        "Background2024WardOfTheShelteringHands",
+        "Background2024Wayfarer",
         "Backlash",
         "BanishingSmite",
         "BindingIce",
@@ -309,11 +342,11 @@ internal static class ModUi
         "RaceMalakh",
         "RaceOligath",
         "RaceDarkelf",
-        // "RaceHalfElfVariant",
+        "// "RaceHalfElfVariant",
         "RaceHalfElfDark",
         "RaceHalfElfHigh",
         "RaceHalfElfSylvan",
-        // "RaceTiefling",
+        "// "RaceTiefling",
         "RaceLizardfolk",
         "RaceShadarKai",
         "RaceTieflingDevilTongue",
@@ -416,6 +449,7 @@ internal static class ModUi
         var invocationDb = DatabaseRepository.GetDatabase<InvocationDefinition>();
         var metamagicOptionDb = DatabaseRepository.GetDatabase<MetamagicOptionDefinition>();
         var spellDb = DatabaseRepository.GetDatabase<SpellDefinition>();
+        var backgroundDb = DatabaseRepository.GetDatabase<CharacterBackgroundDefinition>();
 
         foreach (var definitionName in TabletopDefinitionNames)
         {
@@ -446,6 +480,10 @@ internal static class ModUi
             else if (spellDb.TryGetElement(definitionName, out var spell))
             {
                 TabletopDefinitions.Add(spell);
+            }
+            else if (backgroundDb.TryGetElement(definitionName, out var background))
+            {
+                TabletopDefinitions.Add(background);
             }
         }
     }

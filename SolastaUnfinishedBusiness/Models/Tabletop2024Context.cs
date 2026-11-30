@@ -64,6 +64,7 @@ public static partial class Tabletop2024Context
     internal static void LateLoad()
     {
         Load2024BackgroundsASIAndFeats();
+        BackgroundsContext.LateLoad();
         LoadBarbarianBrutalStrike();
         LoadBarbarianInstinctivePounce();
         LoadBarbarianPersistentRage();
