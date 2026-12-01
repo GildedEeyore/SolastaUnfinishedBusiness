@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Feats;
 using static FeatureDefinitionAttributeModifier;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -415,6 +417,25 @@ public static partial class Tabletop2024Context
             }
         }
 
+        if (Main.Settings.EnableBackgroundBonusFeats)
+        {
+            EnsureOriginFeatsVisible();
+        }
+
         SwitchAddOriginFeatsToAutoLearn();
+    }
+
+    private static void EnsureOriginFeatsVisible()
+    {
+        var dbFeats = DatabaseRepository.GetDatabase<FeatDefinition>();
+        var originGroup = GroupFeats.FeatGroupOrigin;
+        var feats = new List<FeatDefinition> { originGroup };
+
+        feats.AddRange(originGroup.GetFirstSubFeatureOfType<IGroupedFeat>()?.GetSubFeats(true) ?? []);
+        feats.AddRange(BackgroundFeatSets.Values.Concat(ArcanaUnleashedFeats.OriginFeatChoices)
+            .Select(x => dbFeats.GetElement(x, true)));
+
+        FeatsContext.SwitchFeatGroup(originGroup, true);
+        FeatsContext.EnsureFeatsVisible(feats.Distinct());
     }
 }

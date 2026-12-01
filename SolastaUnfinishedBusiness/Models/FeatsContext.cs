@@ -202,6 +202,26 @@ internal static class FeatsContext
         }
     }
 
+    // background bonus feat pools only offer origin feats, so they must be visible whatever the feat toggles say.
+    // otherwise the whole background feat step is greyed out (and Auto does nothing)
+    internal static void EnsureFeatsVisible(IEnumerable<FeatDefinition> featDefinitions)
+    {
+        foreach (var featDefinition in featDefinitions.Where(x => x))
+        {
+            if (Feats.Contains(featDefinition))
+            {
+                if (!Main.Settings.FeatEnabled.Contains(featDefinition.Name))
+                {
+                    Main.Settings.FeatEnabled.TryAdd(featDefinition.Name);
+                }
+            }
+
+            UpdateFeatsVisibility(featDefinition, false);
+        }
+
+        GuiWrapperContext.RecacheFeats();
+    }
+
     internal static void SwitchFeatGroup(FeatDefinition featDefinition, bool active)
     {
         if (!FeatGroups.Contains(featDefinition))
