@@ -3155,4 +3155,29 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="AmuletOfTheDevout" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\AmuletOfTheDevout.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DragonsWrathWeapon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\DragonsWrathWeapon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ViciousWeapon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ViciousWeapon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WeaponOfWarning" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WeaponOfWarning.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="FarRealmShard" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\FarRealmShard.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
 </root>
