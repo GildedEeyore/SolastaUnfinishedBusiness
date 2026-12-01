@@ -472,6 +472,8 @@ public class Settings : UnityModManager.ModSettings
     public List<string> SubraceEnabled { get; } = [];
     public int BackgroundSliderPosition { get; set; } = ModUi.DontDisplayDescription;
     public List<string> BackgroundEnabled { get; } = [];
+    public List<string> BackgroundEnabledBeforeTabletop { get; } = [];
+    public bool EnableTabletopBackgrounds { get; set; }
 
     //
     // Characters - Feats, Groups, Fighting Styles, Invocations and Metamagic

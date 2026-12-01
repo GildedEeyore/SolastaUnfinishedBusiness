@@ -108,6 +108,23 @@ internal static class RulesetActorExtensions
             return;
         }
 
+        //PATCH: supports College of Glamour Mantle of Majesty, where creatures charmed by the bard automatically fail
+        //their saving throw against the Command powers
+        if (rulesetCharacterTarget != null &&
+            CollegeOfGlamour.AutomaticallyFailsCommand(rulesetActorCaster, rulesetCharacterTarget, sourceDefinition))
+        {
+            outcome = RollOutcome.Failure;
+            outcomeDelta = -1;
+            SaveDC = saveDC;
+            SaveBonusAndRollModifier = saveBonus + rollModifier;
+            SavingThrowAbility = abilityScoreName;
+
+            rulesetCharacterTarget.LogCharacterActivatesAbility(
+                sourceDefinition.GuiPresentation.Title, "Feedback/&CollegeOfGlamourAutomaticFailure");
+
+            return;
+        }
+
         //BEGIN PATCH
         if (rulesetCharacterTarget != null)
         {
@@ -135,7 +152,7 @@ internal static class RulesetActorExtensions
             }
 
             //PATCH: supports Holy Avenger aura (advantage on saving throws against spells)
-            AdditionalMagicItemsContext.OnHolyAvengerSavingThrow(rulesetActorTarget, sourceDefinition, advantageTrends);
+            Models.AdditionalMagicItemsContext.OnHolyAvengerSavingThrow(rulesetActorTarget, sourceDefinition, advantageTrends);
         }
         //END PATCH
 

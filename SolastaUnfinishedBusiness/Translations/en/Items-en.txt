@@ -936,3 +936,5 @@ Feature/&FeatureHolyAvengerAuraTitle=Holy Avenger Aura
 Feature/&FeatureHolyAvengerAuraDescription=While you hold the weapon, you and friendly creatures within 10 feet have Advantage on saving throws against spells. If you have 17 or more Paladin levels, the range increases to 30 feet.
 Feedback/&AdditionalDamageHolyAvengerFormat=Holy Avenger
 Feedback/&AdditionalDamageHolyAvengerLine={0}'s Holy Avenger deals +{2} Radiant damage!
+Item/&Diamond1500GPDescription=A flawless diamond, worth <#A95827>1500 gold pieces</color>.
+Item/&Diamond1500GPTitle=Diamond (1500 gp)

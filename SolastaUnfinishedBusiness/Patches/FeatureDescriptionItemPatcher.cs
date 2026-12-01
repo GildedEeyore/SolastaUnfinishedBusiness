@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -32,6 +33,20 @@ public static class FeatureDescriptionItemPatcher
             }
 
             __instance.choiceDropdown.gameObject.SetActive(false);
+        }
+
+        //BUGFIX: an exception here raises the instability warning on level up; log the offending feature instead
+        [UsedImplicitly]
+        public static Exception Finalizer(Exception __exception, FeatureDescriptionItem __instance)
+        {
+            if (__exception != null)
+            {
+                var name = __instance.Feature ? __instance.Feature.Name : "unknown";
+
+                Main.Error($"FeatureDescriptionItem.Bind failed on {name}: {__exception}");
+            }
+
+            return null;
         }
     }
 }

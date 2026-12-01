@@ -183,6 +183,12 @@ public static class CharacterActionPatcher
             var actingCharacter = __instance.ActingCharacter;
             var rulesetCharacter = actingCharacter.RulesetCharacter;
 
+            //PATCH: support for Sentinel (2024) Guardian on Disengage
+            if (__instance.ActionId is ActionDefinitions.Id.DisengageMain or ActionDefinitions.Id.DisengageBonus)
+            {
+                yield return Feats.Feats2024.HandleSentinelGuardian(actingCharacter, null);
+            }
+
             foreach (var actionFinished in rulesetCharacter
                          .GetEffectControllerOrSelf()
                          .GetSubFeaturesByType<IActionFinishedByMe>())
@@ -280,6 +286,22 @@ public static class CharacterActionPatcher
             CharacterAction action)
         {
             ShouldBanter = true;
+
+            //PATCH: support for Skulker Sniper, a missed attack roll doesn't reveal the attacker
+            if (Feats.Feats2024.HasSkulker(character.RulesetCharacter) &&
+                action.AttackRollOutcome is RollOutcome.Failure or RollOutcome.CriticalFailure)
+            {
+                return false;
+            }
+
+            //PATCH: support for Spell Subterfuge Sneaky Casting
+            if (Feats.Feats2024.TrySneakyCasting(character, action))
+            {
+                return false;
+            }
+
+            //PATCH: support for Skulker Fog of War
+            Feats.Feats2024.AddFogOfWarAdvantage(character, actionModifier);
 
             switch (action)
             {
@@ -474,6 +496,11 @@ public static class CharacterActionPatcher
                     int successDelta2 = 0;
 
                     AdvantageType actorAdvantage = AdvantageType.None;
+                    //PATCH: support for Skulker Fog of War
+                    if (Gui.Battle != null && Feats.Feats2024.HasSkulker(__instance.RulesetCharacter))
+                    {
+                        actorAdvantage = AdvantageType.Advantage;
+                    }
                     //character with stealthy feat has advantage
                     if (__instance.RulesetCharacter != null)
                     {

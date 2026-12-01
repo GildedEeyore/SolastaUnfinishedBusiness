@@ -62,6 +62,36 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] DomainShadow {
+            get {
+                object obj = ResourceManager.GetObject("DomainShadow", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] DomainWar {
+            get {
+                object obj = ResourceManager.GetObject("DomainWar", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] GreaterPsionicBlast {
+            get {
+                object obj = ResourceManager.GetObject("GreaterPsionicBlast", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] AbiDalzimHorridWilting {
             get {
                 object obj = ResourceManager.GetObject("AbiDalzimHorridWilting", resourceCulture);
@@ -752,6 +782,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] BleedingDarkness {
+            get {
+                object obj = ResourceManager.GetObject("BleedingDarkness", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] BlessedWarrior {
             get {
                 object obj = ResourceManager.GetObject("BlessedWarrior", resourceCulture);
@@ -1012,6 +1052,36 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] MartialSorrowKnight {
+            get {
+                object obj = ResourceManager.GetObject("MartialSorrowKnight", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] CollegeOfSpirits {
+            get {
+                object obj = ResourceManager.GetObject("CollegeOfSpirits", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] CollegeOfDance {
+            get {
+                object obj = ResourceManager.GetObject("CollegeOfDance", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] CollegeOfGuts {
             get {
                 object obj = ResourceManager.GetObject("CollegeOfGuts", resourceCulture);
@@ -1025,6 +1095,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] CollegeOfHarlequin {
             get {
                 object obj = ResourceManager.GetObject("CollegeOfHarlequin", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] CollegeOfGlamour {
+            get {
+                object obj = ResourceManager.GetObject("CollegeOfGlamour", resourceCulture);
                 return ((byte[])(obj));
             }
         }
@@ -1565,6 +1645,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] FlamingBolt {
             get {
                 object obj = ResourceManager.GetObject("FlamingBolt", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] MentalPrison {
+            get {
+                object obj = ResourceManager.GetObject("MentalPrison", resourceCulture);
                 return ((byte[])(obj));
             }
         }
@@ -2342,6 +2432,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] EctoplasmicTrail {
+            get {
+                object obj = ResourceManager.GetObject("EctoplasmicTrail", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] KineticJaunt {
             get {
                 object obj = ResourceManager.GetObject("KineticJaunt", resourceCulture);
@@ -2708,6 +2808,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] OathOfTheNobleGenies {
             get {
                 object obj = ResourceManager.GetObject("OathOfTheNobleGenies", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] DomainDiscipline {
+            get {
+                object obj = ResourceManager.GetObject("DomainDiscipline", resourceCulture);
                 return ((byte[])(obj));
             }
         }
@@ -5755,6 +5865,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] LifeInversionField {
+            get {
+                object obj = ResourceManager.GetObject("LifeInversionField", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] SummonUndead {
             get {
                 object obj = ResourceManager.GetObject("SummonUndead", resourceCulture);
@@ -6005,6 +6125,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] EnemiesAbound {
+            get {
+                object obj = ResourceManager.GetObject("EnemiesAbound", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] MordenkainensLucubration {
             get {
                 object obj = ResourceManager.GetObject("MordenkainensLucubration", resourceCulture);
@@ -6071,6 +6201,16 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] TelekineticCrush {
+            get {
+                object obj = ResourceManager.GetObject("TelekineticCrush", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
@@ -6078,6 +6218,9 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] WeaponOfWarning {
             get {
                 object obj = ResourceManager.GetObject("WeaponOfWarning", resourceCulture);
+        public static byte[] VortexWarp {
+            get {
+                object obj = ResourceManager.GetObject("VortexWarp", resourceCulture);
                 return ((byte[])(obj));
             }
         }
@@ -6091,5 +6234,12 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        public static byte[] Diamond1500GP {
+            get {
+                object obj = ResourceManager.GetObject("Diamond1500GP", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
     }
 }

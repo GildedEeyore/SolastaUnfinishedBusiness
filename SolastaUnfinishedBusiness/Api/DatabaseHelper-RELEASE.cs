@@ -4328,6 +4328,9 @@ internal static partial class DatabaseHelper
         internal static DecisionPackageDefinition DefaultMeleeWithBackupRangeDecisions { get; } =
             GetDefinition<DecisionPackageDefinition>("DefaultMeleeWithBackupRangeDecisions");
 
+        internal static DecisionPackageDefinition Confused_Attack { get; } =
+            GetDefinition<DecisionPackageDefinition>("Confused_Attack");
+
         internal static DecisionPackageDefinition Fear { get; } = GetDefinition<DecisionPackageDefinition>("Fear");
 
         internal static DecisionPackageDefinition IdleGuard_Default { get; } =

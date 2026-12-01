@@ -917,6 +917,12 @@ public static class CharacterActionAttackPatcher
                 }
             }
 
+            //PATCH: support for Sentinel (2024) Guardian on hit
+            if (__instance.AttackRollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+            {
+                yield return Feats.Feats2024.HandleSentinelGuardian(actingCharacter, target);
+            }
+
             //PATCH: support for Sentinel Fighting Style - allows attacks of opportunity on enemies attacking allies
             yield return AttacksOfOpportunity.ProcessOnCharacterAttackFinished(
                 battleManager, actingCharacter, target);

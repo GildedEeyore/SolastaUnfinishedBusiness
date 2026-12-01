@@ -271,7 +271,7 @@ public static partial class Tabletop2024Context
         foreach (var keyValuePair in BackgroundASISets)
         {
             foreach (var background in DatabaseRepository.GetDatabase<CharacterBackgroundDefinition>()
-                         .Where(b => b.Name.Contains(keyValuePair.Key)))
+                         .Where(b => b.Name.Contains(keyValuePair.Key) && !BackgroundsContext.Is2024Background(b)))
             {
                 if (Main.Settings.EnableBackgroundASI && !background.features.Contains(keyValuePair.Value))
                 {
@@ -386,7 +386,7 @@ public static partial class Tabletop2024Context
             var pointPoolFeature = dbFeatures
                 .FirstOrDefault(f => f.Name == pointPoolName);
 
-            foreach (var background in dbBackgrounds.Where(b => b.Name.Contains(keyValuePair.Key)))
+            foreach (var background in dbBackgrounds.Where(b => b.Name.Contains(keyValuePair.Key) && !BackgroundsContext.Is2024Background(b)))
             {
                 if (Main.Settings.EnableBackgroundBonusFeats)
                 {

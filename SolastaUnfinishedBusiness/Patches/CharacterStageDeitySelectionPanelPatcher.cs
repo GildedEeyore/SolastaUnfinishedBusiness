@@ -46,12 +46,11 @@ public static class CharacterStageDeitySelectionPanelPatcher
             var alignment = DatabaseHelper.GetDefinition<AlignmentDefinition>(deity.Alignment).FormatTitle();
             var domains = Gui.Localize("Screen/&DomainsTitle");
             var label = $"{alignment}\n\n<b><color=#B5D3DE>{domains}</color></b>\n";
+            // names only: full descriptions run off the bottom of the screen for deities with many domains
             var finalText = deity.subclasses
                 .Select(DatabaseHelper.GetDefinition<CharacterSubclassDefinition>)
                 .Aggregate(label,
-                    (current, subClass) =>
-                        current +
-                        $"<i><color=#B5F3FE>{subClass.FormatTitle()}</color></i>\n{subClass.FormatDescription()}\n\n");
+                    (current, subClass) => current + $"<i><color=#B5F3FE>{subClass.FormatTitle()}</color></i>\n");
 
             __instance.selectedDeityAlignment.Text = finalText;
         }

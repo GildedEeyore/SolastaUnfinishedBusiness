@@ -272,6 +272,11 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
+  <data name="EctoplasmicTrail" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/EctoplasmicTrail.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
   <data name="KineticJaunt" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Spells/KineticJaunt.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
@@ -345,6 +350,11 @@
   <data name="FaithfulHound" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Spells/FaithfulHound.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="TelekineticCrush" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\TelekineticCrush.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
   <data name="WitherAndBloom" type="System.Resources.ResXFileRef, System.Windows.Forms">
@@ -479,6 +489,11 @@
   </data>
   <data name="CloudOfDaggers" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Spells/CloudOfDaggers.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BleedingDarkness" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/BleedingDarkness.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
@@ -925,6 +940,11 @@
   </data>
   <data name="BlessingOfRime" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Spells/BlessingOfRime.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MentalPrison" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/MentalPrison.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
@@ -2115,6 +2135,21 @@
       Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="CollegeOfSpirits" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\CollegeOfSpirits.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="MartialSorrowKnight" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\MartialSorrowKnight.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="CollegeOfDance" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\CollegeOfDance.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
   <data name="CollegeOfGuts" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Subclasses\CollegeOfGuts.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
@@ -2122,6 +2157,11 @@
   </data>
   <data name="CollegeOfHarlequin" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Subclasses\CollegeOfHarlequin.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="CollegeOfGlamour" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\CollegeOfGlamour.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
@@ -2236,6 +2276,11 @@
   </data>
   <data name="OathOfTheNobleGenies" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Subclasses\OathOfTheNobleGenies.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="DomainDiscipline" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\DomainDiscipline.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
@@ -3182,6 +3227,41 @@
   </data>
   <data name="FarRealmShard" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Items\FarRealmShard.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="VortexWarp" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\VortexWarp.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="DomainShadow" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Subclasses/DomainShadow.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DomainWar" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Subclasses/DomainWar.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="GreaterPsionicBlast" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/GreaterPsionicBlast.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="LifeInversionField" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\LifeInversionField.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="EnemiesAbound" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\EnemiesAbound.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Diamond1500GP" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\Diamond1500GP.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>

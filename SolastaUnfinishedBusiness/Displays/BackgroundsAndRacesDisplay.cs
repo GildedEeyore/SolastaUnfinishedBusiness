@@ -24,6 +24,23 @@ internal static class BackgroundsAndRacesDisplay
 
         UI.Label();
 
+        toggle = Main.Settings.EnableTabletopBackgrounds;
+        if (UI.Toggle(Gui.Localize("ModUi/&EnableTabletopBackgrounds"), ref toggle, UI.AutoWidth()))
+        {
+            Main.Settings.EnableTabletopBackgrounds = toggle;
+
+            if (toggle)
+            {
+                // 2024 backgrounds give the ability score increases, so races must not give them too
+                Main.Settings.EnableBackgroundASI = true;
+                Main.Settings.EnableFlexibleRaces = false;
+                FlexibleRacesContext.SwitchFlexibleRaces();
+                Tabletop2024Context.SwitchBackgroundASI();
+            }
+
+            BackgroundsContext.SwitchTabletop();
+        }
+
         toggle = Main.Settings.EnableFlexibleBackgrounds;
         if (UI.Toggle(Gui.Localize("ModUi/&EnableFlexibleBackgrounds"), ref toggle, UI.AutoWidth()))
         {

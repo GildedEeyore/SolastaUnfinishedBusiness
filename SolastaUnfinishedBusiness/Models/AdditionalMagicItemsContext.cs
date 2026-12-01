@@ -37,11 +37,11 @@ internal static class AdditionalMagicItemsContext
     // Holy Avenger is limited to a short list of simple and martial weapons (name, +3 base weapon)
     private static readonly (string name, ItemDefinition definition)[] HolyAvengerWeapons =
     [
-        ("Longsword", ItemDefinitions.LongswordPlus3),
-        ("Greatsword", ItemDefinitions.GreatswordPlus3),
+        ("Longsword", GetDefinition<ItemDefinition>("LongswordPlus3")),
+        ("Greatsword", GetDefinition<ItemDefinition>("GreatswordPlus3")),
         ("Battleaxe", ItemDefinitions.BattleaxePlus3),
-        ("Mace", ItemDefinitions.MacePlus3),
-        ("Warhammer", ItemDefinitions.WarhammerPlus3)
+        ("Mace", GetDefinition<ItemDefinition>("MacePlus3")),
+        ("Warhammer", GetDefinition<ItemDefinition>("WarhammerPlus3"))
     ];
 
     private static readonly (string name, string damageType, SpellDefinition particle)[] BreathTypes =
