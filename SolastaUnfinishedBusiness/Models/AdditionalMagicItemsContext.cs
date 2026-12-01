@@ -17,7 +17,7 @@ using static SolastaUnfinishedBusiness.Models.ItemPropertyDescriptionsContext;
 
 namespace SolastaUnfinishedBusiness.Models;
 
-// Amulet of the Devout, Dragon's Wrath Weapon, Vicious Weapon, Weapon of Warning and Far Realm Shard
+// Amulet of the Devout, Dragon's Wrath Weapon, Vicious Weapon, Weapon of Warning, Far Realm Shard and Holy Avenger
 internal static class AdditionalMagicItemsContext
 {
     private const string DragonsWrathPrefix = "DragonsWrathWeapon";
@@ -32,6 +32,16 @@ internal static class AdditionalMagicItemsContext
         ("Rapier", ItemDefinitions.Rapier),
         ("Greatsword", ItemDefinitions.Greatsword),
         ("Longbow", ItemDefinitions.Longbow)
+    ];
+
+    // Holy Avenger is limited to a short list of simple and martial weapons (name, +3 base weapon)
+    private static readonly (string name, ItemDefinition definition)[] HolyAvengerWeapons =
+    [
+        ("Longsword", ItemDefinitions.LongswordPlus3),
+        ("Greatsword", ItemDefinitions.GreatswordPlus3),
+        ("Battleaxe", ItemDefinitions.BattleaxePlus3),
+        ("Mace", ItemDefinitions.MacePlus3),
+        ("Warhammer", ItemDefinitions.WarhammerPlus3)
     ];
 
     private static readonly (string name, string damageType, SpellDefinition particle)[] BreathTypes =
@@ -62,6 +72,7 @@ internal static class AdditionalMagicItemsContext
         BuildWeaponsOfWarning();
         BuildDragonsWrathWeapons();
         BuildFarRealmShard();
+        BuildHolyAvengers();
 
         foreach (var item in AllItems)
         {
@@ -497,6 +508,110 @@ internal static class AdditionalMagicItemsContext
             var usablePower = PowerProvider.Get(powerTentacle, rulesetAttacker);
 
             attacker.MyExecuteActionSpendPower(usablePower, target);
+        }
+    }
+
+    #endregion
+
+    #region Holy Avenger
+
+    private const string HolyAvengerName = "HolyAvenger";
+
+    private static void BuildHolyAvengers()
+    {
+        var additionalDamageFiend = FeatureDefinitionAdditionalDamageBuilder
+            .Create($"AdditionalDamage{HolyAvengerName}Fiend")
+            .SetGuiPresentationNoContent(true)
+            .SetNotificationTag(HolyAvengerName)
+            .SetDamageDice(DieType.D10, 2)
+            .SetSpecificDamageType(DamageTypeRadiant)
+            .SetTriggerCondition(AdditionalDamageTriggerCondition.SpecificCharacterFamily)
+            .SetRequiredCharacterFamily(CharacterFamilyDefinitions.Fiend)
+            .AddToDB();
+
+        var additionalDamageUndead = FeatureDefinitionAdditionalDamageBuilder
+            .Create($"AdditionalDamage{HolyAvengerName}Undead")
+            .SetGuiPresentationNoContent(true)
+            .SetNotificationTag(HolyAvengerName)
+            .SetDamageDice(DieType.D10, 2)
+            .SetSpecificDamageType(DamageTypeRadiant)
+            .SetTriggerCondition(AdditionalDamageTriggerCondition.SpecificCharacterFamily)
+            .SetRequiredCharacterFamily(CharacterFamilyDefinitions.Undead)
+            .AddToDB();
+
+        // the aura itself is resolved in OnHolyAvengerSavingThrow; this feature only describes it on the item
+        var featureAura = FeatureDefinitionBuilder
+            .Create($"Feature{HolyAvengerName}Aura")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        foreach (var (weaponName, weapon) in HolyAvengerWeapons)
+        {
+            var item = ItemDefinitionBuilder
+                .Create(weapon, $"{HolyAvengerName}{weaponName}")
+                .SetGuiPresentation(Category.Item, Sprites.GetSprite(HolyAvengerName, Resources.HolyAvenger, 128))
+                .SetItemRarity(ItemRarity.Legendary)
+                .MakeMagical()
+                .SetRequiresIdentification(false)
+                .RequireAttunement(Paladin)
+                .SetGold(200000)
+                .SetStaticProperties(
+                    WeaponPlus3,
+                    BuildFrom(additionalDamageFiend, false),
+                    BuildFrom(additionalDamageUndead, false),
+                    BuildFrom(featureAura, false))
+                .AddToDB();
+
+            HolyAvengers.Add(item);
+            Register(item, ShopItemType.MagicItemLegendary);
+        }
+    }
+
+    private static readonly List<ItemDefinition> HolyAvengers = [];
+
+    // PATCH: while a Paladin holds a Holy Avenger, they and friendly creatures within 10 feet
+    // (30 feet at Paladin level 17 or higher) have Advantage on saving throws against spells
+    internal static void OnHolyAvengerSavingThrow(
+        RulesetActor target, BaseDefinition sourceDefinition, List<TrendInfo> advantageTrends)
+    {
+        if (HolyAvengers.Count == 0 ||
+            sourceDefinition is not SpellDefinition ||
+            GameLocationCharacter.GetFromActor(target) is not { } gameLocationTarget)
+        {
+            return;
+        }
+
+        foreach (var gameLocationCharacter in ServiceRepository.GetService<IGameLocationCharacterService>()
+                     .ValidCharacters)
+        {
+            if (gameLocationCharacter.Side != gameLocationTarget.Side ||
+                gameLocationCharacter.RulesetCharacter.GetOriginalHero() is not { } hero)
+            {
+                continue;
+            }
+
+            var holyAvenger = new[] { EquipmentDefinitions.SlotTypeMainHand, EquipmentDefinitions.SlotTypeOffHand }
+                .Select(slot => hero.CharacterInventory.InventorySlotsByName[slot].EquipedItem)
+                .FirstOrDefault(item => item != null && HolyAvengers.Contains(item.ItemDefinition));
+
+            if (holyAvenger == null)
+            {
+                continue;
+            }
+
+            // 10 feet = 2 cells, 30 feet = 6 cells
+            var range = hero.GetClassLevel(Paladin) >= 17 ? 6 : 2;
+
+            if (gameLocationCharacter != gameLocationTarget &&
+                !gameLocationCharacter.IsWithinRange(gameLocationTarget, range))
+            {
+                continue;
+            }
+
+            advantageTrends.Add(new TrendInfo(1, FeatureSourceType.Equipment, holyAvenger.ItemDefinition.Name,
+                holyAvenger.ItemDefinition));
+
+            return;
         }
     }
 

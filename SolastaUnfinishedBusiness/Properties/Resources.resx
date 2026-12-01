@@ -3170,6 +3170,11 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
+  <data name="HolyAvenger" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\HolyAvenger.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
   <data name="WeaponOfWarning" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Items\WeaponOfWarning.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089

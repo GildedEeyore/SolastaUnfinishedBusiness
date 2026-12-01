@@ -133,6 +133,9 @@ internal static class RulesetActorExtensions
                     outcomeDelta,
                     effectForms);
             }
+
+            //PATCH: supports Holy Avenger aura (advantage on saving throws against spells)
+            AdditionalMagicItemsContext.OnHolyAvengerSavingThrow(rulesetActorTarget, sourceDefinition, advantageTrends);
         }
         //END PATCH
 
