@@ -233,7 +233,7 @@ public static partial class Tabletop2024Context
                         featTitle))
                     .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
                     .RestrictChoices(
-                        [GroupFeats.FeatGroupOrigin.Name, featNameKey, .. ArcanaUnleashedFeats.OriginFeatChoices])
+                        [featNameKey, .. ArcanaUnleashedFeats.OriginFeatChoices, .. GetOriginFeatNames().Distinct()])
                     .AddToDB();
         }
 
@@ -425,14 +425,40 @@ public static partial class Tabletop2024Context
         SwitchAddOriginFeatsToAutoLearn();
     }
 
+    // every feat in the origin group (nested groups included), so a background pool can pick any origin feat
+    private static IEnumerable<string> GetOriginFeatNames()
+    {
+        var pending = new Stack<FeatDefinition>();
+
+        pending.Push(GroupFeats.FeatGroupOrigin);
+
+        var seen = new HashSet<FeatDefinition>();
+
+        while (pending.Count > 0)
+        {
+            var feat = pending.Pop();
+
+            if (!seen.Add(feat))
+            {
+                continue;
+            }
+
+            yield return feat.Name;
+
+            foreach (var sub in feat.GetFirstSubFeatureOfType<IGroupedFeat>()?.GetSubFeats(true) ?? [])
+            {
+                pending.Push(sub);
+            }
+        }
+    }
+
     private static void EnsureOriginFeatsVisible()
     {
         var dbFeats = DatabaseRepository.GetDatabase<FeatDefinition>();
         var originGroup = GroupFeats.FeatGroupOrigin;
         var feats = new List<FeatDefinition> { originGroup };
 
-        feats.AddRange(originGroup.GetFirstSubFeatureOfType<IGroupedFeat>()?.GetSubFeats(true) ?? []);
-        feats.AddRange(BackgroundFeatSets.Values.Concat(ArcanaUnleashedFeats.OriginFeatChoices)
+        feats.AddRange(BackgroundFeatSets.Values.Concat(GetOriginFeatNames())
             .Select(x => dbFeats.GetElement(x, true)));
 
         FeatsContext.SwitchFeatGroup(originGroup, true);
