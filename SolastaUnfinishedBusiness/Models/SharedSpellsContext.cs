@@ -47,7 +47,8 @@ internal static class SharedSpellsContext
         { MartialSpellblade.Name, CasterProgression.OneThird },
         { RoguishArcaneScoundrel.Name, CasterProgression.OneThird },
         { RoguishShadowCaster.Name, CasterProgression.OneThird },
-        { MartialSpellShield.FullName, CasterProgression.OneThird }
+        { MartialSpellShield.FullName, CasterProgression.OneThird },
+        { WayOfTheMysticArts.Name, CasterProgression.OneThird }
     };
 
     // supports custom MaxSpellLevelOfSpellCastLevel behaviors

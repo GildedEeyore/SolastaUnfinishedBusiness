@@ -345,6 +345,7 @@ internal static class ModUi
         "WallOfIce",
         "Wardaway",
         "WardingBond",
+        "WayOfTheMysticArts",
         "WayOfTheShadow",
         "Weird",
         "Wendigo",
