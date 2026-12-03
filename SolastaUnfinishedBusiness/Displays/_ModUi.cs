@@ -336,6 +336,7 @@ internal static class ModUi
         "Scatter",
         "SearingOrb",
         "SearingSmite",
+        "SentinelShield",
         "ShadowBlade",
         "ShadowOfMoil",
         "Shapechange",

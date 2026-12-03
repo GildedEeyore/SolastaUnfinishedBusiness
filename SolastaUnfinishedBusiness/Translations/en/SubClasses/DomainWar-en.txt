@@ -1,7 +1,7 @@
 Feature/&FeatureSetDomainWarAvatarOfBattleDescription=You gain resistance to bludgeoning, piercing, and slashing damage.
 Feature/&FeatureSetDomainWarAvatarOfBattleTitle=Avatar of Battle
-Feature/&FeatureSetDomainWarGodsBlessingDescription=You can expend a use of your Channel Divinity to cast Shield of Faith or Spiritual Weapon rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require concentration and lasts for 1 minute.
-Feature/&FeatureSetDomainWarGodsBlessingTitle=War God's Blessing
+Feature/&FeatureSetDomainWarWarGodsBlessingDescription=You can expend a use of your Channel Divinity to cast Shield of Faith or Spiritual Weapon rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require concentration and lasts for 1 minute.
+Feature/&FeatureSetDomainWarWarGodsBlessingTitle=War God's Blessing
 Feature/&FeatureSetDomainWarGuidedStrikeDescription=When you or a creature within 30 feet of you misses with an attack roll, you can expend one use of your Channel Divinity and give that roll a +10 bonus, potentially causing it to hit. When you use this feature to benefit another creature's attack roll, you must take a Reaction to do so.
 Feature/&FeatureSetDomainWarGuidedStrikeTitle=Channel Divinity: Guided Strike
 Feature/&PowerDomainWarGuidedStrikeDescription=When you or a creature within 30 feet of you misses with an attack roll, you can expend one use of your Channel Divinity and give that roll a +10 bonus, potentially causing it to hit. When you use this feature to benefit another creature's attack roll, you must take a Reaction to do so.
@@ -14,4 +14,4 @@ Reaction/&CustomReactionGuidedStrikeReactDescription=Add +10 to the attack roll.
 Reaction/&CustomReactionGuidedStrikeReactTitle=Guide
 Reaction/&CustomReactionGuidedStrikeTitle=Guided Strike
 Subclass/&DomainWarDescription=Clerics who tap into the War Domain excel in battle, inspiring others to fight the good fight or offering acts of violence as prayers. Gods of war watch over warriors and reward them for their great deeds.
-Subclass/&DomainWarTitle=War Domain
+Subclass/&DomainWarTitle=War
