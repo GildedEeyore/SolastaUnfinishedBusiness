@@ -336,6 +336,8 @@ public static class CharacterBuildingManagerPatcher
             {
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardAbjuration.SpellTag);
                 hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardEvocation.SpellTag);
+                hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardConjurer.SpellTag);
+                hero.GrantAcquiredSpellWithTagFromSubclassPool(WizardTransmuter.SpellTag);
             }
 
             //PATCH: grant Arcana Domain Magical Mastery spells as extra spells so a prepared caster always has them

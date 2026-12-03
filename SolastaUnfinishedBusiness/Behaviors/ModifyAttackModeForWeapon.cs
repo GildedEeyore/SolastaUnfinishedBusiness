@@ -68,12 +68,13 @@ internal class CanUseAttribute : IModifyWeaponAttackMode
         RulesetAttackMode attackMode,
         string oldAttribute,
         string newAttribute,
-        bool canAddAbilityDamageBonus)
+        bool canAddAbilityDamageBonus,
+        bool onlyIfBetter = true)
     {
         var oldValue = AttributeDefinitions.ComputeAbilityScoreModifier(character.TryGetAttributeValue(oldAttribute));
         var newValue = AttributeDefinitions.ComputeAbilityScoreModifier(character.TryGetAttributeValue(newAttribute));
 
-        if (newValue <= oldValue)
+        if (oldAttribute == newAttribute || (onlyIfBetter && newValue <= oldValue))
         {
             return;
         }
@@ -124,7 +125,7 @@ internal class CanUseAttribute : IModifyWeaponAttackMode
         damage.DamageBonusTrends.Insert(i, info);
     }
 
-    private static bool GetBestSpellCastingAbility(RulesetCharacter character, out string ability)
+    internal static bool GetBestSpellCastingAbility(RulesetCharacter character, out string ability)
     {
         ability = string.Empty;
 
