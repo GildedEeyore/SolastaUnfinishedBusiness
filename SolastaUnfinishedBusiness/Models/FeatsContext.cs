@@ -60,6 +60,7 @@ internal static class FeatsContext
         OtherFeats.CreateFeats(feats); // must come before Class Feats
         OriginFeats.CreateFeats(feats);
         Feats2024.CreateFeats(feats);
+        CastingFeats.CreateFeats(feats);
         ClassFeats.CreateFeats(feats);
         CraftyFeats.CreateFeats(feats);
         CriticalVirtuosoFeats.CreateFeats(feats);
