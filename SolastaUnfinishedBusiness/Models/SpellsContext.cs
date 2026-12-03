@@ -372,6 +372,7 @@ internal static class SpellsContext
             spellListInventorClass);
         RegisterSpell(BuildLaeralsSilverLance(), 0, SpellListCleric, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildLightningArrow(), 0, SpellListRanger);
+        RegisterSpell(BuildTelekineticCrush(), 0, SpellListSorcerer, SpellListWarlock);
         RegisterSpell(BuildIntellectFortress(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
         RegisterSpell(SpiritShroud, 0, SpellListCleric, SpellListPaladin, SpellListWarlock, SpellListWizard);

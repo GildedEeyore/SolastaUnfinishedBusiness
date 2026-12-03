@@ -358,6 +358,7 @@ internal static class ModUi
         "SylunesViper",
         "SynapticStatic",
         "Telekinesis",
+        "TelekineticCrush",
         "ThornyVines",
         "ThunderousSmite",
         "ThunderStrike",
