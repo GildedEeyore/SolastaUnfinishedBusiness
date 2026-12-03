@@ -4325,6 +4325,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] RangerWinterWalker {
+            get {
+                object obj = ResourceManager.GetObject("RangerWinterWalker", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] RangerHellWalker {
             get {
                 object obj = ResourceManager.GetObject("RangerHellWalker", resourceCulture);
