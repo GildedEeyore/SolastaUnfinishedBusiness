@@ -1815,6 +1815,12 @@ public static class RulesetCharacterPatcher
                 PowerBundle.RechargeLinkedPowers(__instance, restType);
             }
 
+            //PATCH: Diviner Portent rolls its foretelling d20s when a long rest finishes
+            if (!simulate && restType == RestType.LongRest)
+            {
+                WizardDiviner.OnLongRestFinished(__instance);
+            }
+
             // The player isn't recharging the shared pool features, just the pool.
             // Hide the features that use the pool from the UI.
             foreach (var feature in __instance.RecoveredFeatures

@@ -5545,6 +5545,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] WizardDiviner {
+            get {
+                object obj = ResourceManager.GetObject("WizardDiviner", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] WizardTransmuter {
             get {
                 object obj = ResourceManager.GetObject("WizardTransmuter", resourceCulture);

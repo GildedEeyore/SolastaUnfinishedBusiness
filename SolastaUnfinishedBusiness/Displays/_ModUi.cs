@@ -354,6 +354,7 @@ internal static class ModUi
         "WizardAbjuration",
         "WizardBladeDancer",
         "WizardConjurer",
+        "WizardDiviner",
         "WizardEvocation",
         "WizardGraviturgist",
         "WizardTheurgy",
