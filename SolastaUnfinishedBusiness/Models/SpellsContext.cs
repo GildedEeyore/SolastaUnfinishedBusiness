@@ -58,6 +58,8 @@ internal static class SpellsContext
     internal static readonly SpellDefinition ColorBurst = BuildColorBurst();
     internal static readonly SpellDefinition DivineWrath = BuildDivineWrath();
     internal static readonly SpellDefinition ElementalInfusion = BuildElementalInfusion();
+    internal static readonly SpellDefinition IceBlade = BuildIceBlade();
+    internal static readonly SpellDefinition SummonElemental = BuildSummonElemental();
     internal static readonly SpellDefinition ElementalWeapon = BuildElementalWeapon();
     internal static readonly SpellDefinition EarthTremor = BuildEarthTremor();
     internal static readonly SpellDefinition EnduringSting = BuildEnduringSting();
@@ -306,7 +308,7 @@ internal static class SpellsContext
         RegisterSpell(BuildFindFamiliar(), 0, SpellListWizard);
         RegisterSpell(BuildGiftOfAlacrity(), 0, SpellListWizard);
         RegisterSpell(BuildGoneWithTheWind(), 0, SpellListRanger);
-        RegisterSpell(BuildIceBlade(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(IceBlade, 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildMagnifyGravity(), 0, SpellListWizard);
         RegisterSpell(BuildMule(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildRadiantMotes(), 0, SpellListWizard, spellListInventorClass);
@@ -391,7 +393,7 @@ internal static class SpellsContext
         RegisterSpell(BuildPsionicBlast(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildSickeningRadiance(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(StaggeringSmite, 0, SpellListPaladin);
-        RegisterSpell(BuildSummonElemental(), 0, SpellListDruid, SpellListRanger, SpellListWizard);
+        RegisterSpell(SummonElemental, 0, SpellListDruid, SpellListRanger, SpellListWizard);
         RegisterSpell(VitriolicSphere, 0, SpellListSorcerer, SpellListWizard);
 
         //5th level
@@ -406,6 +408,7 @@ internal static class SpellsContext
         RegisterSpell(BuildHolyWeapon(), 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BuildIncineration(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(MantleOfThorns, 0, SpellListDruid);
+        RegisterSpell(BuildMordenkainensLucubration(), 0, SpellListWizard);
         RegisterSpell(BuildNegativeEnergyFlood(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(SteelWhirlwind, 0, SpellListRanger, SpellListWizard);
         RegisterSpell(SonicBoom, 0, SpellListSorcerer, SpellListWizard);
@@ -433,9 +436,11 @@ internal static class SpellsContext
         // 7th level
         RegisterSpell(BuildCrownOfStars(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildDraconicTransformation(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildFracturedAwareness(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildPowerWordFortify(), 0, SpellListBard, SpellListCleric);
         RegisterSpell(BuildRescueTheDying(), 0, SpellListCleric, SpellListDruid);
         RegisterSpell(BuildReverseGravity(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildReweaveFate(), 0, SpellListBard, SpellListCleric, SpellListWarlock, SpellListWizard);
 
         // 8th level
         RegisterSpell(BuildAbiDalzimHorridWilting(), 0, SpellListSorcerer, SpellListWizard);

@@ -8,6 +8,7 @@ using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
@@ -47,7 +48,7 @@ public sealed class OathOfTheHoly : AbstractSubclass
                 BuildSpellGroup(3, CureWounds, HealingWord),
                 BuildSpellGroup(5, LesserRestoration, PrayerOfHealing),
                 BuildSpellGroup(9, DispelMagic, MassHealingWord),
-                BuildSpellGroup(13, GetDefinition<SpellDefinition>("AuraOfVitality"), DeathWard),
+                BuildSpellGroup(13, SpellsContext.AuraOfVitality, DeathWard),
                 BuildSpellGroup(17, GreaterRestoration, MassCureWounds))
             .SetSpellcastingClass(CharacterClassDefinitions.Paladin)
             .AddToDB();
@@ -95,8 +96,9 @@ public sealed class OathOfTheHoly : AbstractSubclass
             .AddCustomSubFeatures(new CharacterTurnStartListenerHolyDeliverance())
             .AddToDB();
 
-        var lightSourceForm = Daylight.EffectDescription.EffectForms
-            .First(x => x.FormType == EffectForm.EffectFormType.LightSource).LightSourceForm;
+        // the vanilla Daylight spell has no light source form as it uses a proxy, so borrow Faerie Fire's one
+        var lightSourceForm = FaerieFire.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.LightSource).LightSourceForm;
 
         var powerHolyDeliverance = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}HolyDeliverance")

@@ -45,7 +45,7 @@ internal static class TryAlterOutcomeAttack
                      .Where(u => u.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false })
                      .ToArray())
         {
-            Handlers.AddRange(unit.RulesetCharacter.GetSubFeaturesByType<ITryAlterOutcomeAttack>()
+            Handlers.AddRange(unit.RulesetCharacter.GetSubFeaturesByTypeIncludingSpells<ITryAlterOutcomeAttack>()
                 .Select(handler => (handler, unit)));
 
             // supports metamagic use cases
