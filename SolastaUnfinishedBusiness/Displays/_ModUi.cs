@@ -208,6 +208,7 @@ internal static class ModUi
         "GraveGround",
         "GravityFissure",
         "GravitySinkhole",
+        "GreaterPsionicBlast",
         "HeroicInfusion",
         "HolyWeapon",
         "HungerOfTheVoid",
