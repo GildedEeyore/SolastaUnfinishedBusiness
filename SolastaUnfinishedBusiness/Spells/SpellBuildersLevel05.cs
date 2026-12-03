@@ -1881,8 +1881,18 @@ internal static partial class SpellBuilders
                 .SetPossessive()
                 .SetParentCondition(ConditionDefinitions.ConditionFlying)
                 .SetFeatures(resistance, FeatureDefinitionMoveModes.MoveModeFly6)
-                .SetConditionParticleReference(particles)
                 .AddToDB();
+
+            // the vanilla Protection from Energy aura for this element is what the game itself shows on a
+            // creature resisting that damage type; the monster aura is only the fallback if it has none
+            var protection = GetDefinition<ConditionDefinition>($"ConditionProtectedFromEnergy{element}");
+
+            condition.conditionStartParticleReference = protection.conditionStartParticleReference;
+            condition.conditionEndParticleReference = protection.conditionEndParticleReference;
+            condition.conditionParticleReference =
+                !string.IsNullOrEmpty(protection.conditionParticleReference?.AssetGUID)
+                    ? protection.conditionParticleReference
+                    : particles;
 
             condition.GuiPresentation.description = Gui.EmptyContent;
             condition.AddCustomSubFeatures(new CharacterTurnStartListenerSongalsElementalSuffusion(powerPulse));
