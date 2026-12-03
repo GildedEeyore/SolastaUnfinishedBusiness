@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Feats;
 using SolastaUnfinishedBusiness.Models;
 using static RuleDefinitions;
@@ -99,6 +101,10 @@ internal static class Backgrounds2024
             ];
         }
 
+        // grouped feats only show their group button in the feat panel, so the pool must also allow every
+        // group that holds a choice, or the panel greys everything out and Auto has nothing to pick
+        AddContainingGroups(choices);
+
         return FeatureDefinitionPointPoolBuilder
             .Create($"PointPool{name}Feat")
             .SetGuiPresentation(
@@ -107,6 +113,29 @@ internal static class Backgrounds2024
             .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
             .RestrictChoices([.. choices.Distinct()])
             .AddToDB();
+    }
+
+    private static void AddContainingGroups(List<string> choices)
+    {
+        bool added;
+
+        do
+        {
+            added = false;
+
+            foreach (var group in GroupFeats.Groups.Where(g => !choices.Contains(g.Name)))
+            {
+                var subFeats = group.GetFirstSubFeatureOfType<IGroupedFeat>()?.GetSubFeats(true) ?? [];
+
+                if (!subFeats.Any(f => choices.Contains(f.Name)))
+                {
+                    continue;
+                }
+
+                choices.Add(group.Name);
+                added = true;
+            }
+        } while (added);
     }
 
     private static void AddEquipment(CharacterBackgroundDefinitionBuilder builder, string equipment)
