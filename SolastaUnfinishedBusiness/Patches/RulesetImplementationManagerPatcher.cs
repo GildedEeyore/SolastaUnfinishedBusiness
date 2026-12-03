@@ -57,16 +57,21 @@ public static class RulesetImplementationManagerPatcher
     public static class ApplyHealingForm_Patch
     {
         [UsedImplicitly]
-        public static void Prefix(RulesetImplementationDefinitions.ApplyFormsParams formsParams)
+        public static void Prefix(RulesetImplementationDefinitions.ApplyFormsParams formsParams, out int __state)
         {
             //PATCH: supports Grave Domain Circle of Mortality, which maximizes healing dice on creatures at 0 hit points
             DomainGrave.BeforeApplyHealingForm(formsParams);
+
+            __state = formsParams.targetCharacter is RulesetCharacter target ? target.CurrentHitPoints : 0;
         }
 
         [UsedImplicitly]
-        public static void Postfix()
+        public static void Postfix(RulesetImplementationDefinitions.ApplyFormsParams formsParams, int __state)
         {
             DomainGrave.AfterApplyHealingForm();
+
+            //PATCH: supports Oath of the Holy Beacon of Light and Lightbringer's Aura
+            OathOfTheHoly.AfterApplyHealingForm(formsParams, __state);
         }
     }
 
@@ -383,6 +388,9 @@ public static class RulesetImplementationManagerPatcher
 
             //PATCH: supports College of Audacity defensive whirl
             CollegeOfAudacity.HandleDefensiveWhirl(rulesetCharacter, damageForm, damage);
+
+            //PATCH: supports Oath of the Holy Infusion of Light
+            OathOfTheHoly.HandleInfusionOfLight(rulesetCharacter, damageForm, formsParams, damage);
 
             return damage;
         }
