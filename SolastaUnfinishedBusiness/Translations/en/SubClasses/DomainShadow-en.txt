@@ -1,6 +1,6 @@
-Subclass/&DomainShadowTitle=Shadow Domain
+Subclass/&DomainShadowTitle=Shadow
 Subclass/&DomainShadowDescription=Draw on the debilitating power of the Void. The Shadow Domain deals with the powers of shadow and the Void, a sinister mirror of the life-giving powers of the Light. Clerics who embrace these powers can wither their enemies' flesh and debilitate their minds.
-Feature/&BonusCantripDomainShadowTitle=Shadow Domain Spells: Mind Spike
+Feature/&BonusCantripDomainShadowTitle=Shadow Spells: Mind Spike
 Feature/&BonusCantripDomainShadowDescription=You always have the Mind Spike cantrip prepared. It doesn't count against the number of cantrips you know.
 Condition/&ConditionDomainShadowShadowformTitle=Shadowform
 Condition/&ConditionDomainShadowShadowformDescription=You have taken on a shadowy form. You can take the Hide action as a Bonus Action, and when you cast a spell using a spell slot that deals Psychic or Necrotic damage, you add 1d6 to the damage. It ends early if you deal Radiant damage with a spell.
