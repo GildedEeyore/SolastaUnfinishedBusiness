@@ -38,6 +38,7 @@ internal static class MagicItemsContext
 
     internal static ItemDefinition OrbOfSorcery;
     internal static ItemDefinition RobeOfTheArchmagi;
+    internal static ItemDefinition SentinelShield;
     internal static ItemDefinition SpellguardShield;
     internal static ItemDefinition StaffOfFrost;
     internal static ItemDefinition StaffOfPower;
@@ -67,6 +68,7 @@ internal static class MagicItemsContext
     {
         OrbOfSorcery = BuildOrbOfSorcery();
         RobeOfTheArchmagi = BuildRobeOfTheArchmagi();
+        SentinelShield = BuildSentinelShield();
         SpellguardShield = BuildSpellguardShield();
         StaffOfFrost = BuildStaffOfFrost();
         StaffOfPower = BuildStaffOfPower();
@@ -81,7 +83,7 @@ internal static class MagicItemsContext
 
         foreach (var item in new[]
                  {
-                     OrbOfSorcery, RobeOfTheArchmagi, SpellguardShield, StaffOfFrost, StaffOfPower, StaffOfTheMagi,
+                     OrbOfSorcery, RobeOfTheArchmagi, SentinelShield, SpellguardShield, StaffOfFrost, StaffOfPower, StaffOfTheMagi,
                      SunBlade,
                      AnstruthHarp, CanaithMandolin, CliLyre, DossLute, FochlucanBandore, MacFuirmidhCittern,
                      OllamhHarp, SpellDuelistsTrophy,
@@ -92,6 +94,7 @@ internal static class MagicItemsContext
         }
 
         MerchantContext.AddItem(OrbOfSorcery, ShopItemType.MagicItemUncommon);
+        MerchantContext.AddItem(SentinelShield, ShopItemType.MagicItemUncommon);
         MerchantContext.AddItem(SunBlade, ShopItemType.MagicItemRare);
         MerchantContext.AddItem(SpellguardShield, ShopItemType.MagicItemVeryRare);
         MerchantContext.AddItem(StaffOfFrost, ShopItemType.MagicItemVeryRare);
@@ -196,6 +199,52 @@ internal static class MagicItemsContext
         item.armorDefinition = new ArmorDescription(item.ArmorDescription)
         {
             armorClassValue = 15, isBaseArmorClass = true, maxDexterityBonus = -1
+        };
+
+        return item;
+    }
+
+    #endregion
+
+    #region Sentinel Shield
+
+    private static ItemDefinition BuildSentinelShield()
+    {
+        const string NAME = "SentinelShield";
+
+        var combatAffinityInitiative = FeatureDefinitionCombatAffinityBuilder
+            .Create($"CombatAffinity{NAME}Initiative")
+            .SetGuiPresentation($"Feature{NAME}Initiative", Category.Feature)
+            .SetInitiativeAffinity(AdvantageType.Advantage)
+            .AddToDB();
+
+        var abilityCheckAffinityPerception = FeatureDefinitionAbilityCheckAffinityBuilder
+            .Create($"AbilityCheckAffinity{NAME}Perception")
+            .SetGuiPresentation($"Feature{NAME}Perception", Category.Feature)
+            .BuildAndSetAffinityGroups(
+                CharacterAbilityCheckAffinity.Advantage,
+                DieType.D1,
+                0,
+                AbilityCheckGroupOperation.AddDie,
+                (AttributeDefinitions.Wisdom, SkillDefinitions.Perception))
+            .AddToDB();
+
+        var item = ItemDefinitionBuilder
+            .Create(ItemDefinitions.ShieldPlus2, NAME)
+            .SetGuiPresentation(Category.Item, Sprites.GetSprite(NAME, Resources.SentinelShield, 128))
+            .SetItemRarity(ItemRarity.Uncommon)
+            .MakeMagical()
+            .SetRequiresIdentification(false)
+            .SetGold(2000)
+            .SetStaticProperties(
+                BuildFrom(combatAffinityInitiative, false),
+                BuildFrom(abilityCheckAffinityPerception, false))
+            .AddToDB();
+
+        // a Sentinel Shield is a regular shield, not a +2 one
+        item.armorDefinition = new ArmorDescription(item.ArmorDescription)
+        {
+            armorClassValue = ItemDefinitions.Shield.ArmorDescription.ArmorClassValue
         };
 
         return item;

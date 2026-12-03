@@ -930,7 +930,7 @@ internal static class OtherFeats
             .AddToDB();
     }
 
-    private sealed class AllowRerollDiceBrawler : IAllowRerollDice
+    internal sealed class AllowRerollDiceBrawler : IAllowRerollDice
     {
         public bool IsValid(RulesetActor rulesetActor, bool attackModeDamage, DamageForm damageForm)
         {
@@ -938,7 +938,7 @@ internal static class OtherFeats
         }
     }
 
-    private sealed class CustomBehaviorBrawler(ConditionDefinition conditionBrawler)
+    internal sealed class CustomBehaviorBrawler(ConditionDefinition conditionBrawler)
         : IPhysicalAttackBeforeHitConfirmedOnEnemy, IPhysicalAttackFinishedByMe
     {
         public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
@@ -1041,7 +1041,8 @@ internal static class OtherFeats
     {
         var hero = attacker.GetOriginalHero();
 
-        if (hero?.TrainedFeats.Contains(FeatGrappler) == true)
+        if (hero?.TrainedFeats.Contains(FeatGrappler) == true ||
+            hero?.TrainedFeats.Any(Feats2024.Grappler2024Feats.Contains) == true)
         {
             sourceConditionName =
                 attacker.SizeDefinition.WieldingSize < defender.SizeDefinition.WieldingSize

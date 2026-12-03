@@ -65,6 +65,8 @@ public sealed class WizardDiviner : AbstractSubclass
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionGuided)
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
+            // Fixed keeps the foretold d20 stored in Amount; the default origin resets it to 0 when applied
+            .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
             .AddToDB();
 
         _featurePortent = FeatureDefinitionBuilder

@@ -1170,6 +1170,67 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Bleeding Darkness
+
+    internal static SpellDefinition BuildBleedingDarkness()
+    {
+        const string Name = "BleedingDarkness";
+
+        var conditionBleedingDarkness = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionBlinded, $"ConditionBlindedBy{Name}")
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionBlinded)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .SetFeatures()
+            .AddToDB();
+
+        conditionBleedingDarkness.GuiPresentation.description = "Rules/&ConditionBlindedDescription";
+
+        var spell = SpellDefinitionBuilder
+            .Create(Name)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(Name, Resources.BleedingDarkness, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.Sphere, 2)
+                    .SetSavingThrowData(false, AttributeDefinitions.Constitution, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnEnd)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetDamageForm(DamageTypeCold, 3, DieType.D8)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionBleedingDarkness, ConditionForm.ConditionOperation.Add)
+                            .Build(),
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.DifficultThrough, true),
+                        Darkness.EffectDescription.EffectForms[2],
+                        Darkness.EffectDescription.EffectForms[3])
+                    .SetParticleEffectParameters(Darkness)
+                    .SetImpactEffectParameters(ConeOfCold)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
+
     #region Hunger of the Void
 
     internal static SpellDefinition BuildHungerOfTheVoid()
@@ -2433,6 +2494,50 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Telekinetic Crush
+
+    internal static SpellDefinition BuildTelekineticCrush()
+    {
+        const string NAME = "TelekineticCrush";
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.TelekineticCrush, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(false)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.Cube, 6)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetSavingThrowData(
+                        false,
+                        AttributeDefinitions.Strength,
+                        true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypeForce, dieType: DieType.D6, diceNumber: 5)
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.FallProne)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build())
+                    .SetParticleEffectParameters(Shatter)
+                    .Build())
+            .AddToDB();
+    }
+
+    #endregion
+
     #region Sylune's Viper
 
     internal static SpellDefinition BuildSylunesViper()
@@ -2593,6 +2698,152 @@ internal static partial class SpellBuilders
                     AttributeDefinitions.TagEffect, conditionSylunesViper.Name, out var activeCondition))
             {
                 rulesetCharacter.RemoveCondition(activeCondition);
+            }
+        }
+    }
+
+    #endregion
+
+    #region Enemies Abound
+
+    internal static SpellDefinition BuildEnemiesAbound()
+    {
+        const string NAME = "EnemiesAbound";
+
+        // frightened keeps its vanilla features, the brain makes the target pick a random attackable creature
+        var conditionEnemiesAbound = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionFrightened, $"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionFrightened)
+            .SetParentCondition(ConditionDefinitions.ConditionFrightened)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetBrain(DecisionPackageDefinitions.Confused_Attack, forceBehavior: true)
+            .SetSpecialDuration(DurationType.Minute, 1)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.EnemiesAbound, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Intelligence, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionEnemiesAbound, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(Confusion)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeEnemiesAbound(conditionEnemiesAbound))
+            .AddToDB();
+
+        conditionEnemiesAbound.AddCustomSubFeatures(new CustomBehaviorEnemiesAbound(spell, conditionEnemiesAbound));
+
+        return spell;
+    }
+
+    private sealed class PowerOrSpellFinishedByMeEnemiesAbound(ConditionDefinition conditionEnemiesAbound)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action is not CharacterActionCastSpell actionCastSpell ||
+                action.Countered ||
+                action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+
+            // need to loop over target characters to support twinned metamagic scenarios
+            foreach (var rulesetTarget in action.ActionParams.TargetCharacters
+                         .Select(target => target.RulesetCharacter))
+            {
+                if (!rulesetTarget.TryGetConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect,
+                        conditionEnemiesAbound.Name,
+                        out var activeCondition))
+                {
+                    continue;
+                }
+
+                // store info for caster Spell Save DC used by the repeated saving throws
+                activeCondition.Amount = rulesetCaster.ComputeSaveDC(actionCastSpell.activeSpell.SpellRepertoire);
+            }
+        }
+    }
+
+    private sealed class CustomBehaviorEnemiesAbound(
+        SpellDefinition spellDefinition,
+        ConditionDefinition conditionEnemiesAbound)
+        : IOnConditionAddedOrRemoved, ICharacterTurnStartListener
+    {
+        // required to ensure the behavior will still work after loading a save
+        public void OnCharacterTurnStarted(GameLocationCharacter locationCharacter)
+        {
+            var rulesetCharacter = locationCharacter.RulesetCharacter;
+
+            rulesetCharacter.DamageReceived -= DamageReceivedHandler;
+            rulesetCharacter.DamageReceived += DamageReceivedHandler;
+        }
+
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.DamageReceived -= DamageReceivedHandler;
+            target.DamageReceived += DamageReceivedHandler;
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.DamageReceived -= DamageReceivedHandler;
+        }
+
+        private void DamageReceivedHandler(
+            RulesetActor target,
+            int damage,
+            string damageType,
+            ulong sourceGuid,
+            RollInfo rollInfo)
+        {
+            if (damage <= 0 ||
+                target is not RulesetCharacter rulesetTarget ||
+                !rulesetTarget.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionEnemiesAbound.Name, out var activeCondition))
+            {
+                return;
+            }
+
+            // each time the target takes damage it repeats the saving throw, ending the spell on a success
+            var outcome = rulesetTarget.MakeSimpleSavingThrow(
+                AttributeDefinitions.Intelligence, activeCondition.Amount, spellDefinition,
+                SchoolOfMagicDefinitions.SchoolEnchantment.Name);
+
+            if (outcome != RollOutcome.Success && outcome != RollOutcome.CriticalSuccess)
+            {
+                return;
+            }
+
+            var rulesetCaster = EffectHelpers.GetCharacterByGuid(activeCondition.SourceGuid);
+
+            rulesetTarget.RemoveCondition(activeCondition);
+
+            if (rulesetCaster?.ConcentratedSpell != null &&
+                rulesetCaster.ConcentratedSpell.SpellDefinition == spellDefinition)
+            {
+                rulesetCaster.TerminateSpell(rulesetCaster.ConcentratedSpell);
             }
         }
     }

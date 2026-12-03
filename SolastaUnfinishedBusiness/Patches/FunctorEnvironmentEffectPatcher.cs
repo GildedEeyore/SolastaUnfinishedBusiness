@@ -245,6 +245,11 @@ public class FunctorEnvironmentEffectPatcher
             {
                 Trace.LogError("Missing environmentService in FunctorEnvironmentEffect");
             }
+            //BUGFIX: a gadget without an environment effect definition would throw a NullReferenceException
+            else if (!functorParameters.EnvironmentEffectDefinition)
+            {
+                Main.Error("FunctorEnvironmentEffect has no environment effect definition");
+            }
             else
             {
                 var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();

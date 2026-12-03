@@ -2087,4 +2087,204 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Life Inversion Field
+
+    private static ConditionDefinition _conditionLifeInversionField;
+    private static ConditionDefinition _conditionLifeInversionFieldSaved;
+
+    internal static SpellDefinition BuildLifeInversionField()
+    {
+        const string NAME = "LifeInversionField";
+
+        // marks a creature that already got hit by the field this turn
+        _conditionLifeInversionFieldSaved = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Saved")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        var behavior = new CustomBehaviorLifeInversionField();
+
+        _conditionLifeInversionField = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionBlessed)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddCustomSubFeatures(behavior)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.LifeInversionField, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(_conditionLifeInversionField))
+                    .SetParticleEffectParameters(FalseLife)
+                    .Build())
+            .AddCustomSubFeatures(behavior)
+            .AddToDB();
+
+        return spell;
+    }
+
+    private sealed class CustomBehaviorLifeInversionField
+        : IPowerOrSpellFinishedByMe, IOnConditionAddedOrRemoved, ICharacterTurnStartListener
+    {
+        private const int AuraRange = 6; // 30 feet
+
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action is not CharacterActionCastSpell actionCastSpell || action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+
+            if (!rulesetCaster.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, _conditionLifeInversionField.Name, out var activeCondition))
+            {
+                yield break;
+            }
+
+            // keep the spell save DC on the condition so the handler can use it later
+            rulesetCaster.EnumerateFeaturesToBrowse<ISpellCastingAffinityProvider>(
+                rulesetCaster.FeaturesToBrowse, rulesetCaster.FeaturesOrigin);
+            activeCondition.Amount = rulesetCaster.ComputeSaveDC(actionCastSpell.activeSpell.SpellRepertoire);
+
+            // 4d8 + 1d8 per slot level above 4th; the field is already up so this heal triggers it
+            var diceNumber = actionCastSpell.activeSpell.EffectLevel;
+            var healing = rulesetCaster.RollDiceAndSum(
+                DieType.D8, RollContext.HealValueRoll, diceNumber, [],
+                maximumDamage: rulesetCaster.ReceivesMaximizedHealing());
+
+            rulesetCaster.ReceiveHealing(healing, true, rulesetCaster.Guid);
+        }
+
+        // required to ensure the behavior will still work after loading a save
+        public void OnCharacterTurnStarted(GameLocationCharacter locationCharacter)
+        {
+            var rulesetCharacter = locationCharacter.RulesetCharacter;
+
+            rulesetCharacter.HealingReceived -= HealingReceivedHandler;
+            rulesetCharacter.HealingReceived += HealingReceivedHandler;
+        }
+
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.HealingReceived -= HealingReceivedHandler;
+            target.HealingReceived += HealingReceivedHandler;
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.HealingReceived -= HealingReceivedHandler;
+        }
+
+        private static void HealingReceivedHandler(
+            RulesetCharacter character,
+            int healing,
+            ulong sourceGuid,
+            HealingCap healingCaps,
+            IHealingModificationProvider healingModificationProvider)
+        {
+            if (healing <= 0)
+            {
+                return;
+            }
+
+            if (!character.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, _conditionLifeInversionField.Name, out var activeCondition))
+            {
+                character.HealingReceived -= HealingReceivedHandler;
+
+                return;
+            }
+
+            var caster = GameLocationCharacter.GetFromActor(character);
+
+            if (caster == null)
+            {
+                return;
+            }
+
+            var locationCharacterService = ServiceRepository.GetService<IGameLocationCharacterService>();
+            var contenders =
+                Gui.Battle?.AllContenders ??
+                locationCharacterService.PartyCharacters.Union(locationCharacterService.GuestCharacters);
+
+            // the player cannot be asked to pick a creature here, so the closest valid creature is chosen
+            var target = contenders
+                .Where(x =>
+                    x != caster &&
+                    x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                    caster.IsOppositeSide(x.Side) &&
+                    caster.IsWithinRange(x, AuraRange) &&
+                    caster.CanPerceiveTarget(x) &&
+                    !x.RulesetCharacter.HasConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, _conditionLifeInversionFieldSaved.Name))
+                .OrderBy(x => DistanceCalculation.GetDistanceFromCharacters(caster, x))
+                .FirstOrDefault();
+
+            if (target == null)
+            {
+                return;
+            }
+
+            var rulesetTarget = target.RulesetCharacter;
+
+            // a creature makes this save only once per turn
+            rulesetTarget.InflictCondition(
+                _conditionLifeInversionFieldSaved.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfSourceTurn,
+                AttributeDefinitions.TagEffect,
+                character.Guid,
+                character.CurrentFaction.Name,
+                1,
+                _conditionLifeInversionFieldSaved.Name,
+                0,
+                0,
+                0);
+
+            EffectHelpers.StartVisualEffect(caster, target, VampiricTouch);
+
+            var modifierTrend = rulesetTarget.actionModifier.savingThrowModifierTrends;
+            var advantageTrends = rulesetTarget.actionModifier.savingThrowAdvantageTrends;
+            var conModifier = AttributeDefinitions.ComputeAbilityScoreModifier(
+                rulesetTarget.TryGetAttributeValue(AttributeDefinitions.Constitution));
+
+            rulesetTarget.RollSavingThrow(0, AttributeDefinitions.Constitution, null, modifierTrend,
+                advantageTrends, conModifier, activeCondition.Amount, true, out var savingOutcome, out _);
+
+            if (savingOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+            {
+                return;
+            }
+
+            // half the hit points regained, rounded up
+            var damage = (healing + 1) / 2;
+            var currentHitPoints = rulesetTarget.CurrentHitPoints;
+
+            rulesetTarget.SustainDamage(damage, DamageTypeNecrotic, false, character.Guid, null, out _);
+            rulesetTarget.DamageSustained?.Invoke(
+                rulesetTarget, damage, DamageTypeNecrotic, true, currentHitPoints > damage, false);
+        }
+    }
+
+    #endregion
 }
