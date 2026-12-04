@@ -56,6 +56,27 @@ internal static class DiagnosticsContext
             .OrderBy(db => db.Key.FullName)
             .ToDictionary(v => v.Key, v => v.Value);
 
+#if DEBUG
+        _taBaseDefinitions = _taBaseDefinitionsMap.Values
+            .SelectMany(v => v)
+            .Where(x => Array.IndexOf(ExcludeFromExport, x.GetType().Name) < 0)
+            .Distinct()
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.GetType().Name)
+            .ToArray();
+
+        // Get a copy of definitions so we can export the originals.
+        // Note not copying the excluded definitions to save memory.
+        _taBaseDefinitionAndCopy = _taBaseDefinitions
+            .ToDictionary(x => x, x =>
+            {
+                var copy = Object.Instantiate(x);
+                copy.name = x.Name;
+                return copy;
+            });
+#endif
+    }
+
     // logs every mod definition whose title or description has no translation, so raw keys never reach the game
     internal static void LogMissingTranslations()
     {
@@ -100,27 +121,6 @@ internal static class DiagnosticsContext
         {
             Main.Error($"missing translation {entry}");
         }
-    }
-
-#if DEBUG
-        _taBaseDefinitions = _taBaseDefinitionsMap.Values
-            .SelectMany(v => v)
-            .Where(x => Array.IndexOf(ExcludeFromExport, x.GetType().Name) < 0)
-            .Distinct()
-            .OrderBy(x => x.Name)
-            .ThenBy(x => x.GetType().Name)
-            .ToArray();
-
-        // Get a copy of definitions so we can export the originals.
-        // Note not copying the excluded definitions to save memory.
-        _taBaseDefinitionAndCopy = _taBaseDefinitions
-            .ToDictionary(x => x, x =>
-            {
-                var copy = Object.Instantiate(x);
-                copy.name = x.Name;
-                return copy;
-            });
-#endif
     }
 
     internal static void CacheCeDefinitions()
