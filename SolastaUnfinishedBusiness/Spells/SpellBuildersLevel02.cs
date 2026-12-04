@@ -2127,6 +2127,21 @@ internal static partial class SpellBuilders
             .SetConditionType(ConditionType.Detrimental)
             .AddToDB();
 
+        // keeping control costs the caster's action every turn: no main action while concentrating on the spell
+        var actionAffinityCrownOfMadnessUpkeep = FeatureDefinitionActionAffinityBuilder
+            .Create($"ActionAffinity{NAME}Upkeep")
+            .SetGuiPresentationNoContent(true)
+            .SetAllowedActionTypes(false)
+            .AddToDB();
+
+        var conditionCrownOfMadnessUpkeep = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Upkeep")
+            .SetGuiPresentation(Category.Condition, ConditionMindDominatedByCaster)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Neutral)
+            .SetFeatures(actionAffinityCrownOfMadnessUpkeep)
+            .AddToDB();
+
         var spell = SpellDefinitionBuilder
             .Create(NAME)
             .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.CrownOfMadness, 128))
@@ -2153,6 +2168,11 @@ internal static partial class SpellBuilders
                             .Create()
                             .SetConditionForm(conditionCrownOfMadness, ConditionForm.ConditionOperation.Add)
                             .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionCrownOfMadnessUpkeep, ConditionForm.ConditionOperation.Add,
+                                true, true)
                             .Build())
                     .SetParticleEffectParameters(DominatePerson)
                     .Build())
