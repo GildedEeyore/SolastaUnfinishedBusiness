@@ -133,10 +133,10 @@ internal static class Races2024Builder
     private static readonly FeatureDefinition Languages = FlexibleRacesContext.FeatureSetLanguageCommonPlusOne;
 
     // one slot of the given level, available from level 1
-    private static List<SlotsByLevelDuplet> FirstLevelSlot()
+    private static List<FeatureDefinitionCastSpell.SlotsByLevelDuplet> FirstLevelSlot()
     {
         return Enumerable.Range(1, 20)
-            .Select(level => new SlotsByLevelDuplet { Slots = [1], Level = level })
+            .Select(level => new FeatureDefinitionCastSpell.SlotsByLevelDuplet { Slots = [1], Level = level })
             .ToList();
     }
 
