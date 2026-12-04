@@ -132,7 +132,7 @@ internal static class Races2024Builder
         }
 
         feature = FeatureDefinitionDamageAffinityBuilder
-            .Create($"DamageAffinity{damageType}Resistance{Suffix}")
+            .Create($"DamageAffinity{damageType.Replace("Damage", string.Empty)}Resistance{Suffix}")
             .SetGuiPresentation(Category.Feature)
             .SetDamageAffinityType(DamageAffinityType.Resistance)
             .SetDamageType(damageType)
