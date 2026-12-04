@@ -123,6 +123,11 @@ internal static class RacesContext
             .Do(x => x.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock));
 
         // final bootstrap
+        if (Main.Settings.Hide2024Races && Main.Settings.Hide2014Races)
+        {
+            Main.Settings.Hide2014Races = false;
+        }
+
         RefreshVisibility();
         LoadVision();
         SwitchDarknessPerceptive();

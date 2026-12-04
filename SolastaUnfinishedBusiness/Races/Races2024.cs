@@ -121,18 +121,34 @@ internal static class Races2024Builder
         return race;
     }
 
+    private static readonly Dictionary<string, FeatureDefinition> Resistances = [];
+
+    // own resistance features so they have a proper title and description in the race screen
     private static FeatureDefinition Resist(string damageType)
     {
-        return damageType switch
+        if (Resistances.TryGetValue(damageType, out var feature))
         {
-            DamageTypeAcid => FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
-            DamageTypeCold => FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
-            DamageTypeFire => FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
-            DamageTypeLightning => FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
-            DamageTypeNecrotic => FeatureDefinitionDamageAffinitys.DamageAffinityNecroticResistance,
-            DamageTypePoison => FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
-            _ => FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance
-        };
+            return feature;
+        }
+
+        feature = FeatureDefinitionDamageAffinityBuilder
+            .Create($"DamageAffinity{damageType}Resistance{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetDamageAffinityType(DamageAffinityType.Resistance)
+            .SetDamageType(damageType)
+            .AddToDB();
+
+        Resistances.Add(damageType, feature);
+
+        return feature;
+    }
+
+    // reuse the picture of an existing race
+    private static CharacterRaceDefinition WithSprite(CharacterRaceDefinition race, CharacterRaceDefinition source)
+    {
+        race.GuiPresentation.spriteReference = source.GuiPresentation.SpriteReference;
+
+        return race;
     }
 
     private static readonly FeatureDefinition Languages = FlexibleRacesContext.FeatureSetLanguageCommonPlusOne;
@@ -373,7 +389,7 @@ internal static class Races2024Builder
             .SetModifier(AttributeModifierOperation.Additive, AttributeDefinitions.ArmorClass, 1)
             .AddToDB();
 
-        NewRace(Human, "Warforged", true,
+        WithSprite(NewRace(Human, "Warforged", true,
             MoveModeMove6,
             SenseNormalVision,
             Languages,
@@ -385,7 +401,7 @@ internal static class Races2024Builder
                 FeatureDefinitionConditionAffinitys.ConditionAffinityElfFeyAncestrySleep),
             Group("WarforgedSpecializedDesign", FlexibleBackgroundsContext.SkillOne,
                 FlexibleBackgroundsContext.ToolChoice),
-            Text("WarforgedTireless"));
+            Text("WarforgedTireless")), Get<CharacterRaceDefinition>("RaceBattleborn"));
     }
 
     //
@@ -406,6 +422,8 @@ internal static class Races2024Builder
 
         race.FeatureUnlocks.Add(
             new FeatureUnlockByLevel(Get<FeatureDefinition>("CustomInvocationPoolMalakhAngelicForm"), 3));
+
+        WithSprite(race, Get<CharacterRaceDefinition>("RaceMalakh"));
     }
 
     //
@@ -741,11 +759,11 @@ internal static class Races2024Builder
             FeatureDefinitionCampAffinitys.CampAffinityElfTrance);
 
         // Drow
-        NewSubrace(parent, ElfHigh, "ElfDrow",
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfDrow",
             MoveModeMove6,
             SenseSuperiorDarkvision,
             FixedCast("ElfDrow", AttributeDefinitions.Charisma, [SpellDefinitions.DancingLights],
-                SpellDefinitions.FaerieFire, SpellDefinitions.Darkness));
+                SpellDefinitions.FaerieFire, SpellDefinitions.Darkness)), SubraceDarkelfBuilder.SubraceDarkelf);
 
         // High Elf: Prestidigitation (Sparkle) and a Wizard cantrip of choice
         NewSubrace(parent, ElfHigh, "ElfHigh",
@@ -757,23 +775,23 @@ internal static class Races2024Builder
             ]);
 
         // Wood Elf: speed 35, Druidcraft (Guidance stands in) and a Druid cantrip of choice
-        NewSubrace(parent, ElfHigh, "ElfWood",
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfWood",
             [
                 MoveModeMove7,
                 CantripCast("ElfWood", AttributeDefinitions.Wisdom, SpellDefinitions.Guidance),
                 .. ChoiceCast("ElfWood", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
                     SpellDefinitions.Longstrider, SpellDefinitions.PassWithoutTrace)
-            ]);
+            ]), ElfSylvan);
 
         // Lorwyn Elf: Thorn Whip and a Druid cantrip of choice
-        NewSubrace(parent, ElfHigh, "ElfLorwyn",
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfLorwyn",
             [
                 MoveModeMove6,
                 CantripCast("ElfLorwyn", AttributeDefinitions.Wisdom,
                     Get<SpellDefinition>("ThornyVines")),
                 .. ChoiceCast("ElfLorwyn", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
                     SpellDefinitions.Command, SpellDefinitions.Silence)
-            ]);
+            ]), ElfSylvan);
     }
 
     //

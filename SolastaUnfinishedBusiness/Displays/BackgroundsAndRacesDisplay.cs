@@ -75,6 +75,13 @@ internal static class BackgroundsAndRacesDisplay
         if (UI.Toggle(Gui.Localize("ModUi/&Hide2024Races"), ref toggle, UI.AutoWidth()))
         {
             Main.Settings.Hide2024Races = toggle;
+
+            // both can never be on, otherwise no character could be created
+            if (toggle)
+            {
+                Main.Settings.Hide2014Races = false;
+            }
+
             RacesContext.RefreshVisibility();
         }
 
@@ -82,6 +89,12 @@ internal static class BackgroundsAndRacesDisplay
         if (UI.Toggle(Gui.Localize("ModUi/&Hide2014Races"), ref toggle, UI.AutoWidth()))
         {
             Main.Settings.Hide2014Races = toggle;
+
+            if (toggle)
+            {
+                Main.Settings.Hide2024Races = false;
+            }
+
             RacesContext.RefreshVisibility();
         }
 
