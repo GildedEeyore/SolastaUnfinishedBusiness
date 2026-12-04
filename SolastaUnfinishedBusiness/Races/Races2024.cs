@@ -151,6 +151,17 @@ internal static class Races2024Builder
         return race;
     }
 
+    // Common plus the race's own language
+    private static FeatureDefinition Lang(string race, string title, string language)
+    {
+        return FeatureDefinitionProficiencyBuilder
+            .Create($"Proficiency{race}Languages{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetProficiencies(ProficiencyType.Language, "Language_Common", language)
+            .AddToDB();
+    }
+
+    // races without an own language get Common plus one language of choice
     private static readonly FeatureDefinition Languages = FlexibleRacesContext.FeatureSetLanguageCommonPlusOne;
 
     // one slot of the given level, available from level 1
@@ -286,7 +297,7 @@ internal static class Races2024Builder
         NewRace(Halfling, "Halfling", true,
             MoveModeMove6,
             SenseNormalVision,
-            Languages,
+            Lang("Halfling", "Halfling", "Language_Halfling"),
             Group("HalflingBrave", FeatureDefinitionConditionAffinitys.ConditionAffinityHalflingBrave),
             Group("HalflingNimbleness", FeatureDefinitionMoveThroughEnemyModifiers
                 .MoveThroughEnemyModifierHalflingNimbleness),
@@ -328,7 +339,7 @@ internal static class Races2024Builder
         NewRace(HalfOrc, "Orc", true,
             MoveModeMove6,
             SenseSuperiorDarkvision,
-            Languages,
+            Lang("Orc", "Orcish", "Language_Orc"),
             powerAdrenalineRush,
             FeatureDefinitionDamageAffinitys.DamageAffinityHalfOrcRelentlessEndurance);
     }
@@ -369,7 +380,7 @@ internal static class Races2024Builder
         NewRace(Dwarf, "Dwarf", true,
             MoveModeMove6,
             SenseSuperiorDarkvision,
-            Languages,
+            Lang("Dwarf", "Dwarvish", "Language_Dwarvish"),
             Group("DwarvenResilience",
                 FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
                 PoisonAdvantage("Dwarf")),
@@ -442,7 +453,7 @@ internal static class Races2024Builder
         var parent = NewParent(Gnome, "Gnome",
             MoveModeMove6,
             SenseDarkvision,
-            Languages,
+            Lang("Gnome", "Gnomish", "Language_Gnomish"),
             savingThrowCunning);
 
         // Forest Gnome: Minor Illusion (Dancing Lights is the closest cantrip in the game) and Speak with Animals
@@ -492,7 +503,7 @@ internal static class Races2024Builder
         var parent = NewParent(Get<CharacterRaceDefinition>("RaceOligath"), "Goliath",
             FeatureDefinitionMoveModes.MoveModeMove7,
             SenseNormalVision,
-            Languages,
+            Lang("Goliath", "Giant", "Language_Giant"),
             powerfulBuild);
 
         parent.FeatureUnlocks.Add(new FeatureUnlockByLevel(BuildLargeForm(), 5));
@@ -702,7 +713,7 @@ internal static class Races2024Builder
         var parent = NewParent(Dragonborn, "Dragonborn",
             MoveModeMove6,
             SenseDarkvision,
-            Languages,
+            Lang("Dragonborn", "Draconic", "Language_Draconic"),
             Get<FeatureDefinition>("FeatureDragonbornDraconicFlight"));
 
         parent.FeatureUnlocks.Add(
@@ -753,7 +764,7 @@ internal static class Races2024Builder
 
         var parent = NewParent(Elf, "Elf",
             SenseDarkvision,
-            Languages,
+            Lang("Elf", "Elvish", "Language_Elvish"),
             FeatureDefinitionFeatureSets.FeatureSetElfFeyAncestry,
             keenSenses,
             FeatureDefinitionCampAffinitys.CampAffinityElfTrance);
@@ -803,7 +814,7 @@ internal static class Races2024Builder
         var parent = NewParent(Tiefling, "Tiefling",
             MoveModeMove6,
             SenseDarkvision,
-            Languages);
+            Lang("Tiefling", "Infernal", "Language_Infernal"));
 
         // Thaumaturgy is not in the game, Sparkle stands in for it
         NewSubrace(parent, Tiefling, "TieflingAbyssal",
