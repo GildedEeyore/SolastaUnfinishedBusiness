@@ -115,6 +115,7 @@ internal static class MagicItemsContext
         MerchantContext.AddItem(VoyagerStaff, ShopItemType.MagicItemVeryRare);
 
         AdditionalMagicItemsContext.Load();
+        MoreMagicItemsContext.Load();
     }
 
     #region Orb of Sorcery
