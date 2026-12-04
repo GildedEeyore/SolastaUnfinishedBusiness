@@ -71,6 +71,20 @@ internal static class BackgroundsAndRacesDisplay
             Tabletop2024Context.SwitchBackgroundASI(); // update ASI state if needed
         }
 
+        toggle = Main.Settings.Hide2024Races;
+        if (UI.Toggle(Gui.Localize("ModUi/&Hide2024Races"), ref toggle, UI.AutoWidth()))
+        {
+            Main.Settings.Hide2024Races = toggle;
+            RacesContext.RefreshVisibility();
+        }
+
+        toggle = Main.Settings.Hide2014Races;
+        if (UI.Toggle(Gui.Localize("ModUi/&Hide2014Races"), ref toggle, UI.AutoWidth()))
+        {
+            Main.Settings.Hide2014Races = toggle;
+            RacesContext.RefreshVisibility();
+        }
+
         toggle = Main.Settings.EnableBackgroundASI;
         if (UI.Toggle(Gui.Localize("ModUi/&EnableBackgroundAbilityScoreIncreases"), ref toggle, UI.AutoWidth()))
         {

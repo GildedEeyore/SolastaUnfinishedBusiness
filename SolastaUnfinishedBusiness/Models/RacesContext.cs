@@ -28,6 +28,8 @@ internal static class RacesContext
     internal static HashSet<CharacterRaceDefinition> Races { get; private set; } = [];
     internal static HashSet<CharacterRaceDefinition> Subraces { get; private set; } = [];
 
+    private static Dictionary<CharacterRaceDefinition, bool> OriginalHidden { get; } = [];
+
     internal static void Load()
     {
         Morphotypes.Load();
@@ -71,6 +73,33 @@ internal static class RacesContext
         RaceHalfOrcBuilder.Load();
         RaceTieflingInfernalLegacyBuilder.Load();
 
+        // 2024 races, after the official changes above since they reuse some of those traits
+        Races2024Builder.Load();
+
+        foreach (var race in Races2024Builder.Races)
+        {
+            LoadRace(race);
+        }
+
+        foreach (var subrace in Races2024Builder.Subraces)
+        {
+            LoadSubrace(subrace);
+        }
+
+        // 2024 races are on the first time they are added, afterwards the mod manager settings rule
+        if (!Main.Settings.Races2024Seeded)
+        {
+            Main.Settings.Races2024Seeded = true;
+            Races2024Builder.Races.ForEach(x => Main.Settings.RaceEnabled.TryAdd(x.Name));
+            Races2024Builder.Subraces.ForEach(x => Main.Settings.SubraceEnabled.TryAdd(x.Name));
+        }
+
+        // remember what the game and the other mod races look like before the hide settings touch them
+        foreach (var race in DatabaseRepository.GetDatabase<CharacterRaceDefinition>())
+        {
+            OriginalHidden[race] = race.GuiPresentation.Hidden;
+        }
+
         // sorting
         Races = Races.OrderBy(x => x.FormatTitle()).ToHashSet();
         Subraces = Subraces.OrderBy(x => x.FormatTitle()).ToHashSet();
@@ -94,6 +123,7 @@ internal static class RacesContext
             .Do(x => x.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock));
 
         // final bootstrap
+        RefreshVisibility();
         LoadVision();
         SwitchDarknessPerceptive();
         SwitchDragonbornElementalBreathUsages();
@@ -117,28 +147,77 @@ internal static class RacesContext
     private static void UpdateRaceVisibility([NotNull] CharacterRaceDefinition characterRaceDefinition)
     {
         characterRaceDefinition.GuiPresentation.hidden =
-            !Main.Settings.RaceEnabled.Contains(characterRaceDefinition.Name);
+            !Main.Settings.RaceEnabled.Contains(characterRaceDefinition.Name) ||
+            IsHiddenByGroup(characterRaceDefinition);
 
         characterRaceDefinition.SubRaces.ForEach(x => x.GuiPresentation.hidden =
-            !Main.Settings.RaceEnabled.Contains(characterRaceDefinition.Name));
+            !Main.Settings.RaceEnabled.Contains(characterRaceDefinition.Name) || IsHiddenByGroup(x));
     }
 
     private static void UpdateSubraceVisibility([NotNull] CharacterRaceDefinition characterRaceDefinition)
     {
         characterRaceDefinition.GuiPresentation.hidden =
-            !Main.Settings.SubraceEnabled.Contains(characterRaceDefinition.Name);
+            !Main.Settings.SubraceEnabled.Contains(characterRaceDefinition.Name) ||
+            IsHiddenByGroup(characterRaceDefinition);
+
+        foreach (var parent in Races2024Builder.Parents.Where(x => x.SubRaces.Contains(characterRaceDefinition)))
+        {
+            parent.GuiPresentation.hidden =
+                parent.SubRaces.All(x => x.GuiPresentation.Hidden) || IsHiddenByGroup(parent);
+        }
 
         if (RaceHalfElfBuilder.RaceHalfElfVariant.SubRaces.Contains(characterRaceDefinition))
         {
-            var hidden = RaceHalfElfBuilder.RaceHalfElfVariant.SubRaces.All(x => x.GuiPresentation.Hidden);
+            var hidden = RaceHalfElfBuilder.RaceHalfElfVariant.SubRaces.All(x => x.GuiPresentation.Hidden) ||
+                         IsHiddenByGroup(RaceHalfElfBuilder.RaceHalfElfVariant);
 
             RaceHalfElfBuilder.RaceHalfElfVariant.GuiPresentation.hidden = hidden;
         }
         else if (RaceTieflingBuilder.RaceTiefling.SubRaces.Contains(characterRaceDefinition))
         {
-            var hidden = RaceTieflingBuilder.RaceTiefling.SubRaces.All(x => x.GuiPresentation.Hidden);
+            var hidden = RaceTieflingBuilder.RaceTiefling.SubRaces.All(x => x.GuiPresentation.Hidden) ||
+                         IsHiddenByGroup(RaceTieflingBuilder.RaceTiefling);
 
             RaceTieflingBuilder.RaceTiefling.GuiPresentation.hidden = hidden;
+        }
+    }
+
+    // the two hide settings: every 2024 race follows Hide2024Races, every other race follows Hide2014Races
+    private static bool IsHiddenByGroup(CharacterRaceDefinition characterRaceDefinition)
+    {
+        return Races2024Builder.AllRaces.Contains(characterRaceDefinition)
+            ? Main.Settings.Hide2024Races
+            : Main.Settings.Hide2014Races;
+    }
+
+    internal static void RefreshVisibility()
+    {
+        foreach (var race in Races)
+        {
+            UpdateRaceVisibility(race);
+        }
+
+        foreach (var subrace in Subraces)
+        {
+            UpdateSubraceVisibility(subrace);
+        }
+
+        // parents that only hold subraces and the official races
+        foreach (var pair in OriginalHidden)
+        {
+            var race = pair.Key;
+            var originalHidden = pair.Value;
+
+            if (Races.Contains(race) ||
+                Subraces.Contains(race) ||
+                Races2024Builder.Parents.Contains(race) ||
+                race == RaceTieflingBuilder.RaceTiefling ||
+                race == RaceHalfElfBuilder.RaceHalfElfVariant)
+            {
+                continue;
+            }
+
+            race.GuiPresentation.hidden = originalHidden || IsHiddenByGroup(race);
         }
     }
 

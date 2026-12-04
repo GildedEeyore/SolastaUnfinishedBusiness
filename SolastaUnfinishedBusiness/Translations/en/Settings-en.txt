@@ -500,3 +500,5 @@ ModUi/&WeaponMasterySystemCustomizeToggle=Customize weapon mastery properties
 ModUi/&WeaponMasterySystemCustomizeResetAll=Reset All
 ModUi/&WeaponMasterySystemCustomizeResetAllWarning=Will reset all weapon mastery properties to default
 ModUi/&WideScreenBattleUI=Enable Wide Screen Battle UI <i><color=#F0DAA0>(For resolutions with an Aspect Ratio greater than 16:9)</color></i>
+ModUi/&Hide2014Races=Hide the <color=#D89555>2014 races</color> <i><color=#F0DAA0>[hides every race that is not a 2024 race]</color></i>
+ModUi/&Hide2024Races=Hide the <color=#D89555>2024 races</color> <i><color=#F0DAA0>[hides the new 2024 versions of the species]</color></i>
