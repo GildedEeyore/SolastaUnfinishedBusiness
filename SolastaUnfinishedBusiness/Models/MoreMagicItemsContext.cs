@@ -309,9 +309,16 @@ internal static class MoreMagicItemsContext
                 DamageTypeCold)
             .AddToDB();
 
-        // the game has no temperature rules, so this only describes the ring
-        var featureColdTemperatures = FeatureDefinitionBuilder
-            .Create($"Feature{NAME}ColdTemperatures")
+        // the game's cold weather conditions: Chilled (moderate cold) and Frozen (extreme cold)
+        var conditionAffinityChilled = FeatureDefinitionConditionAffinityBuilder
+            .Create(FeatureDefinitionConditionAffinitys.ConditionAffinityWeatherChilledImmunity,
+                $"ConditionAffinity{NAME}Chilled")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        var conditionAffinityFrozen = FeatureDefinitionConditionAffinityBuilder
+            .Create(FeatureDefinitionConditionAffinitys.ConditionAffinityWeatherFrozenImmunity,
+                $"ConditionAffinity{NAME}Frozen")
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
@@ -326,7 +333,8 @@ internal static class MoreMagicItemsContext
             .SetGold(400)
             .SetStaticProperties(
                 BuildFrom(reduceDamage, false),
-                BuildFrom(featureColdTemperatures, false))
+                BuildFrom(conditionAffinityChilled, false),
+                BuildFrom(conditionAffinityFrozen, false))
             .AddToDB();
 
         Register(item, ShopItemType.MagicItemUncommon);
