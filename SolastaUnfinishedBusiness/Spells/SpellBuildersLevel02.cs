@@ -2304,10 +2304,10 @@ internal static partial class SpellBuilders
         // Solasta has no per-attacker invisibility rule, so a marked target simply can't be (or stay) invisible.
         var conditionMindSpike = ConditionDefinitionBuilder
             .Create($"Condition{NAME}")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionHuntersMark)
+            .SetGuiPresentation(Category.Condition, GetDefinition<ConditionDefinition>("ConditionHuntersMark"))
             .SetPossessive()
             .SetConditionType(ConditionType.Detrimental)
-            .SetCancellingConditions(ConditionInvisible, ConditionInvisibleBase, ConditionInvisibleGreater)
+            .SetCancellingConditions(ConditionDefinitions.ConditionInvisible, ConditionInvisibleBase, ConditionInvisibleGreater)
             .AddToDB();
 
         var spell = SpellDefinitionBuilder
