@@ -98,6 +98,50 @@ public static class RulesetCharacterPatcher
         }
     }
 
+    [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.RefreshSenseModes))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class RefreshSenseModes_Patch
+    {
+        [UsedImplicitly]
+        public static void Postfix(RulesetCharacter __instance)
+        {
+            //PATCH: Goggles of Night add 60 ft to any Darkvision the wearer already has (otherwise they grant 60 ft)
+            var senses = new List<FeatureDefinition>();
+
+            __instance.EnumerateFeaturesToBrowse<FeatureDefinitionSense>(senses);
+
+            var sensesList = senses.OfType<FeatureDefinitionSense>().ToList();
+
+            if (sensesList.All(x => x.Name != MagicItemsContext.GogglesOfNightSenseName))
+            {
+                return;
+            }
+
+            var native = sensesList
+                .Where(x => x.Name != MagicItemsContext.GogglesOfNightSenseName &&
+                            x.SenseType == SenseMode.Type.Darkvision)
+                .Select(x => x.SenseRange)
+                .DefaultIfEmpty(0)
+                .Max();
+
+            if (native <= 0)
+            {
+                return;
+            }
+
+            var darkvision = __instance.SenseModes.FirstOrDefault(x => x.SenseType == SenseMode.Type.Darkvision);
+
+            if (darkvision == null)
+            {
+                return;
+            }
+
+            darkvision.SenseRange = native + MagicItemsContext.GogglesOfNightRange;
+            __instance.maxSenseRange = Math.Max(__instance.maxSenseRange, darkvision.SenseRange);
+        }
+    }
+
     [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.RefreshSizeParams))]
     [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
     [UsedImplicitly]

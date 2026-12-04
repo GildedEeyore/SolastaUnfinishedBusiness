@@ -36,6 +36,7 @@ internal static class MagicItemsContext
     private const int RetributiveStrikeDC = 17;
     private const int RetributiveStrikeSelfMultiplier = 16;
 
+    internal static ItemDefinition GogglesOfNight;
     internal static ItemDefinition OrbOfSorcery;
     internal static ItemDefinition RobeOfTheArchmagi;
     internal static ItemDefinition SentinelShield;
@@ -66,6 +67,7 @@ internal static class MagicItemsContext
 
     internal static void Load()
     {
+        GogglesOfNight = BuildGogglesOfNight();
         OrbOfSorcery = BuildOrbOfSorcery();
         RobeOfTheArchmagi = BuildRobeOfTheArchmagi();
         SentinelShield = BuildSentinelShield();
@@ -83,7 +85,7 @@ internal static class MagicItemsContext
 
         foreach (var item in new[]
                  {
-                     OrbOfSorcery, RobeOfTheArchmagi, SentinelShield, SpellguardShield, StaffOfFrost, StaffOfPower, StaffOfTheMagi,
+                     GogglesOfNight, OrbOfSorcery, RobeOfTheArchmagi, SentinelShield, SpellguardShield, StaffOfFrost, StaffOfPower, StaffOfTheMagi,
                      SunBlade,
                      AnstruthHarp, CanaithMandolin, CliLyre, DossLute, FochlucanBandore, MacFuirmidhCittern,
                      OllamhHarp, SpellDuelistsTrophy,
@@ -93,6 +95,7 @@ internal static class MagicItemsContext
             item.inDungeonEditor = Main.Settings.AddNewWeaponsAndRecipesToEditor;
         }
 
+        MerchantContext.AddItem(GogglesOfNight, ShopItemType.MagicItemUncommon);
         MerchantContext.AddItem(OrbOfSorcery, ShopItemType.MagicItemUncommon);
         MerchantContext.AddItem(SentinelShield, ShopItemType.MagicItemUncommon);
         MerchantContext.AddItem(SunBlade, ShopItemType.MagicItemRare);
@@ -116,6 +119,40 @@ internal static class MagicItemsContext
 
         AdditionalMagicItemsContext.Load();
     }
+
+    #region Goggles of Night
+
+    internal const string GogglesOfNightSenseName = "SenseGogglesOfNightDarkvision";
+    internal const int GogglesOfNightRange = 12; // 60 ft
+
+    private static ItemDefinition BuildGogglesOfNight()
+    {
+        const string NAME = "GogglesOfNight";
+
+        // Darkvision 60 ft. RefreshSenseModes_Patch adds 60 ft on top of any Darkvision the wearer already has
+        var senseDarkvision = FeatureDefinitionSenseBuilder
+            .Create(FeatureDefinitionSenses.SenseDarkvision, GogglesOfNightSenseName)
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        var item = ItemDefinitionBuilder
+            .Create(ItemDefinitions.HelmOfComprehendingLanguages, NAME)
+            .SetGuiPresentation(Category.Item, Sprites.GetSprite(NAME, Resources.GogglesOfNight, 128))
+            .SetMerchantCategory(MerchantCategoryDefinitions.MagicDevice)
+            .SetItemRarity(ItemRarity.Uncommon)
+            .MakeMagical()
+            .SetRequiresIdentification(false)
+            .SetSlotTypes(SlotTypeDefinitions.HeadSlot, SlotTypeDefinitions.ContainerSlot)
+            .SetSlotsWhereActive(SlotTypeDefinitions.HeadSlot)
+            .SetGold(500)
+            .SetWeight(0.5f)
+            .SetStaticProperties(BuildFrom(senseDarkvision, false))
+            .AddToDB();
+
+        return item;
+    }
+
+    #endregion
 
     #region Orb of Sorcery
 
