@@ -400,7 +400,7 @@ internal static class Races2024Builder
             Get<FeatureDefinition>("FeatureMalakhAngelicForm"));
 
         race.FeatureUnlocks.Add(
-            new FeatureUnlockByLevel(Get<FeatureDefinitionCustomInvocationPool>("CustomInvocationPoolMalakhAngelicForm"), 3));
+            new FeatureUnlockByLevel(Get<FeatureDefinition>("CustomInvocationPoolMalakhAngelicForm"), 3));
     }
 
     //
