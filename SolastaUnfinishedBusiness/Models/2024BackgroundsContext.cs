@@ -426,7 +426,7 @@ public static partial class Tabletop2024Context
     }
 
     // every feat in the origin group (nested groups included), so a background pool can pick any origin feat
-    private static IEnumerable<string> GetOriginFeatNames()
+    internal static IEnumerable<string> GetOriginFeatNames()
     {
         var pending = new Stack<FeatDefinition>();
 

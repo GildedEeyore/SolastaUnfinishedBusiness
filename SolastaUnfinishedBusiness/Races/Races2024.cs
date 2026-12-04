@@ -283,6 +283,8 @@ internal static class Races2024Builder
             .Create($"PointPoolHumanVersatile{Suffix}")
             .SetGuiPresentation(Category.Feature)
             .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
+            .RestrictChoices(
+                [.. ArcanaUnleashedFeats.OriginFeatChoices, .. Tabletop2024Context.GetOriginFeatNames().Distinct()])
             .AddToDB();
 
         NewRace(Human, "Human", true,
