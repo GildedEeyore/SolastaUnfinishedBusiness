@@ -59,7 +59,12 @@ internal static class Races2024Builder
 
     private static T Get<T>(string name) where T : BaseDefinition
     {
-        return GetDefinition<T>(name);
+        if (TryGetDefinition<T>(name, out var definition))
+        {
+            return definition;
+        }
+
+        throw new System.Exception($"Races2024: {typeof(T).Name} '{name}' was not found");
     }
 
     private static FeatureDefinition Text(string name)
