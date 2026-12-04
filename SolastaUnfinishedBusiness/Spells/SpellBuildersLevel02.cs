@@ -2110,4 +2110,244 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Crown of Madness
+
+    internal static SpellDefinition BuildCrownOfMadness()
+    {
+        const string NAME = "CrownOfMadness";
+
+        // Solasta cannot make the caster pick a victim for the charmed creature and has no per-turn upkeep action,
+        // so the closest equivalent is the game's own mind domination: the charmed creature fights for the caster
+        // until it saves at the end of its turn, the concentration breaks, or the duration ends.
+        var conditionCrownOfMadness = ConditionDefinitionBuilder
+            .Create(ConditionMindDominatedByCaster, $"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionMindDominatedByCaster)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.CrownOfMadness, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    // 120 feet
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    // the creature succeeds automatically if it isn't Humanoid
+                    .SetRestrictedCreatureFamilies(Humanoid.Name)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionCrownOfMadness, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .Build())
+                    .SetParticleEffectParameters(DominatePerson)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
+
+    #region Enlarge/Reduce
+
+    internal static SpellDefinition BuildEnlargeReduce()
+    {
+        const string NAME = "EnlargeReduce";
+
+        // Enlarge
+
+        var abilityCheckAffinityEnlarge = FeatureDefinitionAbilityCheckAffinityBuilder
+            .Create($"AbilityCheckAffinity{NAME}Enlarge")
+            .SetGuiPresentation($"{NAME}Enlarge", Category.Spell, Gui.NoLocalization)
+            .BuildAndSetAffinityGroups(CharacterAbilityCheckAffinity.Advantage, AttributeDefinitions.Strength)
+            .AddToDB();
+
+        var savingThrowAffinityEnlarge = FeatureDefinitionSavingThrowAffinityBuilder
+            .Create($"SavingThrowAffinity{NAME}Enlarge")
+            .SetGuiPresentation($"{NAME}Enlarge", Category.Spell, Gui.NoLocalization)
+            .SetAffinities(CharacterSavingThrowAffinity.Advantage, false, AttributeDefinitions.Strength)
+            .AddToDB();
+
+        var conditionEnlarge = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Enlarge")
+            .SetGuiPresentation(Category.Condition, ConditionBullsStrength)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(abilityCheckAffinityEnlarge, savingThrowAffinityEnlarge)
+            .AdditionalDiceDamageWhenHit(1, DieType.D4)
+            .AddToDB();
+
+        // Reduce
+
+        var abilityCheckAffinityReduce = FeatureDefinitionAbilityCheckAffinityBuilder
+            .Create($"AbilityCheckAffinity{NAME}Reduce")
+            .SetGuiPresentation($"{NAME}Reduce", Category.Spell, Gui.NoLocalization)
+            .BuildAndSetAffinityGroups(CharacterAbilityCheckAffinity.Disadvantage, AttributeDefinitions.Strength)
+            .AddToDB();
+
+        var savingThrowAffinityReduce = FeatureDefinitionSavingThrowAffinityBuilder
+            .Create($"SavingThrowAffinity{NAME}Reduce")
+            .SetGuiPresentation($"{NAME}Reduce", Category.Spell, Gui.NoLocalization)
+            .SetAffinities(CharacterSavingThrowAffinity.Disadvantage, false, AttributeDefinitions.Strength)
+            .AddToDB();
+
+        // 1d4 less damage (average 2.5, rounded down to a flat value)
+        var attackModifierReduce = FeatureDefinitionAttackModifierBuilder
+            .Create($"AttackModifier{NAME}Reduce")
+            .SetGuiPresentation($"{NAME}Reduce", Category.Spell, Gui.NoLocalization)
+            .SetDamageRollModifier(-2)
+            .AddToDB();
+
+        var conditionReduce = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Reduce")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBaned)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Neutral)
+            .SetFeatures(abilityCheckAffinityReduce, savingThrowAffinityReduce, attackModifierReduce)
+            .AddToDB();
+
+        EffectDescription BuildEffect(ConditionDefinition condition)
+        {
+            return EffectDescriptionBuilder
+                .Create()
+                .SetDurationData(DurationType.Minute, 1)
+                // 30 feet
+                .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                // an unwilling creature can make a Constitution saving throw; allies are always willing
+                .SetSavingThrowData(true, AttributeDefinitions.Constitution, false,
+                    EffectDifficultyClassComputation.SpellCastingFeature)
+                .SetEffectForms(
+                    EffectFormBuilder
+                        .Create()
+                        .HasSavingThrow(EffectSavingThrowType.Negates)
+                        .SetConditionForm(condition, ConditionForm.ConditionOperation.Add)
+                        .Build())
+                .SetParticleEffectParameters(condition == conditionEnlarge ? Haste : Slow)
+                .Build();
+        }
+
+        var icon = Sprites.GetSprite(NAME, Resources.EnlargeReduce, 128);
+
+        var spellEnlarge = SpellDefinitionBuilder
+            .Create($"{NAME}Enlarge")
+            .SetGuiPresentation(Category.Spell, icon)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetEffectDescription(BuildEffect(conditionEnlarge))
+            .AddToDB();
+
+        var spellReduce = SpellDefinitionBuilder
+            .Create($"{NAME}Reduce")
+            .SetGuiPresentation(Category.Spell, icon)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Debuff)
+            .SetEffectDescription(BuildEffect(conditionReduce))
+            .AddToDB();
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, icon)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetSubSpells(spellEnlarge, spellReduce)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .Build())
+            .AddToDB();
+    }
+
+    #endregion
+
+    #region Mind Spike
+
+    internal static SpellDefinition BuildMindSpikeSpell()
+    {
+        // the 2014 Mind Sliver cantrip already uses the internal name "MindSpike"
+        const string NAME = "MindSpikeSpell";
+
+        // Solasta has no per-attacker invisibility rule, so a marked target simply can't be (or stay) invisible.
+        var conditionMindSpike = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionHuntersMark)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .SetCancellingConditions(ConditionInvisible, ConditionInvisibleBase, ConditionInvisibleGreater)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.MindSpikeSpell, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(false)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    // 120 feet
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel,
+                        additionalDicePerIncrement: 1)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypePsychic, 3, DieType.D8)
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionMindSpike, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build())
+                    .SetParticleEffectParameters(GravitySlam)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
 }
