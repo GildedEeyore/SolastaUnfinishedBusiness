@@ -150,6 +150,7 @@ internal static class BootContext
 
             // Cache CE definitions for diagnostics and export
             DiagnosticsContext.CacheCeDefinitions();
+            DiagnosticsContext.LogMissingTranslations();
 
             // Dump documentations to mod folder
             DocumentationContext.DumpDocumentation();

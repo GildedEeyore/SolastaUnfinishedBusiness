@@ -2287,4 +2287,55 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Compulsion
+
+    internal static SpellDefinition BuildCompulsion()
+    {
+        const string NAME = "Compulsion";
+
+        // Solasta has no way to let the caster pick a horizontal direction with a Bonus Action, so the charmed
+        // creatures are compelled to use as much movement as possible to move away from the caster each turn.
+        var conditionCompulsion = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionCharmed, $"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionCharmed)
+            .SetParentCondition(ConditionDefinitions.ConditionCharmed)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .SetBrain(DecisionPackageDefinitions.Fear, forceBehavior: true, fearSource: true)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Compulsion, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    // 30 feet
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 6, TargetType.IndividualsUnique, 6)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionCompulsion, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .Build())
+                    .SetParticleEffectParameters(Command)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
 }

@@ -1,0 +1,838 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.CustomUI;
+using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Builders.Features;
+using SolastaUnfinishedBusiness.Feats;
+using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Models;
+using static RuleDefinitions;
+using static ActionDefinitions;
+using static FeatureDefinitionAttributeModifier;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterRaceDefinitions;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionMoveModes;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionSenses;
+
+namespace SolastaUnfinishedBusiness.Races;
+
+// the 2024 Player's Handbook species (plus Warforged), built from the existing game and mod assets.
+// every race and subrace here is tagged 2024 through Races2024, which drives the two hide settings.
+internal static class Races2024Builder
+{
+    private const string Suffix = "2024";
+
+    // everything below (parents, races and subraces) is a 2024 race
+    internal static HashSet<CharacterRaceDefinition> AllRaces { get; } = [];
+
+    // races that show in the mod manager list
+    internal static List<CharacterRaceDefinition> Races { get; } = [];
+
+    // subraces that show in the mod manager list
+    internal static List<CharacterRaceDefinition> Subraces { get; } = [];
+
+    // parents that only exist to hold subraces, they follow the visibility of their subraces
+    internal static List<CharacterRaceDefinition> Parents { get; } = [];
+
+    internal static void Load()
+    {
+        LoadHalfling();
+        LoadHuman();
+        LoadOrc();
+        LoadDwarf();
+        LoadWarforged();
+        LoadAasimar();
+        LoadGnome();
+        LoadGoliath();
+        LoadDragonborn();
+        LoadElf();
+        LoadTiefling();
+    }
+
+    //
+    // helpers
+    //
+
+    private static T Get<T>(string name) where T : BaseDefinition
+    {
+        if (TryGetDefinition<T>(name, out var definition))
+        {
+            return definition;
+        }
+
+        throw new System.Exception($"Races2024: {typeof(T).Name} '{name}' was not found");
+    }
+
+    private static FeatureDefinition Text(string name)
+    {
+        // text only trait, the description is in the translation file
+        return FeatureDefinitionBuilder
+            .Create($"Feature{name}{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+    }
+
+    private static CharacterRaceDefinition NewRace(
+        CharacterRaceDefinition template, string name, bool visibleInManager, params FeatureDefinition[] level1)
+    {
+        var race = CharacterRaceDefinitionBuilder
+            .Create(template, $"Race{name}{Suffix}")
+            .SetGuiPresentation(Category.Race, template.GuiPresentation.SpriteReference)
+            .SetFeaturesAtLevel(1, level1)
+            .AddToDB();
+
+        race.subRaces.Clear();
+        AllRaces.Add(race);
+
+        if (visibleInManager)
+        {
+            Races.Add(race);
+        }
+
+        return race;
+    }
+
+    private static CharacterRaceDefinition NewParent(
+        CharacterRaceDefinition template, string name, params FeatureDefinition[] level1)
+    {
+        var parent = NewRace(template, name, false, level1);
+
+        Parents.Add(parent);
+
+        return parent;
+    }
+
+    private static CharacterRaceDefinition NewSubrace(
+        CharacterRaceDefinition parent,
+        CharacterRaceDefinition template,
+        string name,
+        params FeatureDefinition[] level1)
+    {
+        var race = NewRace(template, name, false, level1);
+
+        Races.Remove(race);
+        Subraces.Add(race);
+        parent.SubRaces.Add(race);
+
+        return race;
+    }
+
+    private static readonly Dictionary<string, FeatureDefinition> Resistances = [];
+
+    // own resistance features so they have a proper title and description in the race screen
+    private static FeatureDefinition Resist(string damageType)
+    {
+        if (Resistances.TryGetValue(damageType, out var feature))
+        {
+            return feature;
+        }
+
+        feature = FeatureDefinitionDamageAffinityBuilder
+            .Create($"DamageAffinity{damageType.Replace("Damage", string.Empty)}Resistance{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetDamageAffinityType(DamageAffinityType.Resistance)
+            .SetDamageType(damageType)
+            .AddToDB();
+
+        Resistances.Add(damageType, feature);
+
+        return feature;
+    }
+
+    // reuse the picture of an existing race
+    private static CharacterRaceDefinition WithSprite(CharacterRaceDefinition race, CharacterRaceDefinition source)
+    {
+        race.GuiPresentation.spriteReference = source.GuiPresentation.SpriteReference;
+
+        return race;
+    }
+
+    // Common plus the race's own language
+    private static FeatureDefinition Lang(string race, string title, string language)
+    {
+        return FeatureDefinitionProficiencyBuilder
+            .Create($"Proficiency{race}Languages{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetProficiencies(ProficiencyType.Language, "Language_Common", language)
+            .AddToDB();
+    }
+
+    // races without an own language get Common plus one language of choice
+    private static readonly FeatureDefinition Languages = FlexibleRacesContext.FeatureSetLanguageCommonPlusOne;
+
+    // one slot of the given level, available from level 1
+    private static List<FeatureDefinitionCastSpell.SlotsByLevelDuplet> FirstLevelSlot()
+    {
+        return Enumerable.Range(1, 20)
+            .Select(level => new FeatureDefinitionCastSpell.SlotsByLevelDuplet { Slots = [1], Level = level })
+            .ToList();
+    }
+
+    // cantrips are always known, the level 1 and 2 spells arrive at character level 3 and 5 as in the 2024 tables
+    private static FeatureDefinitionCastSpell FixedCast(
+        string name, string ability, SpellDefinition[] cantrips, SpellDefinition level3 = null,
+        SpellDefinition level5 = null)
+    {
+        var spellList = SpellListDefinitionBuilder
+            .Create($"SpellList{name}{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .ClearSpells()
+            .SetSpellsAtLevel(0, cantrips);
+
+        if (level3 != null)
+        {
+            spellList.SetSpellsAtLevel(1, level3);
+        }
+
+        if (level5 != null)
+        {
+            spellList.SetSpellsAtLevel(2, level5);
+        }
+
+        var hasLeveled = level3 != null;
+
+        return FeatureDefinitionCastSpellBuilder
+            .Create($"CastSpell{name}{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetSpellCastingOrigin(FeatureDefinitionCastSpell.CastingOrigin.Race)
+            .SetSpellCastingAbility(ability)
+            .SetSpellKnowledge(SpellKnowledge.FixedList)
+            .SetSpellReadyness(SpellReadyness.AllKnown)
+            .SetSlotsRecharge(RechargeRate.LongRest)
+            .SetSlotsPerLevel(hasLeveled
+                ? SharedSpellsContext.RaceCastingSlots
+                : SharedSpellsContext.RaceEmptyCastingSlots)
+            .SetReplacedSpells(1, 0)
+            .SetKnownCantrips(cantrips.Length, 1, FeatureDefinitionCastSpellBuilder.CasterProgression.Flat)
+            .SetSpellList(spellList.FinalizeSpells(true, level5 != null ? 2 : level3 != null ? 1 : 0).AddToDB())
+            .AddToDB();
+    }
+
+    // a cantrip picked from a class spell list, plus the level 3 and 5 lineage spells, same pattern as the Wood Elf Magic feat
+    private static FeatureDefinition[] ChoiceCast(
+        string name, string ability, SpellListDefinition source, SpellDefinition level3, SpellDefinition level5)
+    {
+        var tag = $"{name}{Suffix}Magic";
+
+        var spellList = SpellListDefinitionBuilder
+            .Create($"SpellList{name}{Suffix}Choice")
+            .SetGuiPresentationNoContent(true)
+            .ClearSpells()
+            .SetSpellsAtLevel(1, level3)
+            .SetSpellsAtLevel(2, level5)
+            .FinalizeSpells(true, 2)
+            .AddToDB();
+
+        // explicitly re-use the class cantrip list so custom cantrips added to it show here
+        spellList.SpellsByLevel[0].Spells = source.SpellsByLevel[0].Spells;
+
+        var castSpell = FeatureDefinitionCastSpellBuilder
+            .Create($"CastSpell{name}{Suffix}Choice")
+            .SetGuiPresentation(Category.Feature)
+            .SetSpellCastingOrigin(FeatureDefinitionCastSpell.CastingOrigin.Race)
+            .SetSpellCastingAbility(ability)
+            .SetSpellKnowledge(SpellKnowledge.Selection)
+            .SetSpellReadyness(SpellReadyness.AllKnown)
+            .SetSlotsRecharge(RechargeRate.LongRest)
+            .SetSlotsPerLevel(SharedSpellsContext.RaceCastingSlots)
+            .SetReplacedSpells(1, 0)
+            .SetKnownCantrips(1, 1, FeatureDefinitionCastSpellBuilder.CasterProgression.Flat)
+            .AddCustomSubFeatures(new FeatHelpers.SpellTag(tag, true))
+            .SetSpellList(spellList)
+            .AddToDB();
+
+        var pointPool = FeatureDefinitionPointPoolBuilder
+            .Create($"PointPool{name}{Suffix}Cantrip")
+            .SetGuiPresentationNoContent(true)
+            .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Cantrip, 1, spellList, tag)
+            .AddToDB();
+
+        return [castSpell, pointPool];
+    }
+
+    // cantrip only cast spell, gives the casting ability for a fixed cantrip
+    private static FeatureDefinitionCastSpell CantripCast(string name, string ability, SpellDefinition cantrip)
+    {
+        return FixedCast(name, ability, [cantrip]);
+    }
+
+    private static FeatureDefinitionAttributeModifier HitPointPerLevel()
+    {
+        return FeatureDefinitionAttributeModifierBuilder
+            .Create($"AttributeModifierDwarvenToughness{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetModifier(AttributeModifierOperation.Additive, AttributeDefinitions.HitPointBonusPerLevel, 1)
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionConditionAffinity PoisonAdvantage(string name)
+    {
+        return FeatureDefinitionConditionAffinityBuilder
+            .Create($"ConditionAffinity{name}PoisonAdvantage{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetConditionType(ConditionDefinitions.ConditionPoisoned)
+            .SetSavingThrowAdvantageType(AdvantageType.Advantage)
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionFeatureSet Group(string name, params FeatureDefinition[] features)
+    {
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{name}{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(features)
+            .AddToDB();
+    }
+
+    //
+    // Halfling
+    //
+
+    private static void LoadHalfling()
+    {
+        NewRace(Halfling, "Halfling", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            Lang("Halfling", "Halfling", "Language_Halfling"),
+            Group("HalflingBrave", FeatureDefinitionConditionAffinitys.ConditionAffinityHalflingBrave),
+            Group("HalflingNimbleness", FeatureDefinitionMoveThroughEnemyModifiers
+                .MoveThroughEnemyModifierHalflingNimbleness),
+            Group("HalflingLuck", FeatureDefinitionDieRollModifiers.DieRollModifierHalfingLucky),
+            Text("HalflingNaturallyStealthy"));
+    }
+
+    //
+    // Human
+    //
+
+    private static void LoadHuman()
+    {
+        var pointPoolFeat = FeatureDefinitionPointPoolBuilder
+            .Create($"PointPoolHumanVersatile{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
+            .RestrictChoices(
+                [.. ArcanaUnleashedFeats.OriginFeatChoices, .. Tabletop2024Context.GetOriginFeatNames().Distinct()])
+            .AddToDB();
+
+        NewRace(Human, "Human", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            Languages,
+            Text("HumanResourceful"),
+            Group("HumanSkillful", FlexibleBackgroundsContext.SkillOne),
+            pointPoolFeat);
+    }
+
+    //
+    // Orc
+    //
+
+    private static void LoadOrc()
+    {
+        var powerAdrenalineRush = Get<FeatureDefinitionPower>("PowerHalfOrcAdrenalineRush");
+
+        NewRace(HalfOrc, "Orc", true,
+            MoveModeMove6,
+            SenseSuperiorDarkvision,
+            Lang("Orc", "Orcish", "Language_Orc"),
+            powerAdrenalineRush,
+            FeatureDefinitionDamageAffinitys.DamageAffinityHalfOrcRelentlessEndurance);
+    }
+
+    //
+    // Dwarf
+    //
+
+    private static void LoadDwarf()
+    {
+        var senseStonecunning = FeatureDefinitionSenseBuilder
+            .Create($"SenseDwarfStonecunning{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetSense(SenseMode.Type.Tremorsense, 12)
+            .AddToDB();
+
+        var conditionStonecunning = ConditionDefinitionBuilder
+            .Create($"ConditionDwarfStonecunning{Suffix}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDarkvision)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(senseStonecunning)
+            .AddToDB();
+
+        var powerStonecunning = FeatureDefinitionPowerBuilder
+            .Create($"PowerDwarfStonecunning{Suffix}")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerTraditionOpenHandWholenessOfBody)
+            .SetUsesProficiencyBonus(ActivationTime.BonusAction)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 10)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionStonecunning))
+                    .Build())
+            .AddToDB();
+
+        NewRace(Dwarf, "Dwarf", true,
+            MoveModeMove6,
+            SenseSuperiorDarkvision,
+            Lang("Dwarf", "Dwarvish", "Language_Dwarvish"),
+            Group("DwarvenResilience",
+                FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+                PoisonAdvantage("Dwarf")),
+            HitPointPerLevel(),
+            powerStonecunning);
+    }
+
+    //
+    // Warforged
+    //
+
+    private static void LoadWarforged()
+    {
+        var attributeModifierAc = FeatureDefinitionAttributeModifierBuilder
+            .Create($"AttributeModifierWarforgedIntegratedProtection{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetModifier(AttributeModifierOperation.Additive, AttributeDefinitions.ArmorClass, 1)
+            .AddToDB();
+
+        WithSprite(NewRace(Human, "Warforged", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            Languages,
+            Group("WarforgedConstructResilience",
+                FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+                PoisonAdvantage("Warforged")),
+            attributeModifierAc,
+            Group("WarforgedSentrysRest",
+                FeatureDefinitionConditionAffinitys.ConditionAffinityElfFeyAncestrySleep),
+            Group("WarforgedSpecializedDesign", FlexibleBackgroundsContext.SkillOne,
+                FlexibleBackgroundsContext.ToolChoice),
+            Text("WarforgedTireless")), Get<CharacterRaceDefinition>("RaceBattleborn"));
+    }
+
+    //
+    // Aasimar, reuses the Malakh traits (Healing Hands, Light Bearer and Celestial Revelation are already 2024)
+    //
+
+    private static void LoadAasimar()
+    {
+        var race = NewRace(Human, "Aasimar", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            SenseDarkvision,
+            Languages,
+            Get<FeatureDefinitionFeatureSet>("FeatureSetMalakhDivineResistance"),
+            Get<FeatureDefinitionCastSpell>("CastSpellMalakhMagic"),
+            Get<FeatureDefinitionPower>("PowerMalakhHealingTouch"),
+            Get<FeatureDefinition>("FeatureMalakhAngelicForm"));
+
+        race.FeatureUnlocks.Add(
+            new FeatureUnlockByLevel(Get<FeatureDefinition>("CustomInvocationPoolMalakhAngelicForm"), 3));
+
+        WithSprite(race, Get<CharacterRaceDefinition>("RaceMalakh"));
+    }
+
+    //
+    // Gnome
+    //
+
+    private static void LoadGnome()
+    {
+        var savingThrowCunning = FeatureDefinitionSavingThrowAffinityBuilder
+            .Create($"SavingThrowAffinityGnomishCunning{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetAffinities(CharacterSavingThrowAffinity.Advantage, false,
+                AttributeDefinitions.Intelligence, AttributeDefinitions.Wisdom, AttributeDefinitions.Charisma)
+            .AddToDB();
+
+        var parent = NewParent(Gnome, "Gnome",
+            MoveModeMove6,
+            SenseDarkvision,
+            Lang("Gnome", "Gnomish", "Language_Gnomish"),
+            savingThrowCunning);
+
+        // Forest Gnome: Minor Illusion (Dancing Lights is the closest cantrip in the game) and Speak with Animals
+        var castForest = FeatureDefinitionCastSpellBuilder
+            .Create($"CastSpellGnomeForest{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetSpellCastingOrigin(FeatureDefinitionCastSpell.CastingOrigin.Race)
+            .SetSpellCastingAbility(AttributeDefinitions.Intelligence)
+            .SetSpellKnowledge(SpellKnowledge.FixedList)
+            .SetSpellReadyness(SpellReadyness.AllKnown)
+            .SetSlotsRecharge(RechargeRate.LongRest)
+            .SetSlotsPerLevel(FirstLevelSlot())
+            .SetReplacedSpells(1, 0)
+            .SetKnownCantrips(1, 1, FeatureDefinitionCastSpellBuilder.CasterProgression.Flat)
+            .SetSpellList(
+                SpellListDefinitionBuilder
+                    .Create($"SpellListGnomeForest{Suffix}")
+                    .SetGuiPresentationNoContent(true)
+                    .ClearSpells()
+                    .SetSpellsAtLevel(0, SpellDefinitions.DancingLights)
+                    .SetSpellsAtLevel(1, SpellDefinitions.AnimalFriendship)
+                    .FinalizeSpells(true, 1)
+                    .AddToDB())
+            .AddToDB();
+
+        NewSubrace(parent, Gnome, "GnomeForest", castForest);
+
+        // Rock Gnome: Mending (Resistance stands in) and Prestidigitation (Sparkle), plus the clockwork device text
+        NewSubrace(parent, Gnome, "GnomeRock",
+            FixedCast("GnomeRock", AttributeDefinitions.Intelligence,
+                [SpellDefinitions.Sparkle, SpellDefinitions.Resistance]),
+            Text("GnomeRockTinker"));
+    }
+
+    //
+    // Goliath
+    //
+
+    private static void LoadGoliath()
+    {
+        var powerfulBuild = FeatureDefinitionEquipmentAffinityBuilder
+            .Create(FeatureDefinitionEquipmentAffinitys.EquipmentAffinityFeatHauler,
+                $"EquipmentAffinityGoliathPowerfulBuild{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        var parent = NewParent(Get<CharacterRaceDefinition>("RaceOligath"), "Goliath",
+            FeatureDefinitionMoveModes.MoveModeMove7,
+            SenseNormalVision,
+            Lang("Goliath", "Giant", "Language_Giant"),
+            powerfulBuild);
+
+        parent.FeatureUnlocks.Add(new FeatureUnlockByLevel(BuildLargeForm(), 5));
+
+        var template = Get<CharacterRaceDefinition>("RaceOligath");
+
+        RacesContext.RaceScaleMap[parent] = 7.6f / 6.4f;
+
+        NewSubrace(parent, template, "GoliathCloud", BuildCloudsJaunt());
+        NewSubrace(parent, template, "GoliathFire", BuildOnHitPower(
+            "GoliathFire", "FireBurn", DamageTypeFire, DieType.D10, null));
+        NewSubrace(parent, template, "GoliathFrost", BuildOnHitPower(
+            "GoliathFrost", "FrostChill", DamageTypeCold, DieType.D6, BuildFrostSlow()));
+        NewSubrace(parent, template, "GoliathHill", BuildOnHitPower(
+            "GoliathHill", "HillTumble", DamageTypeBludgeoning, DieType.D1, ConditionDefinitions.ConditionProne));
+        NewSubrace(parent, template, "GoliathStone", Get<FeatureDefinitionPower>("PowerOligathStoneEndurance"));
+        NewSubrace(parent, template, "GoliathStorm", BuildStormsThunder());
+    }
+
+    private static FeatureDefinitionPower BuildLargeForm()
+    {
+        var abilityCheck = FeatureDefinitionAbilityCheckAffinityBuilder
+            .Create($"AbilityCheckAffinityGoliathLargeForm{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .BuildAndSetAffinityGroups(CharacterAbilityCheckAffinity.Advantage,
+                abilityProficiencyPairs: (AttributeDefinitions.Strength, string.Empty))
+            .AddToDB();
+
+        var movement = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinityGoliathLargeForm{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetBaseSpeedAdditiveModifier(2)
+            .AddToDB();
+
+        var condition = ConditionDefinitionBuilder
+            .Create($"ConditionGoliathLargeForm{Suffix}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBullsStrength)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(abilityCheck, movement)
+            .AddToDB();
+
+        return FeatureDefinitionPowerBuilder
+            .Create($"FeatureGoliathLargeForm{Suffix}")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerTraditionOpenHandWholenessOfBody)
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 10)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                    .Build())
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildCloudsJaunt()
+    {
+        var power = FeatureDefinitionPowerBuilder
+            .Create($"PowerGoliathCloudsJaunt{Suffix}")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.DimensionDoor)
+            .SetUsesProficiencyBonus(ActivationTime.BonusAction)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Instantaneous)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 6, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination)
+                            .Build())
+                    .UseQuickAnimations()
+                    .SetParticleEffectParameters(SpellDefinitions.DimensionDoor)
+                    .Build())
+            .AddToDB();
+
+        return power;
+    }
+
+    private static ConditionDefinition BuildFrostSlow()
+    {
+        var movement = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinityGoliathFrostChill{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetBaseSpeedAdditiveModifier(-2)
+            .AddToDB();
+
+        return ConditionDefinitionBuilder
+            .Create($"ConditionGoliathFrostChillSlow{Suffix}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionHindered)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(movement)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .AddToDB();
+    }
+
+    // "activate, then your next hit" version of the giant boons: the power is spent when it is switched on
+    private static FeatureDefinitionPower BuildOnHitPower(
+        string race, string boon, string damageType, DieType dieType, ConditionDefinition appliedCondition)
+    {
+        var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
+            .Create($"AdditionalDamage{race}{boon}{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetNotificationTag(boon)
+            .SetSpecificDamageType(damageType)
+            .SetDamageDice(dieType, dieType == DieType.D1 ? 0 : 1)
+            .SetFrequencyLimit(FeatureLimitedUsage.OnceInMyTurn)
+            .AddToDB();
+
+        if (appliedCondition != null)
+        {
+            additionalDamage.ConditionOperations.Add(new ConditionOperationDescription
+            {
+                operation = ConditionOperationDescription.ConditionOperation.Add,
+                conditionDefinition = appliedCondition
+            });
+        }
+
+        var condition = ConditionDefinitionBuilder
+            .Create($"Condition{race}{boon}{Suffix}")
+            .SetGuiPresentation($"Power{race}{boon}{Suffix}", Category.Feature,
+                ConditionDefinitions.ConditionDivineFavor)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(additionalDamage)
+            .SetSpecialInterruptions(ConditionInterruption.AttacksAndDamages)
+            .AddToDB();
+
+        return FeatureDefinitionPowerBuilder
+            .Create($"Power{race}{boon}{Suffix}")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerDomainLawHolyRetribution)
+            .SetUsesProficiencyBonus(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                    .Build())
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildStormsThunder()
+    {
+        var power = FeatureDefinitionPowerBuilder
+            .Create($"PowerGoliathStormsThunder{Suffix}")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerDomainLawHolyRetribution)
+            .SetUsesProficiencyBonus(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeThunder, 1, DieType.D8))
+                    .Build())
+            .AddToDB();
+
+        power.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new PhysicalAttackFinishedOnMeStormsThunder(power));
+
+        return power;
+    }
+
+    private sealed class PhysicalAttackFinishedOnMeStormsThunder(FeatureDefinitionPower powerStormsThunder)
+        : IPhysicalAttackFinishedOnMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+            var usablePower = PowerProvider.Get(powerStormsThunder, rulesetDefender);
+
+            if (damageAmount <= 0 ||
+                !defender.CanReact() ||
+                !defender.IsWithinRange(attacker, 12) ||
+                !defender.CanPerceiveTarget(attacker) ||
+                rulesetDefender.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            yield return defender.MyReactToUsePower(
+                Id.PowerReaction,
+                usablePower,
+                [attacker],
+                defender,
+                "StormsThunder",
+                battleManager: battleManager);
+        }
+    }
+
+    //
+    // Dragonborn
+    //
+
+    private static void LoadDragonborn()
+    {
+        var parent = NewParent(Dragonborn, "Dragonborn",
+            MoveModeMove6,
+            SenseDarkvision,
+            Lang("Dragonborn", "Draconic", "Language_Draconic"),
+            Get<FeatureDefinition>("FeatureDragonbornDraconicFlight"));
+
+        parent.FeatureUnlocks.Add(
+            new FeatureUnlockByLevel(Get<FeatureDefinitionFeatureSet>("FeatureSetDragonbornDraconicFlight"), 5));
+
+        // the game ships a breath weapon for each of the five damage types, so each ancestry uses the matching one
+        var breaths = new Dictionary<string, FeatureDefinitionPower>
+        {
+            { DamageTypeAcid, FeatureDefinitionPowers.PowerDragonbornBreathWeaponBlack },
+            { DamageTypeLightning, FeatureDefinitionPowers.PowerDragonbornBreathWeaponBlue },
+            { DamageTypeFire, FeatureDefinitionPowers.PowerDragonbornBreathWeaponGold },
+            { DamageTypePoison, FeatureDefinitionPowers.PowerDragonbornBreathWeaponGreen },
+            { DamageTypeCold, FeatureDefinitionPowers.PowerDragonbornBreathWeaponSilver }
+        };
+
+        (string name, string damage)[] ancestries =
+        [
+            ("Black", DamageTypeAcid), ("Blue", DamageTypeLightning), ("Brass", DamageTypeFire),
+            ("Bronze", DamageTypeLightning), ("Copper", DamageTypeAcid), ("Gold", DamageTypeFire),
+            ("Green", DamageTypePoison), ("Red", DamageTypeFire), ("Silver", DamageTypeCold),
+            ("White", DamageTypeCold)
+        ];
+
+        foreach (var (name, damage) in ancestries)
+        {
+            var breath = FeatureDefinitionPowerBuilder
+                .Create(breaths[damage], $"PowerDragonbornBreath{name}{Suffix}")
+                .SetGuiPresentation(Category.Feature, breaths[damage].GuiPresentation.SpriteReference)
+                .SetUsesProficiencyBonus(ActivationTime.Action)
+                .AddToDB();
+
+            NewSubrace(parent, Dragonborn, $"Dragonborn{name}", breath, Resist(damage));
+        }
+    }
+
+    //
+    // Elf
+    //
+
+    private static void LoadElf()
+    {
+        var keenSenses = FeatureDefinitionPointPoolBuilder
+            .Create($"PointPoolElfKeenSenses{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetPool(HeroDefinitions.PointsPoolType.Skill, 1)
+            .RestrictChoices(SkillDefinitions.Insight, SkillDefinitions.Perception, SkillDefinitions.Survival)
+            .AddToDB();
+
+        var parent = NewParent(Elf, "Elf",
+            SenseDarkvision,
+            Lang("Elf", "Elvish", "Language_Elvish"),
+            FeatureDefinitionFeatureSets.FeatureSetElfFeyAncestry,
+            keenSenses,
+            FeatureDefinitionCampAffinitys.CampAffinityElfTrance);
+
+        // Drow
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfDrow",
+            MoveModeMove6,
+            SenseSuperiorDarkvision,
+            FixedCast("ElfDrow", AttributeDefinitions.Charisma, [SpellDefinitions.DancingLights],
+                SpellDefinitions.FaerieFire, SpellDefinitions.Darkness)), SubraceDarkelfBuilder.SubraceDarkelf);
+
+        // High Elf: Prestidigitation (Sparkle) and a Wizard cantrip of choice
+        NewSubrace(parent, ElfHigh, "ElfHigh",
+            [
+                MoveModeMove6,
+                CantripCast("ElfHigh", AttributeDefinitions.Intelligence, SpellDefinitions.Sparkle),
+                .. ChoiceCast("ElfHigh", AttributeDefinitions.Intelligence, SpellListDefinitions.SpellListWizard,
+                    SpellDefinitions.DetectMagic, SpellDefinitions.MistyStep)
+            ]);
+
+        // Wood Elf: speed 35, Druidcraft (Guidance stands in) and a Druid cantrip of choice
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfWood",
+            [
+                MoveModeMove7,
+                CantripCast("ElfWood", AttributeDefinitions.Wisdom, SpellDefinitions.Guidance),
+                .. ChoiceCast("ElfWood", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
+                    SpellDefinitions.Longstrider, SpellDefinitions.PassWithoutTrace)
+            ]), ElfSylvan);
+
+        // Lorwyn Elf: Thorn Whip and a Druid cantrip of choice
+        WithSprite(NewSubrace(parent, ElfHigh, "ElfLorwyn",
+            [
+                MoveModeMove6,
+                CantripCast("ElfLorwyn", AttributeDefinitions.Wisdom,
+                    Get<SpellDefinition>("ThornyVines")),
+                .. ChoiceCast("ElfLorwyn", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
+                    SpellDefinitions.Command, SpellDefinitions.Silence)
+            ]), ElfSylvan);
+    }
+
+    //
+    // Tiefling
+    //
+
+    private static void LoadTiefling()
+    {
+        var parent = NewParent(Tiefling, "Tiefling",
+            MoveModeMove6,
+            SenseDarkvision,
+            Lang("Tiefling", "Infernal", "Language_Infernal"));
+
+        // Thaumaturgy is not in the game, Sparkle stands in for it
+        NewSubrace(parent, Tiefling, "TieflingAbyssal",
+            Resist(DamageTypePoison),
+            FixedCast("TieflingAbyssal", AttributeDefinitions.Charisma,
+                [SpellDefinitions.PoisonSpray, SpellDefinitions.Sparkle],
+                Get<SpellDefinition>("RayOfSickness"), SpellDefinitions.HoldPerson));
+
+        NewSubrace(parent, Tiefling, "TieflingChthonic",
+            Resist(DamageTypeNecrotic),
+            FixedCast("TieflingChthonic", AttributeDefinitions.Charisma,
+                [SpellDefinitions.ChillTouch, SpellDefinitions.Sparkle],
+                SpellDefinitions.FalseLife, SpellDefinitions.RayOfEnfeeblement));
+
+        NewSubrace(parent, Tiefling, "TieflingInfernal",
+            Resist(DamageTypeFire),
+            FixedCast("TieflingInfernal", AttributeDefinitions.Charisma,
+                [SpellDefinitions.FireBolt, SpellDefinitions.Sparkle],
+                SpellDefinitions.HellishRebuke, SpellDefinitions.Darkness));
+    }
+}
