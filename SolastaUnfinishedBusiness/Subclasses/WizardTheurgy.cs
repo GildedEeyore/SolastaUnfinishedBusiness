@@ -369,8 +369,9 @@ internal static class WizardTheurgy
 
     private static SpellListDefinition BuildDomainSpellList(CharacterSubclassDefinition domain)
     {
+        // domain spells come at level 1, or at level 3 for domains that pick their subclass at 3rd level (Discipline)
         var spells = domain.FeatureUnlocks
-            .Where(x => x.Level == 1)
+            .Where(x => x.Level <= 3)
             .SelectMany(x => GetAutoPreparedSpells(x.FeatureDefinition))
             .Distinct()
             .ToArray();
