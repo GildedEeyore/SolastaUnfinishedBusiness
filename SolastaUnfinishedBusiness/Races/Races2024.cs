@@ -79,9 +79,19 @@ internal static class Races2024Builder
     private static CharacterRaceDefinition NewRace(
         CharacterRaceDefinition template, string name, bool visibleInManager, params FeatureDefinition[] level1)
     {
+        // the game loads the origin portraits by race name (Gui/Bitmaps/MorphotypePortraits/<RaceName>_<Gender>_Origin_*)
+        // and throws an InvalidKeyException on the identity stage for any race it doesn't ship, same as Malakh
+        var racePresentation = template.RacePresentation.DeepCopy();
+
+        if (racePresentation.originOptions.Count > 1)
+        {
+            racePresentation.originOptions.RemoveRange(1, racePresentation.originOptions.Count - 1);
+        }
+
         var race = CharacterRaceDefinitionBuilder
             .Create(template, $"Race{name}{Suffix}")
             .SetGuiPresentation(Category.Race, template.GuiPresentation.SpriteReference)
+            .SetRacePresentation(racePresentation)
             .SetFeaturesAtLevel(1, level1)
             .AddToDB();
 
