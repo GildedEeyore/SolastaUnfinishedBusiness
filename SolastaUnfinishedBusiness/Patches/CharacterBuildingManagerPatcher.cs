@@ -65,6 +65,27 @@ public static class CharacterBuildingManagerPatcher
         }
     }
 
+    [HarmonyPatch(typeof(CharacterBuildingManager), nameof(CharacterBuildingManager.ApplyFeatureDefinitionPointPool))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class ApplyFeatureDefinitionPointPool_Patch
+    {
+        [UsedImplicitly]
+        public static void Prefix(CharacterHeroBuildingData heroBuildingData, FeatureDefinition feature, string tag)
+        {
+            //PATCH: safety net for the same duplicate key crash. A spell pool is stored under tag + ExtraSpellsTag, and
+            //the game only checks the plain tag before adding, so granting it again replaces the stale pool
+            if (feature is not FeatureDefinitionPointPool pool ||
+                string.IsNullOrEmpty(pool.ExtraSpellsTag) ||
+                !heroBuildingData.PointPoolStacks.TryGetValue(pool.PoolType, out var pointPoolStack))
+            {
+                return;
+            }
+
+            pointPoolStack.ActivePools.Remove(tag + pool.ExtraSpellsTag);
+        }
+    }
+
     [HarmonyPatch(typeof(CharacterBuildingManager), nameof(CharacterBuildingManager.TrainInvocation))]
     [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
     [UsedImplicitly]
