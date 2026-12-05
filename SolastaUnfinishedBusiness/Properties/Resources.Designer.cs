@@ -6025,6 +6025,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] GogglesOfNight {
+            get {
+                object obj = ResourceManager.GetObject("GogglesOfNight", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] SentinelShield {
             get {
                 object obj = ResourceManager.GetObject("SentinelShield", resourceCulture);
@@ -6231,7 +6241,7 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
-        
+
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
@@ -6251,6 +6261,10 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] Diamond1500GP {
             get {
                 object obj = ResourceManager.GetObject("Diamond1500GP", resourceCulture);
@@ -6339,5 +6353,41 @@ namespace SolastaUnfinishedBusiness.Properties {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] CrownOfMadness {
+            get {
+                object obj = ResourceManager.GetObject("CrownOfMadness", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] EnlargeReduce {
+            get {
+                object obj = ResourceManager.GetObject("EnlargeReduce", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] MindSpikeSpell {
+            get {
+                object obj = ResourceManager.GetObject("MindSpikeSpell", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] Compulsion {
+            get {
+                object obj = ResourceManager.GetObject("Compulsion", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
     }
 }

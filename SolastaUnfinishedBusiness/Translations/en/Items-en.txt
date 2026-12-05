@@ -1035,3 +1035,7 @@ Feature/&ConditionAffinityRingOfWarmthChilledTitle=Moderate Cold
 Feature/&ConditionAffinityRingOfWarmthChilledDescription=You are immune to the Chilled condition caused by moderate cold weather.
 Feature/&ConditionAffinityRingOfWarmthFrozenTitle=Extreme Cold
 Feature/&ConditionAffinityRingOfWarmthFrozenDescription=You are immune to the Frozen condition caused by extreme cold weather and are unharmed by temperatures of 0 degrees Fahrenheit or lower.
+Feature/&SenseGogglesOfNightDarkvisionDescription=You have Darkvision out to 60 feet. If you already have Darkvision, wearing the goggles increases its range by 60 feet.
+Feature/&SenseGogglesOfNightDarkvisionTitle=Darkvision
+Item/&GogglesOfNightDescription=While wearing these dark lenses, you have Darkvision out to 60 feet. If you already have Darkvision, wearing the goggles increases its range by 60 feet.
+Item/&GogglesOfNightTitle=Goggles of Night

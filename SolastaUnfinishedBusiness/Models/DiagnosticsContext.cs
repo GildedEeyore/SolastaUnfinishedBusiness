@@ -77,6 +77,52 @@ internal static class DiagnosticsContext
 #endif
     }
 
+    // logs every mod definition whose title or description has no translation, so raw keys never reach the game
+    internal static void LogMissingTranslations()
+    {
+        if (_ceBaseDefinitionsMap == null)
+        {
+            return;
+        }
+
+        var languageSourceData = I2.Loc.LocalizationManager.Sources[0];
+        var languageIndex =
+            languageSourceData.GetLanguageIndexFromCode(I2.Loc.LocalizationManager.CurrentLanguageCode);
+        var missing = new List<string>();
+
+        foreach (var definition in _ceBaseDefinitionsMap.Values.SelectMany(x => x))
+        {
+            var gui = definition.GuiPresentation;
+
+            if (gui == null)
+            {
+                continue;
+            }
+
+            foreach (var key in new[] { gui.Title, gui.Description })
+            {
+                if (string.IsNullOrWhiteSpace(key) || !key.Contains("/&"))
+                {
+                    continue;
+                }
+
+                var termData = languageSourceData.GetTermData(key);
+
+                if (string.IsNullOrWhiteSpace(termData?.Languages[languageIndex]))
+                {
+                    missing.Add($"{definition.Name}: {key}");
+                }
+            }
+        }
+
+        Main.Info($"{missing.Count} mod definition texts have no translation");
+
+        foreach (var entry in missing.Distinct().Take(200))
+        {
+            Main.Error($"missing translation {entry}");
+        }
+    }
+
     internal static void CacheCeDefinitions()
     {
         if (_taBaseDefinitionsMap == null)
