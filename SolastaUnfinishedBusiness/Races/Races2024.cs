@@ -67,15 +67,6 @@ internal static class Races2024Builder
         throw new System.Exception($"Races2024: {typeof(T).Name} '{name}' was not found");
     }
 
-    private static FeatureDefinition Text(string name)
-    {
-        // text only trait, the description is in the translation file
-        return FeatureDefinitionBuilder
-            .Create($"Feature{name}{Suffix}")
-            .SetGuiPresentation(Category.Feature)
-            .AddToDB();
-    }
-
     private static CharacterRaceDefinition NewRace(
         CharacterRaceDefinition template, string name, bool visibleInManager, params FeatureDefinition[] level1)
     {
@@ -301,8 +292,7 @@ internal static class Races2024Builder
             Group("HalflingBrave", FeatureDefinitionConditionAffinitys.ConditionAffinityHalflingBrave),
             Group("HalflingNimbleness", FeatureDefinitionMoveThroughEnemyModifiers
                 .MoveThroughEnemyModifierHalflingNimbleness),
-            Group("HalflingLuck", FeatureDefinitionDieRollModifiers.DieRollModifierHalfingLucky),
-            Text("HalflingNaturallyStealthy"));
+            Group("HalflingLuck", FeatureDefinitionDieRollModifiers.DieRollModifierHalfingLucky));
     }
 
     //
@@ -323,7 +313,6 @@ internal static class Races2024Builder
             MoveModeMove6,
             SenseNormalVision,
             Languages,
-            Text("HumanResourceful"),
             Group("HumanSkillful", FlexibleBackgroundsContext.SkillOne),
             pointPoolFeat);
     }
@@ -411,8 +400,8 @@ internal static class Races2024Builder
             Group("WarforgedSentrysRest",
                 FeatureDefinitionConditionAffinitys.ConditionAffinityElfFeyAncestrySleep),
             Group("WarforgedSpecializedDesign", FlexibleBackgroundsContext.SkillOne,
-                FlexibleBackgroundsContext.ToolChoice),
-            Text("WarforgedTireless")), Get<CharacterRaceDefinition>("RaceBattleborn"));
+                FlexibleBackgroundsContext.ToolChoice)),
+            Get<CharacterRaceDefinition>("RaceBattleborn"));
     }
 
     //
@@ -481,11 +470,10 @@ internal static class Races2024Builder
 
         NewSubrace(parent, Gnome, "GnomeForest", castForest);
 
-        // Rock Gnome: Mending (Resistance stands in) and Prestidigitation (Sparkle), plus the clockwork device text
+        // Rock Gnome: Mending (Resistance stands in) and Prestidigitation (Sparkle)
         NewSubrace(parent, Gnome, "GnomeRock",
             FixedCast("GnomeRock", AttributeDefinitions.Intelligence,
-                [SpellDefinitions.Sparkle, SpellDefinitions.Resistance]),
-            Text("GnomeRockTinker"));
+                [SpellDefinitions.Sparkle, SpellDefinitions.Resistance]));
     }
 
     //
