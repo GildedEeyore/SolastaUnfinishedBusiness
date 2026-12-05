@@ -85,20 +85,31 @@ public static class ArchetypesPreviewModalPatcher
                     StringComparison.CurrentCultureIgnoreCase));
 
             //PATCH: changes the layout to allow a better display if more than 10 subs
+            //the table scales around its center, so more columns plus a smaller scale keep every row on screen
             var gridLayoutGroup = __instance.subclassesTable.GetComponent<GridLayoutGroup>();
             var rectTransform = __instance.subclassesTable.GetComponent<RectTransform>();
             var count = subclasses.Count;
+            int columns;
+            float scale;
 
-            if (count > 10)
+            if (count > 30)
             {
-                gridLayoutGroup.constraintCount = 6;
-                rectTransform.localScale = new Vector3(0.8f, 0.8f, 0.8f);
+                columns = 8;
+                scale = 0.6f;
+            }
+            else if (count > 10)
+            {
+                columns = 6;
+                scale = 0.8f;
             }
             else
             {
-                gridLayoutGroup.constraintCount = 5;
-                rectTransform.localScale = new Vector3(1f, 1f, 1f);
+                columns = 5;
+                scale = 1f;
             }
+
+            gridLayoutGroup.constraintCount = columns;
+            rectTransform.localScale = new Vector3(scale, scale, scale);
         }
     }
 }
