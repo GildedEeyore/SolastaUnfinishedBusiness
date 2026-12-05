@@ -6025,6 +6025,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] GogglesOfNight {
+            get {
+                object obj = ResourceManager.GetObject("GogglesOfNight", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] SentinelShield {
             get {
                 object obj = ResourceManager.GetObject("SentinelShield", resourceCulture);
@@ -6231,7 +6241,7 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
-        
+
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
@@ -6251,6 +6261,10 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] Diamond1500GP {
             get {
                 object obj = ResourceManager.GetObject("Diamond1500GP", resourceCulture);

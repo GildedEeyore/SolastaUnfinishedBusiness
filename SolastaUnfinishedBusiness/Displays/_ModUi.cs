@@ -268,6 +268,7 @@ internal static class ModUi
         "ForestGuardian",
         "FracturedAwareness",
         "Glibness",
+        "GogglesOfNight",
         "GiftOfAlacrity",
         "GraveGround",
         "GravityFissure",

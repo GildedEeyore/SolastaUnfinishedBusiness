@@ -944,3 +944,7 @@ Feedback/&AdditionalDamageHolyAvengerFormat=Holy Avenger
 Feedback/&AdditionalDamageHolyAvengerLine={0}'s Holy Avenger deals +{2} Radiant damage!
 Item/&Diamond1500GPDescription=A flawless diamond, worth <#A95827>1500 gold pieces</color>.
 Item/&Diamond1500GPTitle=Diamond (1500 gp)
+Feature/&SenseGogglesOfNightDarkvisionDescription=You have Darkvision out to 60 feet. If you already have Darkvision, wearing the goggles increases its range by 60 feet.
+Feature/&SenseGogglesOfNightDarkvisionTitle=Darkvision
+Item/&GogglesOfNightDescription=While wearing these dark lenses, you have Darkvision out to 60 feet. If you already have Darkvision, wearing the goggles increases its range by 60 feet.
+Item/&GogglesOfNightTitle=Goggles of Night
