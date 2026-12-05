@@ -339,7 +339,8 @@ internal static class Races2024Builder
         }
 
         _pointPoolHumanVersatile.RestrictedChoices.SetRange(
-            [.. ArcanaUnleashedFeats.OriginFeatChoices, .. Tabletop2024Context.GetOriginFeatNames()]
+            ArcanaUnleashedFeats.OriginFeatChoices
+                .Concat(Tabletop2024Context.GetOriginFeatNames())
                 .Distinct()
                 .OrderBy(x => x));
     }
