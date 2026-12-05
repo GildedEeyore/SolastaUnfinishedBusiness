@@ -134,7 +134,16 @@ internal class SubFeatSelectionModal : GuiGameScreen
 
         var headerRect = header.GetComponent<RectTransform>();
         var num = subFeats.Count;
-        var columns = (int)Math.Ceiling(num / 6f);
+        var rowsPerColumn = 6;
+        //PATCH: with many sub feats the grid is wider than the screen, so add rows to keep every column visible
+        var maxColumns = Math.Max(1, (int)Math.Floor((RectTransform.rect.width - 40f) / H_STEP));
+
+        if ((int)Math.Ceiling(num / (float)rowsPerColumn) > maxColumns)
+        {
+            rowsPerColumn = (int)Math.Ceiling(num / (float)maxColumns);
+        }
+
+        var columns = (int)Math.Ceiling(num / (float)rowsPerColumn);
         var d = (1 - columns) / 2f;
         var headerMaxWidth = (columns + 0.2f) * FeatsContext.Width + (columns - 1) * FeatsContext.Spacing * 2;
 
@@ -165,9 +174,66 @@ internal class SubFeatSelectionModal : GuiGameScreen
             i++;
         }
 
+        KeepOnScreen();
+
         _animator.Init(_image, _featTable, headerMaxWidth);
 
         Visible = false;
+    }
+
+    //PATCH: shifts the header and all sub feats together so the whole grid stays inside the screen
+    private void KeepOnScreen()
+    {
+        var screen = new Vector3[4];
+        var item = new Vector3[4];
+
+        RectTransform.GetWorldCorners(screen);
+
+        float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+
+        for (var i = 0; i < _featTable.childCount; i++)
+        {
+            _featTable.GetChild(i).GetComponent<RectTransform>().GetWorldCorners(item);
+            minX = Math.Min(minX, item[0].x);
+            minY = Math.Min(minY, item[0].y);
+            maxX = Math.Max(maxX, item[2].x);
+            maxY = Math.Max(maxY, item[2].y);
+        }
+
+        const float margin = 10f;
+        var dx = 0f;
+        var dy = 0f;
+
+        if (minX < screen[0].x + margin)
+        {
+            dx = screen[0].x + margin - minX;
+        }
+        else if (maxX > screen[2].x - margin)
+        {
+            dx = screen[2].x - margin - maxX;
+        }
+
+        if (minY < screen[0].y + margin)
+        {
+            dy = screen[0].y + margin - minY;
+        }
+        else if (maxY > screen[2].y - margin)
+        {
+            dy = screen[2].y - margin - maxY;
+        }
+
+        if (dx == 0f && dy == 0f)
+        {
+            return;
+        }
+
+        var shift = transform.InverseTransformVector(new Vector3(dx, dy, 0f));
+
+        for (var i = 0; i < _featTable.childCount; i++)
+        {
+            _featTable.GetChild(i).GetComponent<RectTransform>().localPosition +=
+                new Vector3(shift.x, shift.y, 0f);
+        }
     }
 
     private void Unbind()
