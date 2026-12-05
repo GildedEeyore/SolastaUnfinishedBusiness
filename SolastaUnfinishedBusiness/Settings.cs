@@ -459,6 +459,9 @@ public class Settings : UnityModManager.ModSettings
     public bool AddOriginFeatsToAutoLearn { get; set; }
     public bool EnableFlexibleBackgrounds { get; set; }
     public bool EnableFlexibleRaces { get; set; }
+    public bool Hide2024Races { get; set; }
+    public bool Hide2014Races { get; set; }
+    public bool Races2024Seeded { get; set; }
     public bool ChangeDragonbornElementalBreathUsages { get; set; }
     [Tag(Type = TagType.T2014)] public bool EnableAlternateHuman { get; set; }
     [Tag(Type = TagType.T2014)] public bool UseOfficialSmallRacesDisWithHeavyWeapons { get; set; }
