@@ -2527,6 +2527,75 @@ internal static partial class SpellBuilders
             .AddToDB();
     }
 
+    // Infernal Protection feat version: always cast as a 2nd-level spell, it retaliates with Fire damage
+    internal static SpellDefinition BuildSkinOfRetributionInfernal()
+    {
+        const int EFFECT_LEVEL = 2;
+
+        var powerSkinOfRetributionInfernal = FeatureDefinitionPowerBuilder
+            .Create($"Power{SkinOfRetributionName}Infernal")
+            .SetGuiPresentationNoContent(true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeFire, 0, DieType.D1,
+                        TempHpPerLevelSkinOfRetribution))
+                    .SetParticleEffectParameters(ConeOfCold)
+                    .Build())
+            .AddToDB();
+
+        powerSkinOfRetributionInfernal.AddCustomSubFeatures(
+            new ModifyEffectDescriptionSkinOfRetribution(powerSkinOfRetributionInfernal));
+
+        var damageAffinitySkinOfRetributionInfernal = FeatureDefinitionDamageAffinityBuilder
+            .Create($"DamageAffinity{SkinOfRetributionName}Infernal")
+            .SetGuiPresentationNoContent(true)
+            // max possible reach in game is 15 ft
+            .SetRetaliate(powerSkinOfRetributionInfernal, 3)
+            .AddToDB();
+
+        var conditionSkinOfRetributionInfernal = ConditionDefinitionBuilder
+            .Create($"Condition{SkinOfRetributionName}Infernal")
+            .SetGuiPresentation(Category.Condition,
+                Sprites.GetSprite("ConditionMirrorImage", Resources.ConditionMirrorImage, 32))
+            .SetSilent(Silent.WhenAdded)
+            .SetPossessive()
+            .SetFeatures(damageAffinitySkinOfRetributionInfernal)
+            .CopyParticleReferences(PowerDomainElementalHeraldOfTheElementsCold)
+            .AddToDB();
+
+        conditionSkinOfRetributionInfernal.AddCustomSubFeatures(
+            new CustomBehaviorSkinOfRetribution(conditionSkinOfRetributionInfernal, EFFECT_LEVEL));
+
+        return SpellDefinitionBuilder
+            .Create($"{SkinOfRetributionName}Infernal")
+            .SetGuiPresentation(Category.Spell,
+                Sprites.GetSprite(SkinOfRetributionName, Resources.SkinOfRetribution, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
+            .SetSpellLevel(1)
+            .SetCastingTime(ActivationTime.BonusAction)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Defense)
+            .SetUniqueInstance()
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetTempHpForm(TempHpPerLevelSkinOfRetribution * EFFECT_LEVEL)
+                            .Build(),
+                        EffectFormBuilder.ConditionForm(conditionSkinOfRetributionInfernal))
+                    .SetParticleEffectParameters(ConeOfCold)
+                    .Build())
+            .AddToDB();
+    }
+
     private sealed class ModifyEffectDescriptionSkinOfRetribution(FeatureDefinitionPower powerSkinOfRetribution)
         : IModifyEffectDescription
     {
