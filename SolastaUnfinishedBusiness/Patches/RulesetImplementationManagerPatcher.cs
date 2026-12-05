@@ -72,6 +72,21 @@ public static class RulesetImplementationManagerPatcher
 
             //PATCH: supports Oath of the Holy Beacon of Light and Lightbringer's Aura
             OathOfTheHoly.AfterApplyHealingForm(formsParams, __state);
+
+            //PATCH: supports `IHealingAppliedByMe`
+            if (formsParams.sourceCharacter is RulesetCharacter healer &&
+                formsParams.targetCharacter is RulesetCharacter target)
+            {
+                var healedAmount = target.CurrentHitPoints - __state;
+
+                if (healedAmount > 0)
+                {
+                    foreach (var healingAppliedByMe in healer.GetSubFeaturesByType<IHealingAppliedByMe>())
+                    {
+                        healingAppliedByMe.OnHealingApplied(healer, target, healedAmount, formsParams.activeEffect);
+                    }
+                }
+            }
         }
     }
 

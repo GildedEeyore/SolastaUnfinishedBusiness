@@ -3295,4 +3295,44 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="AmuletOfRetributiveHealing" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\AmuletOfRetributiveHealing.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="GogglesOfFoeFinding" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\GogglesOfFoeFinding.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfDedicatedFocus" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfDedicatedFocus.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfWarmth" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfWarmth.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="SilencingSatchel" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\SilencingSatchel.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="StaffOfSkulls" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StaffOfSkulls.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="TrollsBloodElixir" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\TrollsBloodElixir.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ManifoldTool" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ManifoldTool.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
 </root>

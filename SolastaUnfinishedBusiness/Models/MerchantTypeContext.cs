@@ -491,10 +491,8 @@ internal sealed class ShopItemType
     internal static readonly ShopItemType MagicItemLegendary =
         new(FactionStatusDefinitions.LivingLegend, MerchantFilter.MagicEquipment);
 
-#if false
     internal static readonly ShopItemType MagicItemCommon =
         new(FactionStatusDefinitions.Indifference, MerchantFilter.MagicEquipment);
-#endif
 
     internal readonly MerchantFilter Filter;
     internal readonly FactionStatusDefinition Status;

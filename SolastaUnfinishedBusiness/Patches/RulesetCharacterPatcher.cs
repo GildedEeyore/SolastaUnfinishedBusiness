@@ -755,6 +755,9 @@ public static class RulesetCharacterPatcher
         {
             //PATCH: Undead Warlock Profane Casting skips verbal components of conjuration and necromancy spells
             PatronUndead.ValidateProfaneCasting(__instance, spellDefinition, false, ref __result, ref failure);
+
+            //PATCH: Silencing Satchel curse prevents casting spells with a Verbal component
+            MoreMagicItemsContext.ValidateSilencingSatchel(__instance, ref __result, ref failure);
         }
     }
 
@@ -2787,6 +2790,17 @@ public static class RulesetCharacterPatcher
             var totalRoll = rawRoll + modifier;
 
             outcome = totalRoll < saveDC ? RollOutcome.Failure : RollOutcome.Success;
+
+            //PATCH: supports `IModifyConcentrationCheckOutcome` (Ring of Dedicated Focus)
+            if (outcome == RollOutcome.Failure)
+            {
+                foreach (var modifyConcentrationCheckOutcome in
+                         __instance.GetSubFeaturesByType<IModifyConcentrationCheckOutcome>())
+                {
+                    modifyConcentrationCheckOutcome.OnConcentrationCheckFailed(
+                        __instance, saveDC, ref outcome, ref totalRoll, ref modifier);
+                }
+            }
 
             __instance.ConcentrationCheckRolled?.Invoke(__instance, outcome, totalRoll, rawRoll, modifier, saveDC,
                 effectModifier.SavingThrowModifierTrends, effectModifier.SavingThrowAdvantageTrends);

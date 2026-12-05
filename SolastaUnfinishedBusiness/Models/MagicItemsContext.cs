@@ -118,6 +118,7 @@ internal static class MagicItemsContext
         MerchantContext.AddItem(VoyagerStaff, ShopItemType.MagicItemVeryRare);
 
         AdditionalMagicItemsContext.Load();
+        MoreMagicItemsContext.Load();
     }
 
     #region Goggles of Night
