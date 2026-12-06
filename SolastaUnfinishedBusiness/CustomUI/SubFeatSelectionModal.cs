@@ -392,6 +392,12 @@ internal class SubFeatSelectionModal : GuiGameScreen
 
             var matchingPrerequisites = service.IsFeatMatchingPrerequisites(buildingData, feat, out isSameFamily);
 
+            // the Human Versatile feat can't be the feat the 2024 background already grants
+            if (Patches.FeatItemPatcher.IsBackgroundFeatOnRacePool(item.StageTag, hero, feat))
+            {
+                matchingPrerequisites = false;
+            }
+
             if (!isRestricted && matchingPrerequisites)
             {
                 if (currentPoolType == HeroDefinitions.PointsPoolType.Feat)

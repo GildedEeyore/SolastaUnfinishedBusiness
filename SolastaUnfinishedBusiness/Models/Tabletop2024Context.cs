@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Races;
 using TA;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterSubclassDefinitions;
@@ -65,6 +66,7 @@ public static partial class Tabletop2024Context
     {
         Load2024BackgroundsASIAndFeats();
         BackgroundsContext.LateLoad();
+        Races2024Builder.LateLoadHuman();
         LoadBarbarianBrutalStrike();
         LoadBarbarianInstinctivePounce();
         LoadBarbarianPersistentRage();

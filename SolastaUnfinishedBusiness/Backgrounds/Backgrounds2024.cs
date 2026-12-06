@@ -64,6 +64,19 @@ internal static class Backgrounds2024
 
     private static FeatureDefinitionPointPool _skilledPool;
 
+    // feats a 2024 background grants, so the Human Versatile pool can leave them out
+    internal static bool IsBackgroundFeat(CharacterBackgroundDefinition background, FeatDefinition feat)
+    {
+        if (!background || !feat || !background.Name.StartsWith(Prefix))
+        {
+            return false;
+        }
+
+        var row = Rows.FirstOrDefault(x => Prefix + x.Key == background.Name);
+
+        return row != null && row.FeatChoices.Contains(feat.Name);
+    }
+
     internal static IEnumerable<CharacterBackgroundDefinition> Build()
     {
         return Rows.Select(BuildRow).ToList();
