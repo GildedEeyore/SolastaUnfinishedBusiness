@@ -32,6 +32,7 @@ Feature/&PowerDomainDisciplineLuminousBarrierDescription=As a Bonus Action, you 
 Feature/&PowerDomainDisciplineLuminousBarrierTitle=Channel Divinity: Luminous Barrier
 Reaction/&CustomReactionDisciplineHolyBoltDescription=Holy Bolt hit. Choose who regains {0} Hit Points.
 Reaction/&CustomReactionDisciplineHolyBoltReactDescription=Restore Hit Points to the selected creature.
+Reaction/&CustomReactionDisciplineHolyBoltTitle=Holy Bolt
 Reaction/&CustomReactionDisciplineHolyBoltReactTitle=Holy Bolt
 Reaction/&CustomReactionDisciplineHolyBoltSelf={0} (you)
 Subclass/&DomainDisciplineDescription=The Discipline Domain focuses on the balance between the Holy Light and its shadowy mirror, the Void. Wielding both powers at once, Clerics who embrace this domain aid their allies and harm their foes, often with a single spell.
