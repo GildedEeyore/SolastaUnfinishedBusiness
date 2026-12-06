@@ -151,21 +151,28 @@ internal static class AdditionalMagicItemsContext
     }
 
     // once per dawn the first Channel Divinity use is refunded
+    // this must be a character level hook (IMagicEffectFinishedByMe on the item's feature): IPowerOrSpellFinishedByMe is
+    // only read from the power being used, so it never fired for powers such as Abjure Foes or Turn Undead
     private sealed class PowerOrSpellFinishedByMeAmuletOfTheDevout(
         FeatureDefinition feature,
         FeatureDefinitionPower powerTracker)
-        : IPowerOrSpellFinishedByMe
+        : IMagicEffectFinishedByMe
     {
-        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
         {
-            if (action.Countered ||
-                action.ExecutionFailed ||
-                baseDefinition is not FeatureDefinitionPower { RechargeRate: RechargeRate.ChannelDivinity } power)
+            if (action is not CharacterActionMagicEffect { Countered: false, ExecutionFailed: false } ||
+                action.ActionParams.RulesetEffect is not RulesetEffectPower
+                {
+                    PowerDefinition: { RechargeRate: RechargeRate.ChannelDivinity } power
+                })
             {
                 yield break;
             }
 
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+            var rulesetCharacter = attacker.RulesetCharacter;
             var usableTracker = PowerProvider.Get(powerTracker, rulesetCharacter);
 
             if (rulesetCharacter.GetRemainingUsesOfPower(usableTracker) <= 0 ||
