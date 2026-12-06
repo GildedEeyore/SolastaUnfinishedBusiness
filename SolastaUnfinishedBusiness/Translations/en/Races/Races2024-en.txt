@@ -194,3 +194,6 @@ Reaction/&UseStormsThunderDescription=Deal thunder damage to the attacker
 Reaction/&UseStormsThunderReactDescription=Deal thunder damage to the attacker
 Reaction/&UseStormsThunderReactTitle=Activate
 Reaction/&UseStormsThunderTitle=Storm's Thunder
+Tag/&ElfHigh2024MagicCantripSpecialTagTitle=High Elf Cantrip
+Tag/&ElfLorwyn2024MagicCantripSpecialTagTitle=Lorwyn Elf Cantrip
+Tag/&ElfWood2024MagicCantripSpecialTagTitle=Wood Elf Cantrip

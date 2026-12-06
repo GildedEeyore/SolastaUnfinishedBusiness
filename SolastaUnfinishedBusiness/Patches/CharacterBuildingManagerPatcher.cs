@@ -35,6 +35,57 @@ public static class CharacterBuildingManagerPatcher
         }
     }
 
+    [HarmonyPatch(typeof(CharacterBuildingManager), nameof(CharacterBuildingManager.UnregisterPoolStacksOfTag))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class UnregisterPoolStacksOfTag_Patch
+    {
+        [UsedImplicitly]
+        public static void Postfix(CharacterHeroBuildingData heroBuildingData, string tag)
+        {
+            //PATCH: spell and cantrip pools are registered under tag + ExtraSpellsTag, but the game only removes the
+            //plain tag, so the pool stayed behind and the next grant (toggling male/female on a race with a spell
+            //choice) threw 'An item with the same key has already been added'. Class tags end with the class level,
+            //so a key only counts when its suffix doesn't start with a digit (level 1 must not match level 10)
+            if (string.IsNullOrEmpty(tag))
+            {
+                return;
+            }
+
+            foreach (var pointPoolStack in heroBuildingData.PointPoolStacks.Values)
+            {
+                foreach (var key in pointPoolStack.ActivePools.Keys
+                             .Where(x => x.Length > tag.Length && x.StartsWith(tag, StringComparison.Ordinal) &&
+                                         !char.IsDigit(x[tag.Length]))
+                             .ToArray())
+                {
+                    pointPoolStack.ActivePools.Remove(key);
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterBuildingManager), nameof(CharacterBuildingManager.ApplyFeatureDefinitionPointPool))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class ApplyFeatureDefinitionPointPool_Patch
+    {
+        [UsedImplicitly]
+        public static void Prefix(CharacterHeroBuildingData heroBuildingData, FeatureDefinition feature, string tag)
+        {
+            //PATCH: safety net for the same duplicate key crash. A spell pool is stored under tag + ExtraSpellsTag, and
+            //the game only checks the plain tag before adding, so granting it again replaces the stale pool
+            if (feature is not FeatureDefinitionPointPool pool ||
+                string.IsNullOrEmpty(pool.ExtraSpellsTag) ||
+                !heroBuildingData.PointPoolStacks.TryGetValue(pool.PoolType, out var pointPoolStack))
+            {
+                return;
+            }
+
+            pointPoolStack.ActivePools.Remove(tag + pool.ExtraSpellsTag);
+        }
+    }
+
     [HarmonyPatch(typeof(CharacterBuildingManager), nameof(CharacterBuildingManager.TrainInvocation))]
     [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
     [UsedImplicitly]

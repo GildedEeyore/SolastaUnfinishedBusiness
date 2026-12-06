@@ -82,4 +82,36 @@ public static class CharacterStageRaceSelectionPanelPatcher
             }
         }
     }
+
+    [HarmonyPatch(typeof(CharacterStageRaceSelectionPanel), nameof(CharacterStageRaceSelectionPanel.RefreshCharacter))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class RefreshCharacter_Patch
+    {
+        [UsedImplicitly]
+        public static void Prefix(
+            [NotNull] CharacterStageRaceSelectionPanel __instance,
+            ref string selectedFaceAndSkinColor)
+        {
+            //PATCH: a refresh that only carries a skin color (control scheme change, feature choice) never assigns the
+            //race, so after picking another race the hero kept the previous race and its random model. If the hero's
+            //race doesn't match the selection, force a full assign
+            if (string.IsNullOrEmpty(selectedFaceAndSkinColor) ||
+                __instance.selectedRace < 0 ||
+                __instance.selectedRace >= __instance.eligibleRaces.Count)
+            {
+                return;
+            }
+
+            var hero = __instance.currentHero;
+            var race = __instance.eligibleRaces[__instance.selectedRace];
+            var subRaces = __instance.sortedSubRaces[race];
+            var subRace = subRaces.Count > 0 ? subRaces[__instance.selectedSubRace[__instance.selectedRace]] : null;
+
+            if (hero.RaceDefinition != race || hero.SubRaceDefinition != subRace)
+            {
+                selectedFaceAndSkinColor = string.Empty;
+            }
+        }
+    }
 }
