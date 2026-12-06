@@ -188,18 +188,12 @@ internal static class AdditionalMagicItemsContext
     {
         const string NAME = "ViciousWeapon";
 
-        var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
-            .Create($"AdditionalDamage{NAME}")
-            .SetGuiPresentationNoContent(true)
-            .SetNotificationTag(NAME)
-            .SetDamageDice(DieType.D6, 2)
-            .AddToDB();
-
-        // the extra damage is of the same type as the weapon's normal damage
-        additionalDamage.additionalDamageType = AdditionalDamageType.SameAsBaseDamage;
-
         foreach (var (weaponName, weapon) in Weapons)
         {
+            // the extra 2d6 is a second damage form on the weapon itself, so it is applied on every hit and is shown
+            // on the weapon's damage line (e.g. 1d8 + 2d6); it uses the same damage type as the weapon's normal damage
+            var damageType = weapon.WeaponDescription.EffectDescription.FindFirstDamageForm().DamageType;
+
             var item = ItemDefinitionBuilder
                 .Create(weapon, $"{NAME}{weaponName}")
                 .SetGuiPresentation(Category.Item, Sprites.GetSprite(NAME, Resources.ViciousWeapon, 128))
@@ -207,8 +201,15 @@ internal static class AdditionalMagicItemsContext
                 .MakeMagical()
                 .SetRequiresIdentification(false)
                 .SetGold(4000)
-                .SetStaticProperties(BuildFrom(additionalDamage, false))
+                .SetWeaponDescription(new WeaponDescription(weapon.WeaponDescription))
                 .AddToDB();
+
+            item.WeaponDescription.EffectDescription.effectForms.Add(
+                EffectFormBuilder
+                    .Create()
+                    .SetDamageForm(damageType, 2, DieType.D6)
+                    .SetCreatedBy(false, false)
+                    .Build());
 
             Register(item, ShopItemType.MagicItemRare);
         }
