@@ -3240,6 +3240,51 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
+  <data name="StormwalkersCloak" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StormwalkersCloak.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="SwordOfLifeStealing" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\SwordOfLifeStealing.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="SwordOfWounding" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\SwordOfWounding.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WandOfBinding" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfBinding.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WingsOfFlying" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WingsOfFlying.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="PrismaticRune" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\PrismaticRune.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="FlameTongue" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\FlameTongue.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="LifeSappingBlade" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\LifeSappingBlade.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MageBreaker" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\MageBreaker.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
   <data name="VortexWarp" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Spells\VortexWarp.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a

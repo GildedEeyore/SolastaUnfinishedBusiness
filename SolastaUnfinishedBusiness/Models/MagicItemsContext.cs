@@ -119,6 +119,7 @@ internal static class MagicItemsContext
 
         AdditionalMagicItemsContext.Load();
         MoreMagicItemsContext.Load();
+        RareMagicItemsContext.Load();
     }
 
     #region Goggles of Night
@@ -1681,7 +1682,7 @@ internal static class MagicItemsContext
 
     // items whose attunement list holds every vanilla spellcasting class require attunement by a spellcaster, so
     // anyone with spell slots can attune to them, including Eldritch Knights and Arcane Tricksters
-    private static readonly CharacterClassDefinition[] SpellcasterClasses =
+    internal static readonly CharacterClassDefinition[] SpellcasterClasses =
         [Bard, Cleric, Druid, Paladin, Ranger, Sorcerer, Warlock, Wizard];
 
     internal static bool RequiresAttunementBySpellcaster(ItemDefinition itemDefinition)
