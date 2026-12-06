@@ -608,7 +608,18 @@ public sealed class OathOfTheNobleGenies : AbstractSubclass
 
             void ReactionValidated()
             {
-                action.AttackSuccessDelta = Math.Max(0, action.AttackSuccessDelta);
+                // the attack is re-evaluated from the d20 and the roll modifiers right after this handler runs,
+                // so forcing the outcome alone gets overwritten: raise the roll modifier so the hit really lands
+                if (action.AttackRoll <= 1)
+                {
+                    action.AttackSuccessDelta += 2 - action.AttackRoll;
+                    action.AttackRoll = 2;
+                }
+
+                var needed = Math.Max(0, -action.AttackSuccessDelta);
+
+                attackModifier.AttackRollModifier += needed;
+                action.AttackSuccessDelta += needed;
                 action.AttackRollOutcome = RollOutcome.Success;
             }
         }
