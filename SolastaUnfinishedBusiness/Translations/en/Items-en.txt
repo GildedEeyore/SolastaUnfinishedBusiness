@@ -1010,27 +1010,27 @@ Feature/&PowerTrollsBloodElixirSupremeDrinkDescription=Regain 8 Hit Points, and 
 Condition/&ConditionTrollsBloodElixirSupremeTitle=Troll's Blood
 Condition/&ConditionTrollsBloodElixirSupremeDescription=At the start of each of your turns you regain 8 Hit Points if you have at least 1 Hit Point.
 Item/&ManifoldToolTitle=Manifold Tool
-Item/&ManifoldToolDescription=This tool takes the form of a wrench, a screwdriver, or another basic tool. As a Magic action, you can touch the item and transform it into a type of Artisan's Tools of your choice. Whatever form the tool takes, you have proficiency with it when you use it.
+Item/&ManifoldToolDescription=Take a Magic action to turn this tool into a type of Artisan's Tools of your choice. You have proficiency with it while you hold it.
 Feature/&PowerManifoldToolSmithsToolsTitle=Smith's Tools
-Feature/&PowerManifoldToolSmithsToolsDescription=Transform the Manifold Tool into Smith's Tools. You have proficiency with it while you hold it.
+Become Smith's Tools.
 Condition/&ConditionManifoldToolSmithsToolsTitle=Manifold Tool: Smith's Tools
-Condition/&ConditionManifoldToolSmithsToolsDescription=The Manifold Tool has taken the form of Smith's Tools. You have proficiency with it while you hold it.
+Proficient with Smith's Tools while held.
 Feature/&PowerManifoldToolHerbalismKitTitle=Herbalism Kit
-Feature/&PowerManifoldToolHerbalismKitDescription=Transform the Manifold Tool into Herbalism Kit. You have proficiency with it while you hold it.
+Become Herbalism Kit.
 Condition/&ConditionManifoldToolHerbalismKitTitle=Manifold Tool: Herbalism Kit
-Condition/&ConditionManifoldToolHerbalismKitDescription=The Manifold Tool has taken the form of Herbalism Kit. You have proficiency with it while you hold it.
+Proficient with Herbalism Kit while held.
 Feature/&PowerManifoldToolPoisonersKitTitle=Poisoner's Kit
-Feature/&PowerManifoldToolPoisonersKitDescription=Transform the Manifold Tool into Poisoner's Kit. You have proficiency with it while you hold it.
+Become Poisoner's Kit.
 Condition/&ConditionManifoldToolPoisonersKitTitle=Manifold Tool: Poisoner's Kit
-Condition/&ConditionManifoldToolPoisonersKitDescription=The Manifold Tool has taken the form of Poisoner's Kit. You have proficiency with it while you hold it.
+Proficient with Poisoner's Kit while held.
 Feature/&PowerManifoldToolScrollKitTitle=Scroll Kit
-Feature/&PowerManifoldToolScrollKitDescription=Transform the Manifold Tool into Scroll Kit. You have proficiency with it while you hold it.
+Become Scroll Kit.
 Condition/&ConditionManifoldToolScrollKitTitle=Manifold Tool: Scroll Kit
-Condition/&ConditionManifoldToolScrollKitDescription=The Manifold Tool has taken the form of Scroll Kit. You have proficiency with it while you hold it.
+Proficient with Scroll Kit while held.
 Feature/&PowerManifoldToolEnchantingToolTitle=Enchanting Tool
-Feature/&PowerManifoldToolEnchantingToolDescription=Transform the Manifold Tool into Enchanting Tool. You have proficiency with it while you hold it.
+Become Enchanting Tool.
 Condition/&ConditionManifoldToolEnchantingToolTitle=Manifold Tool: Enchanting Tool
-Condition/&ConditionManifoldToolEnchantingToolDescription=The Manifold Tool has taken the form of Enchanting Tool. You have proficiency with it while you hold it.
+Proficient with Enchanting Tool while held.
 Feature/&ConditionAffinityRingOfWarmthChilledTitle=Moderate Cold
 Feature/&ConditionAffinityRingOfWarmthChilledDescription=You are immune to the Chilled condition caused by moderate cold weather.
 Feature/&ConditionAffinityRingOfWarmthFrozenTitle=Extreme Cold
