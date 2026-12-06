@@ -31,3 +31,4 @@ Reaction/&CustomReactionClearcastingDescription=Your spell attack scored a Criti
 Reaction/&CustomReactionClearcastingReactDescription=Cast the selected cantrip.
 Reaction/&CustomReactionClearcastingReactTitle=Cast Cantrip
 Reaction/&CustomReactionClearcastingTitle=Clearcasting
+Tag/&ColdCasterCantripSpecialTagTitle=Cold Caster Cantrip
