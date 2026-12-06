@@ -110,6 +110,24 @@ public static class ArchetypesPreviewModalPatcher
 
             gridLayoutGroup.constraintCount = columns;
             rectTransform.localScale = new Vector3(scale, scale, scale);
+
+            //localScale doesn't change the layout size, which left a big gap and made the modal taller than the screen
+            //so pin the table top and report the scaled height to the parent layout
+            var rows = Mathf.CeilToInt(count / (float)columns);
+            var height = gridLayoutGroup.padding.vertical +
+                         (rows * gridLayoutGroup.cellSize.y) +
+                         (Mathf.Max(0, rows - 1) * gridLayoutGroup.spacing.y);
+
+            rectTransform.pivot = new Vector2(rectTransform.pivot.x, 1f);
+
+            if (!__instance.subclassesTable.TryGetComponent<LayoutElement>(out var layoutElement))
+            {
+                layoutElement = __instance.subclassesTable.gameObject.AddComponent<LayoutElement>();
+            }
+
+            layoutElement.layoutPriority = 2;
+            layoutElement.minHeight = height * scale;
+            layoutElement.preferredHeight = height * scale;
         }
     }
 }
