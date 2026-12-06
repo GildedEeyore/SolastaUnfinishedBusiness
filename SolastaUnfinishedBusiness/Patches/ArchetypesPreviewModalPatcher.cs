@@ -89,23 +89,20 @@ public static class ArchetypesPreviewModalPatcher
             var gridLayoutGroup = __instance.subclassesTable.GetComponent<GridLayoutGroup>();
             var rectTransform = __instance.subclassesTable.GetComponent<RectTransform>();
             var count = subclasses.Count;
-            int columns;
-            float scale;
+            //the grid must fit the same room as the default 2 rows of 5, so pick the biggest scale that does:
+            //columns * scale stays about 4.8 wide and rows * scale stays within 2 default rows tall
+            var columns = 5;
+            var scale = 1f;
 
-            if (count > 30)
+            foreach (var candidate in new[] { 1f, 0.8f, 0.7f, 0.6f, 0.5f, 0.45f, 0.4f })
             {
-                columns = 8;
-                scale = 0.6f;
-            }
-            else if (count > 10)
-            {
-                columns = 6;
-                scale = 0.8f;
-            }
-            else
-            {
-                columns = 5;
-                scale = 1f;
+                scale = candidate;
+                columns = Mathf.Max(5, Mathf.FloorToInt((4.8f / candidate) + 0.001f));
+
+                if (Mathf.CeilToInt(count / (float)columns) * candidate <= 2f)
+                {
+                    break;
+                }
             }
 
             gridLayoutGroup.constraintCount = columns;
