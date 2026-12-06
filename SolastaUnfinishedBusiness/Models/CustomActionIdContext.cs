@@ -56,6 +56,7 @@ public static class CustomActionIdContext
         (Id)ExtraActionId.TacticalMasterToggle,
         (Id)ExtraActionId.ThunderousStrikeToggle,
         (Id)ExtraActionId.WeaponMasteryToggle,
+        (Id)ExtraActionId.WrapsOfUnarmedPowerToggle,
         (Id)ExtraActionId.ZenShotToggle,
         (Id)ExtraActionId.OathOfDemonHunterTrialMarkToggle,
     ];
@@ -408,6 +409,14 @@ public static class CustomActionIdContext
             .Create(MetamagicToggle, "PaladinSmiteToggle")
             .SetOrUpdateGuiPresentation(Category.Action)
             .SetActionId(ExtraActionId.PaladinSmiteToggle)
+            .OverrideClassName("Toggle")
+            .AddToDB();
+
+        ActionDefinitionBuilder
+            .Create(MetamagicToggle, "WrapsOfUnarmedPowerToggle")
+            .SetOrUpdateGuiPresentation(Category.Action)
+            .RequiresAuthorization()
+            .SetActionId(ExtraActionId.WrapsOfUnarmedPowerToggle)
             .OverrideClassName("Toggle")
             .AddToDB();
 

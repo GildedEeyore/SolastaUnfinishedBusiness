@@ -97,6 +97,7 @@ internal enum ExtraActionId
     OathOfDemonHunterTrialMarkToggle,
     OathOfDemonHunterHunterStep,
     NickMasteryAttack,
+    WrapsOfUnarmedPowerToggle,
     PrioritizeAction = 10000
 }
 
