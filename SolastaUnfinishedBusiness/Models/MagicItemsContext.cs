@@ -120,6 +120,7 @@ internal static class MagicItemsContext
         AdditionalMagicItemsContext.Load();
         MoreMagicItemsContext.Load();
         RareMagicItemsContext.Load();
+        WrapsOfUnarmedPowerContext.Load();
     }
 
     #region Goggles of Night

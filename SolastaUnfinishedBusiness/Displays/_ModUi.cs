@@ -556,6 +556,9 @@ internal static class ModUi
         "WizardTheurgy",
         "WizardTransmuter",
         "WizardWarMagic",
+        "WrapsOfUnarmedPowerPlus1",
+        "WrapsOfUnarmedPowerPlus2",
+        "WrapsOfUnarmedPowerPlus3",
         "WrathfulSmite",
         "YolandesRegalPresence"
     ];
