@@ -1014,6 +1014,8 @@ internal static class LightingAndObscurementContext
             // Darkness
 
             FeatureSetInvocationDevilsSight.FeatureSet.SetRange(SenseTruesight16, SenseDarkvision24);
+            BeyondDropsFeats.FeatureSetInfernalSight?.FeatureSet.SetRange(
+                BeyondDropsFeats.SenseInfernalSightDarkvision, BeyondDropsFeats.SenseInfernalSightTruesight);
             DevilsSight.GuiPresentation.description = "Invocation/&DevilsSightExtendedDescription";
 
             WayOfShadow.SpellDarkness.EffectDescription.EffectForms[1].ConditionForm.ConditionDefinition =
@@ -1087,6 +1089,8 @@ internal static class LightingAndObscurementContext
                 SenseBlindSight16,
                 SenseSeeInvisible16,
                 ConditionAffinityInvocationDevilsSight);
+            BeyondDropsFeats.FeatureSetInfernalSight?.FeatureSet.SetRange(
+                BeyondDropsFeats.SenseInfernalSightDarkvision, ConditionAffinityInvocationDevilsSight);
             DevilsSight.GuiPresentation.description = "Invocation/&DevilsSightDescription";
 
             WayOfShadow.SpellDarkness.EffectDescription.EffectForms[1].ConditionForm.ConditionDefinition =
