@@ -151,6 +151,20 @@ internal static class ValidatorsFeat
         };
     }
 
+    // the hero must already have a feat of the given family, e.g. any Planar Pact feat
+    [NotNull]
+    internal static Func<FeatDefinition, RulesetCharacterHero, (bool result, string output)> ValidateHasFeatOfFamily(
+        string familyTag, string featTitleKey)
+    {
+        return (_, hero) =>
+        {
+            var hasFeat = hero.TrainedFeats.Any(x => x.HasFamilyTag && x.FamilyTag == familyTag);
+            var guiFormat = Gui.Format("Tooltip/&PreReqMustKnow", Gui.Localize(featTitleKey));
+
+            return hasFeat ? (true, guiFormat) : (false, Gui.Colorize(guiFormat, Gui.ColorFailure));
+        };
+    }
+
     [NotNull]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Func<FeatDefinition, RulesetCharacterHero, (bool result, string output)> ValidateHasFeature(
