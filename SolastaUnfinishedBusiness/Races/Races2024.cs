@@ -309,15 +309,18 @@ internal static class Races2024Builder
     // Human
     //
 
+    private static FeatureDefinitionPointPool _pointPoolHumanVersatile;
+
     private static void LoadHuman()
     {
-        var pointPoolFeat = FeatureDefinitionPointPoolBuilder
+        // restricted choices are filled by LateLoadHuman: the origin feats do not exist yet when races load
+        _pointPoolHumanVersatile = FeatureDefinitionPointPoolBuilder
             .Create($"PointPoolHumanVersatile{Suffix}")
             .SetGuiPresentation(Category.Feature)
             .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
-            .RestrictChoices(
-                [.. ArcanaUnleashedFeats.OriginFeatChoices, .. Tabletop2024Context.GetOriginFeatNames().Distinct()])
             .AddToDB();
+
+        var pointPoolFeat = _pointPoolHumanVersatile;
 
         NewRace(Human, "Human", true,
             MoveModeMove6,
@@ -325,6 +328,21 @@ internal static class Races2024Builder
             Languages,
             Group("HumanSkillful", FlexibleBackgroundsContext.SkillOne),
             pointPoolFeat);
+    }
+
+    // feats are created late, so the Versatile pool can only list every Origin feat once they all exist
+    internal static void LateLoadHuman()
+    {
+        if (_pointPoolHumanVersatile == null)
+        {
+            return;
+        }
+
+        _pointPoolHumanVersatile.RestrictedChoices.SetRange(
+            ArcanaUnleashedFeats.OriginFeatChoices
+                .Concat(Tabletop2024Context.GetOriginFeatNames())
+                .Distinct()
+                .OrderBy(x => x));
     }
 
     //
