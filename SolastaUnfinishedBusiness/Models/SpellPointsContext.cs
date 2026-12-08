@@ -42,6 +42,7 @@ internal static class SpellPointsContext
                 SpellPointsOneThirdCastingSlots),
             (InventorClass.SpellCasting.Name, SharedSpellsContext.HalfRoundUpCastingSlots,
                 SpellPointsHalfRoundUpCastingSlots),
+            (PsionClass.SpellCasting.Name, SharedSpellsContext.FullCastingSlots, SpellPointsFullCastingSlots),
             (RoguishArcaneScoundrel.CastSpellName, SharedSpellsContext.OneThirdCastingSlots,
                 SpellPointsOneThirdCastingSlots),
             (MartialSpellShield.CastSpellName, SharedSpellsContext.OneThirdCastingSlots,

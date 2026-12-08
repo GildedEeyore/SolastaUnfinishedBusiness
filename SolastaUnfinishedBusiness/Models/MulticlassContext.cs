@@ -211,6 +211,15 @@ internal static class MulticlassContext
     {
         const string INVENTOR_NAME = InventorClass.ClassName;
 
+        if (DatabaseHelper.TryGetDefinition<CharacterClassDefinition>(PsionClass.ClassName, out var psionClass))
+        {
+            FeaturesToExclude.Add(psionClass,
+            [
+                DatabaseHelper.GetDefinition<FeatureDefinitionPointPool>("PointPoolPsionSkills"),
+                DatabaseHelper.GetDefinition<FeatureDefinitionProficiency>("ProficiencyPsionSavingThrow")
+            ]);
+        }
+
         if (DatabaseHelper.TryGetDefinition<CharacterClassDefinition>(INVENTOR_NAME, out var inventorClass))
         {
             FeaturesToExclude.Add(inventorClass,

@@ -1,0 +1,12 @@
+Condition/&ConditionPsionPsykineticDestructiveTranceDescription=You have a Fly Speed of 20 feet and can hover.
+Condition/&ConditionPsionPsykineticDestructiveTranceTitle=Destructive Trance
+Feature/&FeatureSetPsionPsykineticTelekineticTechniquesDescription=You can use Telekinetic Propel without expending a Psionic Energy Die. The target is moved by the average roll of a d4 times 5 feet.
+Feature/&FeatureSetPsionPsykineticTelekineticTechniquesTitle=Telekinetic Techniques
+Feature/&PowerPsionPsykineticDestructiveTranceDescription=On your turn, you can expend one Psionic Energy Die to enter a destructive state. For the next 10 minutes, you gain a Fly Speed of 20 feet and can hover.
+Feature/&PowerPsionPsykineticDestructiveTranceTitle=Destructive Trance
+Feature/&PowerPsionPsykineticTelekineticTechniquesPullDescription=Force a creature within 30 feet to succeed on a Strength saving throw or be pulled 10 feet toward you.
+Feature/&PowerPsionPsykineticTelekineticTechniquesPullTitle=Telekinetic Propel: Pull (Technique)
+Feature/&PowerPsionPsykineticTelekineticTechniquesPushDescription=Force a creature within 30 feet to succeed on a Strength saving throw or be pushed 10 feet away from you.
+Feature/&PowerPsionPsykineticTelekineticTechniquesPushTitle=Telekinetic Propel: Push (Technique)
+Subclass/&PsionPsykineticDescription=A Psykinetic controls their psionic powers like a malleable force. They bend their telekinetic energies into sturdy barriers and strike with the force of a battering ram.
+Subclass/&PsionPsykineticTitle=Psykinetic

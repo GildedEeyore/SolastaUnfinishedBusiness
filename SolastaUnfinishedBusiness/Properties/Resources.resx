@@ -3385,4 +3385,39 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
+  <data name="Psion" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Classes/Psion.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionPictogram" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Classes/PsionPictogram.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionMetamorph" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Subclasses/PsionMetamorph.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionPsykinetic" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Subclasses/PsionPsykinetic.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionTelepath" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Subclasses/PsionTelepath.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="LifeSiphon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/LifeSiphon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="TelekineticFling" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/TelekineticFling.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>

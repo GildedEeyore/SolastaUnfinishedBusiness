@@ -298,6 +298,7 @@ internal static class SpellsContext
         RegisterSpell(BuildStarryWisp(), 0, SpellListBard, SpellListDruid);
         RegisterSpell(BuildTollTheDead(), 0, SpellListCleric, SpellListWarlock, SpellListWizard);
         RegisterSpell(ThornyVines, 0, SpellListDruid, spellListInventorClass);
+        RegisterSpell(BuildTelekineticFling(), 0);
         RegisterSpell(BuildThunderStrike(), 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWarlock,
             SpellListWizard, spellListInventorClass);
         RegisterSpell(Wrack, 0, SpellListCleric);
@@ -305,6 +306,7 @@ internal static class SpellsContext
         // 1st level
         RegisterSpell(CausticZap, 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(Command, 0, SpellListBard, SpellListPaladin, SpellListCleric);
+        RegisterSpell(BuildLifeSiphon(), 0);
         RegisterSpell(BuildChaosBolt(), 0, SpellListSorcerer);
         RegisterSpell(ChromaticOrb, 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(DissonantWhispers, 0, SpellListBard);
@@ -538,6 +540,12 @@ internal static class SpellsContext
         if (!Spells.TryAdd(spellDefinition))
         {
             return;
+        }
+
+        // spells added by this mod to the Psion spell list
+        if (PsionClass.ModSpellNames.Contains(spellDefinition.Name))
+        {
+            registeredSpellLists = [.. registeredSpellLists, PsionClass.SpellList];
         }
 
         for (var i = 0; i < registeredSpellLists.Length; i++)

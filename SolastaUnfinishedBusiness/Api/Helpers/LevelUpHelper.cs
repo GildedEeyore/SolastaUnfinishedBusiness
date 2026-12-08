@@ -113,6 +113,7 @@ internal static class LevelUpHelper
         levelUpData.GrantedItems = [];
 
         DatabaseHelper.TryGetDefinition<CharacterClassDefinition>(InventorClass.ClassName, out var inventorClass);
+        DatabaseHelper.TryGetDefinition<CharacterClassDefinition>(PsionClass.ClassName, out var psionClass);
 
         // Holy Symbol
         var required = (
@@ -136,14 +137,16 @@ internal static class LevelUpHelper
                 levelUpData.SelectedClass == Sorcerer ||
                 levelUpData.SelectedClass == Warlock ||
                 levelUpData.SelectedClass == Wizard ||
-                (inventorClass && levelUpData.SelectedClass == inventorClass)
+                (inventorClass && levelUpData.SelectedClass == inventorClass) ||
+                (psionClass && levelUpData.SelectedClass == psionClass)
             ) &&
             !(
                 classesAndLevels.ContainsKey(Ranger) ||
                 classesAndLevels.ContainsKey(Sorcerer) ||
                 classesAndLevels.ContainsKey(Warlock) ||
                 classesAndLevels.ContainsKey(Wizard) ||
-                (inventorClass && classesAndLevels.ContainsKey(inventorClass))
+                (inventorClass && classesAndLevels.ContainsKey(inventorClass)) ||
+                (psionClass && classesAndLevels.ContainsKey(psionClass))
             );
 
         if (required)
