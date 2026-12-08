@@ -273,6 +273,7 @@ internal static class DocumentationContext
         new()
         {
             { InventorClass.SpellList, InventorClass.Class },
+            { PsionClass.SpellList, PsionClass.Class },
             { SpellListBard, Bard },
             { SpellListCleric, Cleric },
             { SpellListDruid, Druid },

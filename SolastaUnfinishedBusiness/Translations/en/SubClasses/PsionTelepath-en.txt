@@ -1,0 +1,10 @@
+Condition/&ConditionPsionTelepathBulwarkMindDescription=You have resistance to psychic damage and add a roll of your Psionic Energy Die to Intelligence, Wisdom and Charisma saving throws.
+Condition/&ConditionPsionTelepathBulwarkMindTitle=Bulwark Mind
+Feature/&FeaturePsionTelepathTelepathicBolsteringDescription=When you or a creature you can see within 30 feet of you misses with an attack roll, you can take a reaction to expend one Psionic Energy Die. Roll the die and add the number rolled to the d20, potentially turning a miss into a hit. The die is expended only if the attack hits.
+Feature/&FeaturePsionTelepathTelepathicBolsteringTitle=Telepathic Bolstering
+Feature/&FeaturePsionTelepathTelepathicDistractionDescription=When a creature you can see within 30 feet of you hits with an attack roll, you can take a reaction to roll one Psionic Energy Die and subtract the number rolled from the attack roll, potentially causing the attack to miss. The die is expended only if the attack misses.
+Feature/&FeaturePsionTelepathTelepathicDistractionTitle=Telepathic Distraction
+Feature/&PowerPsionTelepathBulwarkMindDescription=On your turn, you can expend one Psionic Energy Die to strengthen your mind and enter a fortified state. For the next 10 minutes, you have resistance to psychic damage; and whenever you make an Intelligence, Wisdom or Charisma saving throw, you add a roll of your Psionic Energy Die to the save. Rolling the die doesn't expend it. You can't use this benefit while incapacitated.
+Feature/&PowerPsionTelepathBulwarkMindTitle=Bulwark Mind
+Subclass/&PsionTelepathDescription=Telepaths are masters of mind magic. They use their psionic powers for all matters of the mind, whether they bolster the mental defenses of allies or probe the thoughts of others undetected.
+Subclass/&PsionTelepathTitle=Telepath

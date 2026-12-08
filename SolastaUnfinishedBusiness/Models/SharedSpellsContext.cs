@@ -39,7 +39,8 @@ internal static class SharedSpellsContext
         { Wizard.Name, CasterProgression.Full },
         { Paladin.Name, CasterProgression.Half },
         { Ranger.Name, CasterProgression.Half },
-        { InventorClass.ClassName, CasterProgression.HalfRoundUp }
+        { InventorClass.ClassName, CasterProgression.HalfRoundUp },
+        { PsionClass.ClassName, CasterProgression.Full }
     };
 
     internal static readonly Dictionary<string, CasterProgression> SubclassCasterType = new()

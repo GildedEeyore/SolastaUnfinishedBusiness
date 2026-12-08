@@ -26,6 +26,7 @@ internal static class ClassesContext
     internal static void Load()
     {
         InventorClass.Build();
+        PsionClass.Build();
 
         SwitchBarbarianFightingStyle();
         SwitchBardScimitarSpecialization();
