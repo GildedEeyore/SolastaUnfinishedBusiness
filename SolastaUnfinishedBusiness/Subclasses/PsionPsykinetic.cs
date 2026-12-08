@@ -75,7 +75,7 @@ public sealed class PsionPsykinetic : AbstractSubclass
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
-            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.MartialForceKnight, 256))
+            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionPsykinetic, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques)
             .AddFeaturesAtLevel(6, powerDestructiveTrance)
             .AddToDB();

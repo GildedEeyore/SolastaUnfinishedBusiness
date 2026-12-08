@@ -77,7 +77,7 @@ public sealed class PsionMetamorph : AbstractSubclass
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
-            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.WizardTransmuter, 256))
+            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionMetamorph, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, powerMutableForm)
             .AddFeaturesAtLevel(6,
                 FeatureDefinitionAttributeModifiers.AttributeModifierFighterExtraAttack, powerFleshWeaver)

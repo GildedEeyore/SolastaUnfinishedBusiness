@@ -12,6 +12,8 @@ using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Validators;
+using SolastaUnfinishedBusiness.CustomUI;
+using Resources = SolastaUnfinishedBusiness.Properties.Resources;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.CharacterClassDefinitions;
@@ -77,9 +79,9 @@ internal static class PsionClass
     {
         var builder = CharacterClassDefinitionBuilder
             .Create(ClassName)
-            .SetGuiPresentation(Category.Class, Sorcerer.GuiPresentation.SpriteReference, hidden: true)
+            .SetGuiPresentation(Category.Class, Sprites.GetSprite(ClassName, Resources.Psion, 1024, 576), hidden: true)
             .SetAnimationId(AnimationDefinitions.ClassAnimationId.Wizard)
-            .SetPictogram(Sorcerer.ClassPictogramReference);
+            .SetPictogram(Sprites.GetSprite("PsionPictogram", Resources.PsionPictogram, 128));
 
         Wizard.personalityFlagOccurences
             .ForEach(fo => builder.AddPersonality(fo.personalityFlag, fo.weight));
@@ -304,6 +306,29 @@ internal static class PsionClass
     }
 
     // true if the action is a Psion spell, optionally restricted to some schools of magic
+    // called on RulesetCharacter.IsComponentVerbalValid, IsComponentSomaticValid and IsComponentMaterialValid
+    // Psionic Spellcasting: Psion spells can be cast without Verbal, Somatic or Material components
+    internal static void ValidatePsionicSpellcasting(
+        RulesetCharacter caster, SpellDefinition spell, bool isMaterial, ref bool result, ref string failure)
+    {
+        if (result ||
+            caster.GetClassSpellRepertoire(Class)?.HasKnowledgeOfSpell(spell) != true)
+        {
+            return;
+        }
+
+        // costly or consumed material components are still required
+        if (isMaterial &&
+            spell.MaterialComponentType == MaterialComponentType.Specific &&
+            (spell.SpecificMaterialComponentCostGp > 0 || spell.SpecificMaterialComponentConsumed))
+        {
+            return;
+        }
+
+        result = true;
+        failure = string.Empty;
+    }
+
     internal static bool IsPsionSpell(
         CharacterAction action, out RulesetEffectSpell activeSpell, params string[] schools)
     {

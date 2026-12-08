@@ -92,7 +92,7 @@ public sealed class PsionTelepath : AbstractSubclass
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
-            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.SorcererPsion, 256))
+            .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionTelepath, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, featureTelepathicDistraction)
             .AddFeaturesAtLevel(6, powerBulwarkMind)
             .AddFeaturesAtLevel(10, featureTelepathicBolstering)

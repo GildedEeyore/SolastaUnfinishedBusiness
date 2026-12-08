@@ -62,6 +62,76 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] TelekineticFling {
+            get {
+                object obj = ResourceManager.GetObject("TelekineticFling", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] LifeSiphon {
+            get {
+                object obj = ResourceManager.GetObject("LifeSiphon", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionTelepath {
+            get {
+                object obj = ResourceManager.GetObject("PsionTelepath", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionPsykinetic {
+            get {
+                object obj = ResourceManager.GetObject("PsionPsykinetic", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionMetamorph {
+            get {
+                object obj = ResourceManager.GetObject("PsionMetamorph", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionPictogram {
+            get {
+                object obj = ResourceManager.GetObject("PsionPictogram", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] Psion {
+            get {
+                object obj = ResourceManager.GetObject("Psion", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] DomainShadow {
             get {
                 object obj = ResourceManager.GetObject("DomainShadow", resourceCulture);
