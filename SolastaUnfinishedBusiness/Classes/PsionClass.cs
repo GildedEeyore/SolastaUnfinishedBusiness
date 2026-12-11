@@ -190,7 +190,7 @@ internal static class PsionClass
             .AddFeaturesAtLevel(1, SpellCasting, BuildPsionicPower(), BuildTelekineticPropel())
 
             // Level 2
-            .AddFeaturesAtLevel(2, BuildDisciplineLearn(2))
+            .AddFeaturesAtLevel(2, BuildDisciplineLearn(2, 2))
 
             // Level 3
             .AddFeaturesAtLevel(3, SubclassChoice)
@@ -203,19 +203,19 @@ internal static class PsionClass
             .AddFeaturesAtLevel(19, FeatureDefinitionFeatureSets.FeatureSetAbilityScoreChoice)
 
             // Level 5
-            .AddFeaturesAtLevel(5, BuildDiceIncrease(5), BuildDisciplineLearn(1), BuildPsionicRestoration())
+            .AddFeaturesAtLevel(5, BuildDiceIncrease(5), BuildDisciplineLearn(5, 1), BuildPsionicRestoration())
 
             // Level 9
             .AddFeaturesAtLevel(9, BuildDiceIncrease(9))
 
             // Level 10
-            .AddFeaturesAtLevel(10, BuildDisciplineLearn(1))
+            .AddFeaturesAtLevel(10, BuildDisciplineLearn(10, 1))
 
             // Level 13
-            .AddFeaturesAtLevel(13, BuildDiceIncrease(13), BuildDisciplineLearn(1))
+            .AddFeaturesAtLevel(13, BuildDiceIncrease(13), BuildDisciplineLearn(13, 1))
 
             // Level 17
-            .AddFeaturesAtLevel(17, BuildDiceIncrease(17), BuildDisciplineLearn(1))
+            .AddFeaturesAtLevel(17, BuildDiceIncrease(17), BuildDisciplineLearn(17, 1))
 
             // Level 18
             .AddFeaturesAtLevel(18, BuildPsionicReserves());
@@ -569,10 +569,10 @@ internal static class PsionClass
             .AddToDB();
     }
 
-    private static FeatureDefinitionCustomInvocationPool BuildDisciplineLearn(int points)
+    private static FeatureDefinitionCustomInvocationPool BuildDisciplineLearn(int level, int points)
     {
         return CustomInvocationPoolDefinitionBuilder
-            .Create($"InvocationPoolPsionDisciplineLearn{points}")
+            .Create($"InvocationPoolPsionDisciplineLearn{level:00}")
             .SetGuiPresentation($"InvocationPoolPsionicDisciplineLearn{points}", Category.Feature)
             .Setup(InvocationPoolTypeCustom.Pools.PsionicDiscipline, points)
             .AddToDB();
