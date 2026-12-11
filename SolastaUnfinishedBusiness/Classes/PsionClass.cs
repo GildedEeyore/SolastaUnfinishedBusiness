@@ -268,6 +268,41 @@ internal static class PsionClass
         }
 
         feature.AutoPreparedSpellsGroups.Sort((a, b) => a.ClassLevel.CompareTo(b.ClassLevel));
+
+        // list the expanded spells by spell level
+        foreach (var group in feature.AutoPreparedSpellsGroups)
+        {
+            group.SpellsList = group.SpellsList.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle()).ToList();
+        }
+    }
+
+    // a power that casts the spell without a spell slot by expending Psionic Energy Dice
+    internal static FeatureDefinitionPowerSharedPool BuildSpellPower(
+        string name, SpellDefinition spell, int dice, int durationMinutes, int radiusCells = 0)
+    {
+        var builder = EffectDescriptionBuilder.Create(spell.EffectDescription);
+
+        builder.SetDurationData(DurationType.Minute, durationMinutes);
+
+        var effect = builder.Build();
+
+        if (radiusCells > 0)
+        {
+            effect.targetParameter = radiusCells;
+        }
+
+        if (effect.HasSavingThrow)
+        {
+            effect.difficultyClassComputation = EffectDifficultyClassComputation.AbilityScoreAndProficiency;
+            effect.savingThrowDifficultyAbility = AttributeDefinitions.Intelligence;
+        }
+
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feature, spell)
+            .SetSharedPool(ActivationTime.Action, PowerPsionicEnergyDice, dice)
+            .SetEffectDescription(effect)
+            .AddToDB();
     }
 
     internal static DieType GetDieType(RulesetCharacter character)

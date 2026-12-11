@@ -225,9 +225,15 @@ internal static class PsionDisciplines
 
     internal static void InflictPsychicDamage(GameLocationCharacter attacker, GameLocationCharacter target, int amount)
     {
+        InflictDamage(attacker, target, amount, DamageTypePsychic);
+    }
+
+    internal static void InflictDamage(
+        GameLocationCharacter attacker, GameLocationCharacter target, int amount, string damageType)
+    {
         var damageForm = new DamageForm
         {
-            DamageType = DamageTypePsychic, DieType = DieType.D1, DiceNumber = 0, BonusDamage = amount
+            DamageType = damageType, DieType = DieType.D1, DiceNumber = 0, BonusDamage = amount
         };
         var applyFormsParams = new RulesetImplementationDefinitions.ApplyFormsParams
         {
@@ -239,7 +245,7 @@ internal static class PsionDisciplines
         RulesetActor.InflictDamage(
             amount,
             damageForm,
-            DamageTypePsychic,
+            damageType,
             applyFormsParams,
             target.RulesetActor,
             false,

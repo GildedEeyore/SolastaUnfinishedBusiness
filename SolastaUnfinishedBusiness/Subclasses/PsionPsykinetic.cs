@@ -1,4 +1,8 @@
+using System.Collections;
+using System.Collections.Generic;
 using JetBrains.Annotations;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -16,6 +20,8 @@ public sealed class PsionPsykinetic : AbstractSubclass
     private const string Name = "PsionPsykinetic";
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
+
+    private static ConditionDefinition _conditionCrushSlowed;
 
     public PsionPsykinetic()
     {
@@ -73,11 +79,40 @@ public sealed class PsionPsykinetic : AbstractSubclass
                     .Build())
             .AddToDB();
 
+        // Enhanced Telekinetic Crush (level 10)
+
+        _conditionCrushSlowed = ConditionDefinitionBuilder
+            .Create($"Condition{Name}EnhancedTelekineticCrush")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionSlowed)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(
+                FeatureDefinitionMovementAffinityBuilder
+                    .Create($"MovementAffinity{Name}EnhancedTelekineticCrush")
+                    .SetGuiPresentationNoContent(true)
+                    .SetBaseSpeedMultiplicativeModifier(0.5f)
+                    .AddToDB())
+            .AddToDB();
+
+        var featureEnhancedTelekineticCrush = FeatureDefinitionBuilder
+            .Create($"Feature{Name}EnhancedTelekineticCrush")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        featureEnhancedTelekineticCrush.AddCustomSubFeatures(
+            new MagicEffectFinishedByMeEnhancedTelekineticCrush(featureEnhancedTelekineticCrush));
+
+        // Heightened Telekinesis (level 14)
+
+        var powerHeightenedTelekinesis = PsionClass.BuildSpellPower(
+            $"Power{Name}HeightenedTelekinesis", GetDefinition<SpellDefinition>("Telekinesis"), 4, 1);
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionPsykinetic, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques)
             .AddFeaturesAtLevel(6, powerDestructiveTrance)
+            .AddFeaturesAtLevel(10, featureEnhancedTelekineticCrush)
+            .AddFeaturesAtLevel(14, powerHeightenedTelekinesis)
             .AddToDB();
     }
 
@@ -95,5 +130,70 @@ public sealed class PsionPsykinetic : AbstractSubclass
         PsionClass.AddLateAutoPreparedSpells(
             _autoPreparedSpells,
             (3, "CloudOfDaggers"), (5, "TelekineticCrush"), (9, "Telekinesis"), (9, "WallOfForce"));
+    }
+
+    //
+    // Enhanced Telekinetic Crush
+    //
+
+    private sealed class MagicEffectFinishedByMeEnhancedTelekineticCrush(FeatureDefinition feature)
+        : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
+                actionCastSpell.ActiveSpell.SpellDefinition.Name != "TelekineticCrush" ||
+                rulesetAttacker.GetSubclassLevel(PsionClass.Class, Name) < 10 ||
+                targets.Count == 0)
+            {
+                yield break;
+            }
+
+            var spent = false;
+            var bonus = 0;
+
+            yield return PsionClass.PromptPsionicDice(
+                attacker,
+                attacker,
+                "CustomReactionPsionicDisciplineEnhancedTelekineticCrushDescription",
+                1,
+                count =>
+                {
+                    spent = true;
+                    bonus = PsionClass.RollPsionicDice(rulesetAttacker, count, feature.GuiPresentation.Title);
+                });
+
+            if (!spent)
+            {
+                yield break;
+            }
+
+            foreach (var target in targets)
+            {
+                if (target.RulesetActor is not { IsDeadOrDyingOrUnconscious: false })
+                {
+                    continue;
+                }
+
+                PsionDisciplines.InflictDamage(attacker, target, bonus, DamageTypeForce);
+
+                // Speed is halved until the start of your next turn
+                target.RulesetCharacter.AddConditionOfCategory(
+                    AttributeDefinitions.TagEffect,
+                    RulesetCondition.CreateActiveCondition(
+                        target.RulesetCharacter.Guid,
+                        _conditionCrushSlowed,
+                        DurationType.Round,
+                        1,
+                        TurnOccurenceType.StartOfTurn,
+                        rulesetAttacker.Guid,
+                        rulesetAttacker.CurrentFaction.Name));
+            }
+        }
     }
 }

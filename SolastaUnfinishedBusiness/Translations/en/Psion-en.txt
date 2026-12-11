@@ -76,3 +76,4 @@ Stage/&SubclassSelectionStagePsionSubclassHeader=Select Psion Subclass
 Stage/&SubclassSelectionStagePsionSubclassTitle=Psion Subclass
 Subclass/&PsionSubclassDescription=Choose a Psion subclass, a specialization that grants you features at certain Psion levels.
 Subclass/&PsionSubclassTitle=Psion Subclass
+Reaction/&CustomReactionPsionicDisciplineEnhancedTelekineticCrushDescription=You cast Telekinetic Crush. You can expend a Psionic Energy Die to halve the Speed of the targets until the start of your next turn and deal extra force damage equal to the number rolled.
