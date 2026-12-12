@@ -62,6 +62,36 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] PsionVisceraLauncher {
+            get {
+                object obj = ResourceManager.GetObject("PsionVisceraLauncher", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionFleshMaul {
+            get {
+                object obj = ResourceManager.GetObject("PsionFleshMaul", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionBoneBlade {
+            get {
+                object obj = ResourceManager.GetObject("PsionBoneBlade", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] PsionDisciplinePsionicGuards {
             get {
                 object obj = ResourceManager.GetObject("PsionDisciplinePsionicGuards", resourceCulture);

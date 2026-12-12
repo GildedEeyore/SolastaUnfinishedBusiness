@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
-using UnityEngine.AddressableAssets;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
@@ -27,8 +26,14 @@ public sealed class PsionMetamorph : AbstractSubclass
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
 
-    private static readonly List<string> MutableFormConditions = [];
-    private static readonly List<string> ImprovedMutableFormConditions = [];
+    private static ConditionDefinition _conditionMutableForm;
+    private static ConditionDefinition _conditionFleshWeaver;
+    private static ConditionDefinition _conditionStride;
+    private static ConditionDefinition _conditionFlexibility;
+
+    private static readonly Dictionary<string, ConditionDefinition> StonyConditions = new();
+
+    private static readonly List<ConditionDefinition> OrganicWeaponConditions = [];
 
     public PsionMetamorph()
     {
@@ -46,53 +51,46 @@ public sealed class PsionMetamorph : AbstractSubclass
             .AddPreparedSpellGroup(9, SpellDefinitions.Contagion, SpellDefinitions.MassCureWounds)
             .AddToDB();
 
-        // Mutable Form
+        // Mutable Form: Flesh Weaver (level 6) and Improved Mutable Form (level 10) are offered when it is used
 
-        var conditionMutableForm = BuildMutableFormCondition($"Condition{Name}MutableForm", false);
-        var conditionMutableFormFleshWeaver = BuildMutableFormCondition($"Condition{Name}FleshWeaver", true);
+        BuildConditions();
 
         var powerMutableForm = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}MutableForm")
-            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128))
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128))
             .SetSharedPool(ActivationTime.BonusAction, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
                     .SetDurationData(DurationType.Minute, 1)
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionMutableForm))
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(_conditionMutableForm))
                     .SetParticleEffectParameters(SpellDefinitions.Longstrider)
                     .Build())
             .AddToDB();
 
-        powerMutableForm.AddCustomSubFeatures(new PowerOrSpellFinishedByMeMutableForm(1));
+        powerMutableForm.AddCustomSubFeatures(
+            new PowerOrSpellFinishedByMeMutableForm(),
+            new ModifyEffectDescriptionImprovedMutableForm());
 
-        // Flesh Weaver
+        // Organic Weapons
 
-        var powerFleshWeaver = FeatureDefinitionPowerSharedPoolBuilder
-            .Create($"Power{Name}FleshWeaver")
-            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionFleshWeaver", Resources.PsionFleshWeaver, 128))
-            .SetSharedPool(ActivationTime.BonusAction, PsionClass.PowerPsionicEnergyDice, 2)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Minute, 1)
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionMutableFormFleshWeaver))
-                    .SetParticleEffectParameters(SpellDefinitions.Longstrider)
-                    .Build())
+        var featureSetOrganicWeapons = BuildOrganicWeapons();
+
+        // Flesh Weaver (level 6)
+
+        var featureFleshWeaver = FeatureDefinitionBuilder
+            .Create($"Feature{Name}FleshWeaver")
+            .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        powerFleshWeaver.AddCustomSubFeatures(new PowerOrSpellFinishedByMeMutableForm(2));
+        // Improved Mutable Form (level 10)
 
-        // Improved Mutable Form (level 10): the duration becomes 10 minutes and you choose one more benefit
-
-        var modifyDuration = new ModifyEffectDescriptionImprovedMutableForm();
-
-        powerMutableForm.AddCustomSubFeatures(modifyDuration);
-        powerFleshWeaver.AddCustomSubFeatures(modifyDuration);
-
-        var featureSetImprovedMutableForm = BuildImprovedMutableForm();
+        var featureImprovedMutableForm = FeatureDefinitionBuilder
+            .Create($"Feature{Name}ImprovedMutableForm")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
 
         // Life-Bending Weapons (level 14)
 
@@ -101,15 +99,16 @@ public sealed class PsionMetamorph : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        featureLifeBendingWeapons.AddCustomSubFeatures(new PhysicalAttackFinishedByMeLifeBendingWeapons(featureLifeBendingWeapons));
+        featureLifeBendingWeapons.AddCustomSubFeatures(
+            new PhysicalAttackFinishedByMeLifeBendingWeapons(featureLifeBendingWeapons));
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionMetamorph, 256))
-            .AddFeaturesAtLevel(3, _autoPreparedSpells, powerMutableForm)
+            .AddFeaturesAtLevel(3, _autoPreparedSpells, powerMutableForm, featureSetOrganicWeapons)
             .AddFeaturesAtLevel(6,
-                FeatureDefinitionAttributeModifiers.AttributeModifierFighterExtraAttack, powerFleshWeaver)
-            .AddFeaturesAtLevel(10, featureSetImprovedMutableForm)
+                FeatureDefinitionAttributeModifiers.AttributeModifierFighterExtraAttack, featureFleshWeaver)
+            .AddFeaturesAtLevel(10, featureImprovedMutableForm)
             .AddFeaturesAtLevel(14, featureLifeBendingWeapons)
             .AddToDB();
     }
@@ -129,114 +128,60 @@ public sealed class PsionMetamorph : AbstractSubclass
             _autoPreparedSpells, (3, "AlterSelf"), (5, "AuraOfLife"), (7, "Polymorph"));
     }
 
-    private static ConditionDefinition BuildMutableFormCondition(string name, bool fleshWeaver)
-    {
-        MutableFormConditions.Add(name);
+    //
+    // Mutable Form and its improvements
+    //
 
-        var condition = ConditionDefinitionBuilder
-            .Create(name)
-            .SetGuiPresentation(
-                fleshWeaver ? $"Condition{Name}FleshWeaver" : $"Condition{Name}MutableForm",
-                Category.Condition,
-                ConditionDefinitions.ConditionLongstrider)
+    private static void BuildConditions()
+    {
+        _conditionMutableForm = ConditionDefinitionBuilder
+            .Create($"Condition{Name}MutableForm")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionLongstrider)
             .SetPossessive()
             .SetFeatures(
                 FeatureDefinitionMovementAffinityBuilder
-                    .Create($"MovementAffinity{name}")
+                    .Create($"MovementAffinity{Name}MutableForm")
                     .SetGuiPresentationNoContent(true)
                     .SetBaseSpeedAdditiveModifier(1)
                     .AddToDB())
             .AddCustomSubFeatures(new ModifyWeaponAttackModeMutableForm())
             .AddToDB();
 
-        if (!fleshWeaver)
-        {
-            return condition;
-        }
-
-        condition.Features.Add(
-            FeatureDefinitionAttributeModifierBuilder
-                .Create($"AttributeModifier{name}")
-                .SetGuiPresentationNoContent(true)
-                .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
-                    AttributeDefinitions.ArmorClass, 2)
-                .AddToDB());
-
-        return condition;
-    }
-
-    private static AssetReferenceSprite SubPowerSprite(string suffix)
-    {
-        return suffix switch
-        {
-            "StonyEpidermis" => Sprites.GetSprite("PsionStonyEpidermis", Resources.PsionStonyEpidermis, 128),
-            "SuperiorStride" => Sprites.GetSprite("PsionSuperiorStride", Resources.PsionSuperiorStride, 128),
-            _ => Sprites.GetSprite("PsionUnnaturalFlexibility", Resources.PsionUnnaturalFlexibility, 128)
-        };
-    }
-
-    private static bool CanChooseImprovedBenefit(RulesetCharacter character)
-    {
-        return character.GetSubclassLevel(PsionClass.Class, Name) >= 10 &&
-               character.HasAnyConditionOfType(MutableFormConditions.ToArray()) &&
-               !character.HasAnyConditionOfType(ImprovedMutableFormConditions.ToArray());
-    }
-
-    private static FeatureDefinitionFeatureSet BuildImprovedMutableForm()
-    {
-        var powerImproved = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}ImprovedMutableForm")
-            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128), hidden: true)
-            .SetUsesFixed(ActivationTime.NoCost)
+        // Flesh Weaver: Organic Defense
+        _conditionFleshWeaver = ConditionDefinitionBuilder
+            .Create($"Condition{Name}FleshWeaver")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionAttributeModifierBuilder
+                    .Create($"AttributeModifier{Name}FleshWeaver")
+                    .SetGuiPresentationNoContent(true)
+                    .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
+                        AttributeDefinitions.ArmorClass, 2)
+                    .AddToDB())
             .AddToDB();
 
-        var subPowers = new List<FeatureDefinitionPower>();
-
-        FeatureDefinitionPower BuildSubPower(string suffix, params FeatureDefinition[] features)
-        {
-            var condition = ConditionDefinitionBuilder
-                .Create($"Condition{Name}{suffix}")
-                .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
-                .SetPossessive()
-                .SetFeatures(features)
-                .AddToDB();
-
-            ImprovedMutableFormConditions.Add(condition.Name);
-
-            var subPower = FeatureDefinitionPowerBuilder
-                .Create($"Power{Name}{suffix}")
-                .SetGuiPresentation(Category.Feature, SubPowerSprite(suffix), hidden: true)
-                .SetUsesFixed(ActivationTime.NoCost)
-                .SetShowCasting(false)
-                .SetEffectDescription(
-                    EffectDescriptionBuilder
-                        .Create()
-                        .SetDurationData(DurationType.Minute, 10)
-                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                        .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
-                        .Build())
-                .AddCustomSubFeatures(
-                    ModifyPowerVisibility.Hidden,
-                    new ValidatorsValidatePowerUse(CanChooseImprovedBenefit))
-                .AddToDB();
-
-            subPowers.Add(subPower);
-
-            return subPower;
-        }
-
         // Stony Epidermis: advantage on concentration saves and resistance to one chosen damage type
-        var damageTypes = new[]
-        {
-            DamageTypeAcid, DamageTypeBludgeoning, DamageTypeCold, DamageTypeFire, DamageTypeLightning,
-            DamageTypePiercing, DamageTypePoison, DamageTypeSlashing, DamageTypeThunder
-        };
+        var concentration = FeatureDefinitionMagicAffinityBuilder
+            .Create($"MagicAffinity{Name}StonyEpidermis")
+            .SetGuiPresentationNoContent(true)
+            .SetConcentrationModifiers(ConcentrationAffinity.Advantage)
+            .AddToDB();
 
-        var resistanceConditions = new Dictionary<string, ConditionDefinition>();
+        StonyConditions.Add(string.Empty, ConditionDefinitionBuilder
+            .Create($"Condition{Name}StonyEpidermis")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetFeatures(concentration)
+            .AddToDB());
 
-        foreach (var damageType in damageTypes)
+        foreach (var damageType in new[]
+                 {
+                     DamageTypeAcid, DamageTypeBludgeoning, DamageTypeCold, DamageTypeFire, DamageTypeLightning,
+                     DamageTypePiercing, DamageTypePoison, DamageTypeSlashing, DamageTypeThunder
+                 })
         {
-            var resistanceCondition = ConditionDefinitionBuilder
+            StonyConditions.Add(damageType, ConditionDefinitionBuilder
                 .Create($"Condition{Name}StonyEpidermis{damageType}")
                 .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
                 .SetPossessive()
@@ -247,38 +192,28 @@ public sealed class PsionMetamorph : AbstractSubclass
                         .SetDamageAffinityType(DamageAffinityType.Resistance)
                         .SetDamageType(damageType)
                         .AddToDB())
-                .AddToDB();
-
-            resistanceConditions.Add(damageType, resistanceCondition);
+                .AddToDB());
         }
 
-        var subPowerStony = BuildSubPower(
-            "StonyEpidermis",
-            FeatureDefinitionMagicAffinityBuilder
-                .Create($"MagicAffinity{Name}StonyEpidermis")
-                .SetGuiPresentationNoContent(true)
-                .SetConcentrationModifiers(ConcentrationAffinity.Advantage)
-                .AddToDB());
-
-        subPowerStony.AddCustomSubFeatures(new PowerOrSpellFinishedByMeStonyEpidermis(resistanceConditions));
-
         // Superior Stride: Dash as a bonus action and a Climb Speed while not wearing armor
-        var subPowerStride = BuildSubPower(
-            "SuperiorStride",
-            FeatureDefinitionActionAffinityBuilder
-                .Create($"ActionAffinity{Name}SuperiorStride")
-                .SetGuiPresentationNoContent(true)
-                .SetAuthorizedActions(ActionDefinitions.Id.DashBonus)
-                .AddToDB(),
-            GetDefinition<FeatureDefinitionMoveMode>("MoveModeClimb6"));
-
-        subPowerStride.AddCustomSubFeatures(new ValidatorsValidatePowerUse(
-            c => CanChooseImprovedBenefit(c) && ValidatorsCharacter.HasNoArmor(c)));
+        _conditionStride = ConditionDefinitionBuilder
+            .Create($"Condition{Name}SuperiorStride")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionActionAffinityBuilder
+                    .Create($"ActionAffinity{Name}SuperiorStride")
+                    .SetGuiPresentationNoContent(true)
+                    .SetAuthorizedActions(ActionDefinitions.Id.DashBonus)
+                    .AddToDB(),
+                GetDefinition<FeatureDefinitionMoveMode>("MoveModeClimb6"))
+            .AddToDB();
 
         // Unnatural Flexibility: +1 AC and spending 5 feet of movement to end the Grappled condition
         var powerSlipFree = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}UnnaturalFlexibilitySlipFree")
-            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionUnnaturalFlexibility", Resources.PsionUnnaturalFlexibility, 128))
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PsionUnnaturalFlexibility", Resources.PsionUnnaturalFlexibility, 128))
             .SetUsesFixed(ActivationTime.NoCost)
             .SetShowCasting(false)
             .SetEffectDescription(
@@ -293,58 +228,141 @@ public sealed class PsionMetamorph : AbstractSubclass
                 new PowerOrSpellFinishedByMeSlipFree())
             .AddToDB();
 
-        BuildSubPower(
-            "UnnaturalFlexibility",
-            FeatureDefinitionAttributeModifierBuilder
-                .Create($"AttributeModifier{Name}UnnaturalFlexibility")
-                .SetGuiPresentationNoContent(true)
-                .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
-                    AttributeDefinitions.ArmorClass, 1)
-                .AddToDB(),
-            powerSlipFree);
-
-        PowerBundle.RegisterPowerBundle(powerImproved, true, subPowers);
-
-        return FeatureDefinitionFeatureSetBuilder
-            .Create($"FeatureSet{Name}ImprovedMutableForm")
-            .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(powerImproved)
+        _conditionFlexibility = ConditionDefinitionBuilder
+            .Create($"Condition{Name}UnnaturalFlexibility")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionAttributeModifierBuilder
+                    .Create($"AttributeModifier{Name}UnnaturalFlexibility")
+                    .SetGuiPresentationNoContent(true)
+                    .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
+                        AttributeDefinitions.ArmorClass, 1)
+                    .AddToDB(),
+                powerSlipFree)
             .AddToDB();
     }
 
-    // you are prompted to choose the damage type you gain resistance to
-    private sealed class PowerOrSpellFinishedByMeStonyEpidermis(
-        Dictionary<string, ConditionDefinition> resistanceConditions) : IPowerOrSpellFinishedByMe
+    private static IEnumerable<ConditionDefinition> AllImprovedConditions()
+    {
+        return StonyConditions.Values
+            .Concat([_conditionStride, _conditionFlexibility, _conditionFleshWeaver]);
+    }
+
+    private static void AddCondition(RulesetCharacter character, ConditionDefinition condition, int minutes)
+    {
+        character.AddConditionOfCategory(
+            AttributeDefinitions.TagEffect,
+            RulesetCondition.CreateActiveCondition(
+                character.Guid,
+                condition,
+                DurationType.Minute,
+                minutes,
+                TurnOccurenceType.EndOfTurn,
+                character.Guid,
+                character.CurrentFaction.Name));
+    }
+
+    private static IEnumerator Choose(
+        GameLocationCharacter character, string descriptionKey, List<(string label, bool available)> options,
+        System.Action<int> chosen)
+    {
+        yield return character.MyReactToSelectOption(
+            character,
+            "PsionicDiscipline",
+            Gui.Localize(descriptionKey),
+            options,
+            chosen.Invoke);
+    }
+
+    // you roll the expended dice and gain Temporary Hit Points equal to the total plus your Intelligence modifier.
+    // From level 6 you are asked whether to use Flesh Weaver, and from level 10 which Improved Mutable Form benefit
+    private sealed class PowerOrSpellFinishedByMeMutableForm : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
             var actingCharacter = action.ActingCharacter;
             var rulesetCharacter = actingCharacter.RulesetCharacter;
-            var types = resistanceConditions.Keys.ToList();
-            var options = types
-                .Select(x => (Gui.Localize($"Tooltip/&Tag{x}Title"), true))
-                .ToList();
-            var choice = 0;
+            var level = rulesetCharacter.GetSubclassLevel(PsionClass.Class, Name);
+            var minutes = level >= 10 ? 10 : 1;
 
-            yield return actingCharacter.MyReactToSelectOption(
+            // a new use replaces the previous benefits
+            rulesetCharacter.RemoveAllConditionsOfType(AllImprovedConditions().Select(x => x.Name).ToArray());
+
+            var dice = 1;
+
+            // Flesh Weaver: expend an additional Psionic Energy Die
+            if (level >= 6 && rulesetCharacter.GetRemainingPowerUses(PsionClass.PowerPsionicEnergyDice) > 0)
+            {
+                var choice = 0;
+
+                yield return Choose(
+                    actingCharacter,
+                    "Reaction/&CustomReactionMetamorphFleshWeaverDescription",
+                    [
+                        (Gui.Localize("Reaction/&CustomReactionMetamorphNo"), true),
+                        (Gui.Localize("Reaction/&CustomReactionMetamorphYes"), true)
+                    ],
+                    option => choice = option);
+
+                if (choice == 1)
+                {
+                    rulesetCharacter.UpdateUsageForPower(PsionClass.PowerPsionicEnergyDice, 1);
+                    dice = 2;
+                    AddCondition(rulesetCharacter, _conditionFleshWeaver, minutes);
+                }
+            }
+
+            var roll = PsionClass.RollPsionicDice(rulesetCharacter, dice, baseDefinition.GuiPresentation.Title);
+
+            rulesetCharacter.ReceiveTemporaryHitPoints(
+                System.Math.Max(1, roll + PsionClass.GetIntModifier(rulesetCharacter)),
+                DurationType.Minute, 1, TurnOccurenceType.EndOfTurn, rulesetCharacter.Guid);
+
+            if (level < 10)
+            {
+                yield break;
+            }
+
+            // Improved Mutable Form: choose one benefit
+            var noArmor = ValidatorsCharacter.HasNoArmor(rulesetCharacter);
+            var benefit = 0;
+
+            yield return Choose(
                 actingCharacter,
-                "PsionicDiscipline",
-                Gui.Localize("Reaction/&CustomReactionPsionicDisciplineStonyEpidermisDescription"),
-                options,
-                option => choice = option);
+                "Reaction/&CustomReactionMetamorphImprovedMutableFormDescription",
+                [
+                    (Gui.Localize("Condition/&ConditionPsionMetamorphStonyEpidermisTitle"), true),
+                    (Gui.Localize("Condition/&ConditionPsionMetamorphSuperiorStrideTitle"), noArmor),
+                    (Gui.Localize("Condition/&ConditionPsionMetamorphUnnaturalFlexibilityTitle"), true)
+                ],
+                option => benefit = option);
 
-            var condition = resistanceConditions[types[choice]];
+            switch (benefit)
+            {
+                case 0:
+                    var types = StonyConditions.Keys.Where(x => x != string.Empty).ToList();
+                    var type = 0;
 
-            rulesetCharacter.AddConditionOfCategory(
-                AttributeDefinitions.TagEffect,
-                RulesetCondition.CreateActiveCondition(
-                    rulesetCharacter.Guid,
-                    condition,
-                    DurationType.Minute,
-                    10,
-                    TurnOccurenceType.EndOfTurn,
-                    rulesetCharacter.Guid,
-                    rulesetCharacter.CurrentFaction.Name));
+                    yield return Choose(
+                        actingCharacter,
+                        "Reaction/&CustomReactionPsionicDisciplineStonyEpidermisDescription",
+                        types.Select(x => (Gui.Localize($"Tooltip/&Tag{x}Title"), true)).ToList(),
+                        option => type = option);
+
+                    AddCondition(rulesetCharacter, StonyConditions[string.Empty], minutes);
+                    AddCondition(rulesetCharacter, StonyConditions[types[type]], minutes);
+
+                    break;
+                case 1:
+                    AddCondition(rulesetCharacter, _conditionStride, minutes);
+
+                    break;
+                default:
+                    AddCondition(rulesetCharacter, _conditionFlexibility, minutes);
+
+                    break;
+            }
         }
     }
 
@@ -388,7 +406,189 @@ public sealed class PsionMetamorph : AbstractSubclass
         }
     }
 
-    // roll one Psionic Energy Die (not expended) and deal that much extra Necrotic damage with a weapon hit
+    // your reach increases by 5 feet
+    private sealed class ModifyWeaponAttackModeMutableForm : IModifyWeaponAttackMode
+    {
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem weapon,
+            bool canAddAbilityDamageBonus)
+        {
+            if (attackMode is { Reach: true })
+            {
+                attackMode.reachRange += 1;
+            }
+        }
+    }
+
+    //
+    // Organic Weapons
+    //
+
+    private enum OrganicWeapon
+    {
+        BoneBlade,
+        FleshMaul,
+        VisceraLauncher
+    }
+
+    private static UnityEngine.AddressableAssets.AssetReferenceSprite OrganicWeaponSprite(string weaponName)
+    {
+        return weaponName switch
+        {
+            "BoneBlade" => Sprites.GetSprite("PsionBoneBlade", Resources.PsionBoneBlade, 128),
+            "FleshMaul" => Sprites.GetSprite("PsionFleshMaul", Resources.PsionFleshMaul, 128),
+            _ => Sprites.GetSprite("PsionVisceraLauncher", Resources.PsionVisceraLauncher, 128)
+        };
+    }
+
+    private static FeatureDefinitionFeatureSet BuildOrganicWeapons()
+    {
+        var powerOrganicWeapons = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}OrganicWeapons")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PsionFleshWeaver", Resources.PsionFleshWeaver, 128), hidden: true)
+            .SetUsesFixed(ActivationTime.Action)
+            .AddToDB();
+
+        var subPowers = new List<FeatureDefinitionPower>();
+
+        foreach (var weapon in new[] { OrganicWeapon.BoneBlade, OrganicWeapon.FleshMaul, OrganicWeapon.VisceraLauncher })
+        {
+            var condition = ConditionDefinitionBuilder
+                .Create($"Condition{Name}{weapon}")
+                .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+                .SetPossessive()
+                .AddCustomSubFeatures(new ModifyWeaponAttackModeOrganicWeapon(weapon))
+                .AddToDB();
+
+            OrganicWeaponConditions.Add(condition);
+        }
+
+        // each weapon replaces the others, and all end when you are unconscious
+        foreach (var condition in OrganicWeaponConditions)
+        {
+            condition.cancellingConditions.AddRange(
+                OrganicWeaponConditions.Where(x => x != condition).Concat([GetDefinition<ConditionDefinition>("ConditionUnconscious")]));
+        }
+
+        foreach (var condition in OrganicWeaponConditions)
+        {
+            var weaponName = condition.Name.Substring($"Condition{Name}".Length);
+
+            var subPower = FeatureDefinitionPowerBuilder
+                .Create($"Power{Name}{weaponName}")
+                .SetGuiPresentation(Category.Feature, OrganicWeaponSprite(weaponName), hidden: true)
+                .SetUsesFixed(ActivationTime.Action)
+                .SetShowCasting(false)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.Permanent)
+                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                        .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                        .Build())
+                .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+                .AddToDB();
+
+            subPowers.Add(subPower);
+        }
+
+        // return the limb to its previous form, no action required
+        var subPowerRetract = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}OrganicWeaponsRetract")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128), hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddCustomSubFeatures(
+                ModifyPowerVisibility.Hidden,
+                new ValidatorsValidatePowerUse(c =>
+                    c.HasAnyConditionOfType(OrganicWeaponConditions.Select(x => x.Name).ToArray())),
+                new PowerOrSpellFinishedByMeRetract())
+            .AddToDB();
+
+        subPowers.Add(subPowerRetract);
+
+        PowerBundle.RegisterPowerBundle(powerOrganicWeapons, true, subPowers);
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}OrganicWeapons")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(powerOrganicWeapons)
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeRetract : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            action.ActingCharacter.RulesetCharacter.RemoveAllConditionsOfType(
+                OrganicWeaponConditions.Select(x => x.Name).ToArray());
+
+            yield break;
+        }
+    }
+
+    // your unarmed strike becomes the organic weapon and uses your Intelligence modifier
+    private sealed class ModifyWeaponAttackModeOrganicWeapon(OrganicWeapon weapon) : IModifyWeaponAttackMode
+    {
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem item,
+            bool canAddAbilityDamageBonus)
+        {
+            if (attackMode == null || !ValidatorsWeapon.IsUnarmed(attackMode))
+            {
+                return;
+            }
+
+            CanUseAttribute.ChangeAttackModeAttributeIfBetter(
+                character, attackMode, attackMode.AbilityScore, AttributeDefinitions.Intelligence,
+                canAddAbilityDamageBonus);
+
+            var damage = attackMode.EffectDescription.FindFirstDamageForm();
+
+            if (damage == null)
+            {
+                return;
+            }
+
+            damage.DiceNumber = 1;
+
+            switch (weapon)
+            {
+                case OrganicWeapon.BoneBlade:
+                    damage.DamageType = DamageTypePiercing;
+                    damage.DieType = DieType.D8;
+
+                    break;
+                case OrganicWeapon.FleshMaul:
+                    damage.DamageType = DamageTypeBludgeoning;
+                    damage.DieType = DieType.D10;
+
+                    break;
+                default:
+                    damage.DamageType = DamageTypeAcid;
+                    damage.DieType = DieType.D6;
+                    attackMode.Reach = false;
+                    attackMode.Ranged = true;
+                    attackMode.closeRange = 6;
+                    attackMode.maxRange = 18;
+
+                    break;
+            }
+        }
+    }
+
+    // roll one Psionic Energy Die (not expended) and deal that much extra Necrotic damage with an organic weapon hit
     private sealed class PhysicalAttackFinishedByMeLifeBendingWeapons(FeatureDefinition feature)
         : IPhysicalAttackFinishedByMe
     {
@@ -405,8 +605,9 @@ public sealed class PsionMetamorph : AbstractSubclass
 
             if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
                 attackMode == null ||
+                !ValidatorsWeapon.IsUnarmed(attackMode) ||
                 rulesetAttacker.GetSubclassLevel(PsionClass.Class, Name) < 14 ||
-                !rulesetAttacker.HasAnyConditionOfType(MutableFormConditions.ToArray()) ||
+                !rulesetAttacker.HasAnyConditionOfType(OrganicWeaponConditions.Select(x => x.Name).ToArray()) ||
                 defender.RulesetActor is not { IsDeadOrDyingOrUnconscious: false })
             {
                 yield break;
@@ -415,38 +616,6 @@ public sealed class PsionMetamorph : AbstractSubclass
             var roll = PsionClass.RollPsionicDice(rulesetAttacker, 1, feature.GuiPresentation.Title);
 
             PsionDisciplines.InflictDamage(attacker, defender, roll, DamageTypeNecrotic);
-        }
-    }
-
-    // you roll the expended dice and gain Temporary Hit Points equal to the total plus your Intelligence modifier
-    private sealed class PowerOrSpellFinishedByMeMutableForm(int dice) : IPowerOrSpellFinishedByMe
-    {
-        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
-        {
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
-            var roll = PsionClass.RollPsionicDice(rulesetCharacter, dice, baseDefinition.GuiPresentation.Title);
-
-            rulesetCharacter.ReceiveTemporaryHitPoints(
-                System.Math.Max(1, roll + PsionClass.GetIntModifier(rulesetCharacter)),
-                DurationType.Minute, 1, TurnOccurenceType.EndOfTurn, rulesetCharacter.Guid);
-
-            yield break;
-        }
-    }
-
-    // your reach increases by 5 feet
-    private sealed class ModifyWeaponAttackModeMutableForm : IModifyWeaponAttackMode
-    {
-        public void ModifyWeaponAttackMode(
-            RulesetCharacter character,
-            RulesetAttackMode attackMode,
-            RulesetItem weapon,
-            bool canAddAbilityDamageBonus)
-        {
-            if (attackMode.Reach)
-            {
-                attackMode.reachRange += 1;
-            }
         }
     }
 }

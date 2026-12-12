@@ -3510,4 +3510,19 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="PsionBoneBlade" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionBoneBlade.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionFleshMaul" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionFleshMaul.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionVisceraLauncher" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionVisceraLauncher.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>

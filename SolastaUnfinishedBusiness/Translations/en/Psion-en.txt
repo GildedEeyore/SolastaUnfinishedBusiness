@@ -80,3 +80,7 @@ Reaction/&CustomReactionPsionicDisciplineEnhancedTelekineticCrushDescription=You
 Reaction/&CustomReactionPsionicDisciplineStonyEpidermisDescription=Choose the damage type you gain resistance to while Stony Epidermis is in effect.
 Reaction/&CustomReactionPsionicDisciplineReboundingFieldDescription={0} was caused to miss by your Shield spell. You can expend a Psionic Energy Die to launch the force back at the attacker.
 UI/&CustomFeatureSelectionTooltipTypePsionicDiscipline=Psionic Discipline
+Reaction/&CustomReactionMetamorphFleshWeaverDescription=Use Flesh Weaver? Expend an additional Psionic Energy Die to gain a +2 bonus to AC while Mutable Form is active.
+Reaction/&CustomReactionMetamorphImprovedMutableFormDescription=Choose your Improved Mutable Form benefit.
+Reaction/&CustomReactionMetamorphNo=No
+Reaction/&CustomReactionMetamorphYes=Yes
