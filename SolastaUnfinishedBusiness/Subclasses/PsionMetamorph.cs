@@ -30,6 +30,9 @@ public sealed class PsionMetamorph : AbstractSubclass
     private static ConditionDefinition _conditionFleshWeaver;
     private static ConditionDefinition _conditionStride;
     private static ConditionDefinition _conditionFlexibility;
+    private static ConditionDefinition _conditionMaulWeakened;
+    private static ConditionDefinition _conditionLauncherUsed;
+    private static ConditionDefinition _conditionLifeBendingUsed;
 
     private static readonly Dictionary<string, ConditionDefinition> StonyConditions = new();
 
@@ -85,6 +88,16 @@ public sealed class PsionMetamorph : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
+        featureFleshWeaver.AddCustomSubFeatures(new MagicEffectFinishedByMeEmpoweredHealing(featureFleshWeaver));
+
+        // Extra Attack (level 6): cast a Psion cantrip in place of one of the attacks
+
+        var featureExtraAttackCantrip = FeatureDefinitionBuilder
+            .Create($"Feature{Name}ExtraAttackCantrip")
+            .SetGuiPresentation(Category.Feature)
+            .AddCustomSubFeatures(new AttackReplaceWithCantripPsion())
+            .AddToDB();
+
         // Improved Mutable Form (level 10)
 
         var featureImprovedMutableForm = FeatureDefinitionBuilder
@@ -107,7 +120,8 @@ public sealed class PsionMetamorph : AbstractSubclass
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionMetamorph, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, powerMutableForm, featureSetOrganicWeapons)
             .AddFeaturesAtLevel(6,
-                FeatureDefinitionAttributeModifiers.AttributeModifierFighterExtraAttack, featureFleshWeaver)
+                FeatureDefinitionAttributeModifiers.AttributeModifierFighterExtraAttack, featureExtraAttackCantrip,
+                featureFleshWeaver)
             .AddFeaturesAtLevel(10, featureImprovedMutableForm)
             .AddFeaturesAtLevel(14, featureLifeBendingWeapons)
             .AddToDB();
@@ -144,7 +158,7 @@ public sealed class PsionMetamorph : AbstractSubclass
                     .SetGuiPresentationNoContent(true)
                     .SetBaseSpeedAdditiveModifier(1)
                     .AddToDB())
-            .AddCustomSubFeatures(new ModifyWeaponAttackModeMutableForm())
+            .AddCustomSubFeatures(new ModifyWeaponAttackModeMutableForm(), new ModifyEffectDescriptionMutableFormTouch())
             .AddToDB();
 
         // Flesh Weaver: Organic Defense
@@ -228,6 +242,31 @@ public sealed class PsionMetamorph : AbstractSubclass
                 new PowerOrSpellFinishedByMeSlipFree())
             .AddToDB();
 
+        _conditionMaulWeakened = ConditionDefinitionBuilder
+            .Create($"Condition{Name}FleshMaulWeakened")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDazzled)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(
+                FeatureDefinitionSavingThrowAffinityBuilder
+                    .Create($"SavingThrowAffinity{Name}FleshMaulWeakened")
+                    .SetGuiPresentationNoContent(true)
+                    .SetAffinities(CharacterSavingThrowAffinity.Disadvantage, false,
+                        AttributeDefinitions.Strength, AttributeDefinitions.Constitution)
+                    .AddToDB())
+            .AddToDB();
+
+        _conditionLauncherUsed = ConditionDefinitionBuilder
+            .Create($"Condition{Name}VisceraLauncherUsed")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        _conditionLifeBendingUsed = ConditionDefinitionBuilder
+            .Create($"Condition{Name}LifeBendingUsed")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
         _conditionFlexibility = ConditionDefinitionBuilder
             .Create($"Condition{Name}UnnaturalFlexibility")
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
@@ -261,6 +300,23 @@ public sealed class PsionMetamorph : AbstractSubclass
                 TurnOccurenceType.EndOfTurn,
                 character.Guid,
                 character.CurrentFaction.Name));
+    }
+
+    // a condition on a target that lasts one round, until the start of its next turn
+    private static void AddCondition(
+        RulesetCharacter target, ConditionDefinition condition, int rounds, RulesetCharacter source,
+        TurnOccurenceType occurence)
+    {
+        target.AddConditionOfCategory(
+            AttributeDefinitions.TagEffect,
+            RulesetCondition.CreateActiveCondition(
+                target.Guid,
+                condition,
+                DurationType.Round,
+                rounds,
+                occurence,
+                source.Guid,
+                source.CurrentFaction.Name));
     }
 
     private static IEnumerator Choose(
@@ -460,7 +516,7 @@ public sealed class PsionMetamorph : AbstractSubclass
                 .Create($"Condition{Name}{weapon}")
                 .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
                 .SetPossessive()
-                .AddCustomSubFeatures(new ModifyWeaponAttackModeOrganicWeapon(weapon))
+                .AddCustomSubFeatures(new ModifyWeaponAttackModeOrganicWeapon(weapon), new ModifyAttackActionModifierOrganicWeapon(weapon))
                 .AddToDB();
 
             OrganicWeaponConditions.Add(condition);
@@ -521,7 +577,13 @@ public sealed class PsionMetamorph : AbstractSubclass
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}OrganicWeapons")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(powerOrganicWeapons)
+            .AddFeatureSet(
+                powerOrganicWeapons,
+                FeatureDefinitionBuilder
+                    .Create($"Feature{Name}OrganicWeaponsEffects")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(new PhysicalAttackFinishedByMeOrganicWeapons())
+                    .AddToDB())
             .AddToDB();
     }
 
@@ -588,7 +650,112 @@ public sealed class PsionMetamorph : AbstractSubclass
         }
     }
 
-    // roll one Psionic Energy Die (not expended) and deal that much extra Necrotic damage with an organic weapon hit
+    // Bone Blade: advantage if an ally who isn't incapacitated is within 5 feet of the target
+    private sealed class ModifyAttackActionModifierOrganicWeapon(OrganicWeapon weapon) : IModifyAttackActionModifier
+    {
+        public void OnAttackComputeModifier(
+            RulesetCharacter myself,
+            RulesetCharacter defender,
+            BattleDefinitions.AttackProximity attackProximity,
+            RulesetAttackMode attackMode,
+            string effectName,
+            ref ActionModifier attackModifier)
+        {
+            if (weapon != OrganicWeapon.BoneBlade ||
+                Gui.Battle == null ||
+                attackMode == null ||
+                !ValidatorsWeapon.IsUnarmed(attackMode))
+            {
+                return;
+            }
+
+            var attacker = GameLocationCharacter.GetFromActor(myself);
+            var target = GameLocationCharacter.GetFromActor(defender);
+
+            if (attacker == null || target == null)
+            {
+                return;
+            }
+
+            var allyNearby = Gui.Battle.AllContenders.Any(x =>
+                x != attacker &&
+                x != target &&
+                x.Side == attacker.Side &&
+                x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false, IsIncapacitated: false } &&
+                target.IsWithinRange(x, 1));
+
+            if (!allyNearby)
+            {
+                return;
+            }
+
+            var condition = OrganicWeaponConditions.First(x => x.Name == $"Condition{Name}{weapon}");
+
+            attackModifier.AttackAdvantageTrends.Add(
+                new TrendInfo(1, FeatureSourceType.Condition, condition.Name, condition));
+        }
+    }
+
+    // Flesh Maul: the target has disadvantage on its next Strength or Constitution saving throw.
+    // Viscera Launcher: once per turn, extra 1d6 acid damage
+    private sealed class PhysicalAttackFinishedByMeOrganicWeapons : IPhysicalAttackFinishedByMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                attackMode == null ||
+                !ValidatorsWeapon.IsUnarmed(attackMode) ||
+                rulesetDefender is not { IsDeadOrDyingOrUnconscious: false })
+            {
+                yield break;
+            }
+
+            if (rulesetAttacker.HasConditionOfType($"Condition{Name}{OrganicWeapon.FleshMaul}"))
+            {
+                AddCondition(rulesetDefender, _conditionMaulWeakened, 1, rulesetAttacker, TurnOccurenceType.StartOfTurn);
+            }
+            else if (rulesetAttacker.HasConditionOfType($"Condition{Name}{OrganicWeapon.VisceraLauncher}") &&
+                     !rulesetAttacker.HasConditionOfType(_conditionLauncherUsed.Name))
+            {
+                var roll = RollDie(DieType.D6, AdvantageType.None, out _, out _);
+
+                rulesetAttacker.ShowDieRoll(DieType.D6, roll, title: Gui.Localize(
+                    $"Condition/&Condition{Name}{OrganicWeapon.VisceraLauncher}Title"));
+                PsionDisciplines.InflictDamage(attacker, defender, roll, DamageTypeAcid);
+
+                AddRoundMarker(rulesetAttacker, _conditionLauncherUsed, TurnOccurenceType.EndOfTurn);
+            }
+        }
+    }
+
+    private static void AddRoundMarker(
+        RulesetCharacter character, ConditionDefinition condition, TurnOccurenceType occurence)
+    {
+        character.AddConditionOfCategory(
+            AttributeDefinitions.TagEffect,
+            RulesetCondition.CreateActiveCondition(
+                character.Guid,
+                condition,
+                DurationType.Round,
+                1,
+                occurence,
+                character.Guid,
+                character.CurrentFaction.Name));
+    }
+
+    // Life-Bending Weapons: roll one Psionic Energy Die (not expended) and deal that much extra Necrotic damage.
+    // Alternatively expend the die, and allies within 30 feet regain Hit Points equal to the roll plus your
+    // Intelligence modifier. This can be done once until the start of your next turn.
     private sealed class PhysicalAttackFinishedByMeLifeBendingWeapons(FeatureDefinition feature)
         : IPhysicalAttackFinishedByMe
     {
@@ -613,9 +780,116 @@ public sealed class PsionMetamorph : AbstractSubclass
                 yield break;
             }
 
+            var expend = false;
+
+            if (rulesetAttacker.GetRemainingPowerUses(PsionClass.PowerPsionicEnergyDice) > 0 &&
+                !rulesetAttacker.HasConditionOfType(_conditionLifeBendingUsed.Name))
+            {
+                var choice = 0;
+
+                yield return Choose(
+                    attacker,
+                    "Reaction/&CustomReactionMetamorphLifeBendingDescription",
+                    [
+                        (Gui.Localize("Reaction/&CustomReactionMetamorphLifeBendingFree"), true),
+                        (Gui.Localize("Reaction/&CustomReactionMetamorphLifeBendingExpend"), true)
+                    ],
+                    option => choice = option);
+
+                expend = choice == 1;
+            }
+
+            if (expend)
+            {
+                rulesetAttacker.UpdateUsageForPower(PsionClass.PowerPsionicEnergyDice, 1);
+                AddRoundMarker(rulesetAttacker, _conditionLifeBendingUsed, TurnOccurenceType.StartOfTurn);
+            }
+
             var roll = PsionClass.RollPsionicDice(rulesetAttacker, 1, feature.GuiPresentation.Title);
 
             PsionDisciplines.InflictDamage(attacker, defender, roll, DamageTypeNecrotic);
+
+            if (!expend || Gui.Battle == null)
+            {
+                yield break;
+            }
+
+            var healing = roll + PsionClass.GetIntModifier(rulesetAttacker);
+
+            foreach (var ally in Gui.Battle
+                         .GetContenders(attacker, isOppositeSide: false, withinRange: 6)
+                         .Where(x => x.RulesetCharacter != null))
+            {
+                ally.RulesetCharacter.ReceiveHealing(System.Math.Max(1, healing), true, attacker.Guid);
+            }
         }
     }
+
+    // Empowered Healing: while Flesh Weaver is active, add a Psionic Energy Die roll to the Hit Points restored
+    // by a spell cast with a spell slot
+    private sealed class MagicEffectFinishedByMeEmpoweredHealing(FeatureDefinition feature) : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
+                actionCastSpell.ActiveSpell.SpellDefinition.SpellLevel == 0 ||
+                actionCastSpell.ActiveSpell.SlotLevel <= 0 ||
+                !rulesetAttacker.HasConditionOfType(_conditionFleshWeaver.Name) ||
+                targets.Count == 0 ||
+                actionCastSpell.ActiveSpell.EffectDescription.EffectForms.All(
+                    x => x.FormType != EffectForm.EffectFormType.Healing))
+            {
+                yield break;
+            }
+
+            var bonus = 0;
+
+            yield return PsionClass.PromptPsionicDice(
+                attacker,
+                attacker,
+                "CustomReactionMetamorphEmpoweredHealingDescription",
+                1,
+                count => bonus = PsionClass.RollPsionicDice(rulesetAttacker, count, feature.GuiPresentation.Title));
+
+            if (bonus <= 0)
+            {
+                yield break;
+            }
+
+            foreach (var target in targets.Where(x => x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false }))
+            {
+                target.RulesetCharacter.ReceiveHealing(bonus, true, attacker.Guid);
+            }
+        }
+    }
+
+    // Touch: while Mutable Form is active, spells with a range of Touch and a casting time of an action have a
+    // range of 10 feet
+    private sealed class ModifyEffectDescriptionMutableFormTouch : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition is SpellDefinition { castingTime: ActivationTime.Action } &&
+                   effectDescription.RangeType == RangeType.Touch;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.rangeType = RangeType.Distance;
+            effectDescription.rangeParameter = 2;
+
+            return effectDescription;
+        }
+    }
+
+    private sealed class AttackReplaceWithCantripPsion : IAttackReplaceWithCantrip;
 }

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
@@ -22,6 +23,8 @@ public sealed class PsionPsykinetic : AbstractSubclass
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
 
     private static ConditionDefinition _conditionCrushSlowed;
+    private static ConditionDefinition _conditionBoosted;
+    private static ConditionDefinition _conditionDisoriented;
 
     public PsionPsykinetic()
     {
@@ -115,10 +118,43 @@ public sealed class PsionPsykinetic : AbstractSubclass
         var powerHeightenedTelekinesis = PsionClass.BuildSpellPower(
             $"Power{Name}HeightenedTelekinesis", GetDefinition<SpellDefinition>("Telekinesis"), 4, 1);
 
+        // Telekinetic Techniques: effects when a creature fails its save against Telekinetic Propel
+
+        _conditionBoosted = ConditionDefinitionBuilder
+            .Create($"Condition{Name}TelekineticBoost")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionHasted)
+            .SetConditionType(ConditionType.Neutral)
+            .SetFeatures(
+                FeatureDefinitionMovementAffinityBuilder
+                    .Create($"MovementAffinity{Name}TelekineticBoost")
+                    .SetGuiPresentationNoContent(true)
+                    .SetBaseSpeedAdditiveModifier(2)
+                    .AddToDB())
+            .AddToDB();
+
+        _conditionDisoriented = ConditionDefinitionBuilder
+            .Create($"Condition{Name}TelekineticDisorient")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionConfused)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(
+                FeatureDefinitionActionAffinityBuilder
+                    .Create($"ActionAffinity{Name}TelekineticDisorient")
+                    .SetGuiPresentationNoContent(true)
+                    .SetForbiddenActions(ActionDefinitions.Id.AttackOpportunity)
+                    .AddToDB())
+            .AddToDB();
+
+        var featureTechniqueEffects = FeatureDefinitionBuilder
+            .Create($"Feature{Name}TelekineticTechniquesEffects")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
+        featureTechniqueEffects.AddCustomSubFeatures(new TryAlterOutcomeSavingThrowTelekineticTechniques());
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionPsykinetic, 256))
-            .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques)
+            .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques, featureTechniqueEffects)
             .AddFeaturesAtLevel(6, powerDestructiveTrance, featureReboundingField)
             .AddFeaturesAtLevel(10, featureEnhancedTelekineticCrush)
             .AddFeaturesAtLevel(14, powerHeightenedTelekinesis)
@@ -139,6 +175,89 @@ public sealed class PsionPsykinetic : AbstractSubclass
         PsionClass.AddLateAutoPreparedSpells(
             _autoPreparedSpells,
             (3, "CloudOfDaggers"), (5, "TelekineticCrush"), (9, "Telekinesis"), (9, "WallOfForce"));
+    }
+
+    //
+    // Telekinetic Techniques
+    //
+
+    // when a creature fails its save against Telekinetic Propel: Boost (Speed +10 ft), Disorient (no Opportunity
+    // Attacks) until the start of your next turn, or Telekinetic Bolt (force damage equal to the number rolled)
+    private sealed class TryAlterOutcomeSavingThrowTelekineticTechniques : ITryAlterOutcomeSavingThrow
+    {
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            if (attacker == null ||
+                helper != attacker ||
+                savingThrowData.SaveOutcome != RollOutcome.Failure ||
+                savingThrowData.SourceDefinition is not FeatureDefinitionPower power ||
+                !(power.Name.StartsWith("PowerPsionPropel") || power.Name.Contains("TelekineticTechniques")) ||
+                defender.RulesetActor is not { IsDeadOrDyingOrUnconscious: false })
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (rulesetAttacker.GetSubclassLevel(PsionClass.Class, Name) < 3)
+            {
+                yield break;
+            }
+
+            var choice = 0;
+            var options = new List<(string label, bool available)>
+            {
+                (Gui.Localize("Reaction/&CustomReactionPsykineticTechniqueNone"), true),
+                (Gui.Localize("Reaction/&CustomReactionPsykineticTechniqueBoost"), true),
+                (Gui.Localize("Reaction/&CustomReactionPsykineticTechniqueDisorient"), true),
+                (Gui.Localize("Reaction/&CustomReactionPsykineticTechniqueBolt"), true)
+            };
+
+            yield return attacker.MyReactToSelectOption(
+                attacker,
+                "PsionicDiscipline",
+                "CustomReactionPsykineticTechniqueDescription".Formatted(Category.Reaction, defender.Name),
+                options,
+                option => choice = option,
+                battleManager: battleManager);
+
+            switch (choice)
+            {
+                case 1:
+                    AddCondition(defender.RulesetActor, _conditionBoosted, rulesetAttacker);
+                    break;
+                case 2:
+                    AddCondition(defender.RulesetActor, _conditionDisoriented, rulesetAttacker);
+                    break;
+                case 3:
+                    var dieType = power.Name.EndsWith("Die") ? PsionClass.GetDieType(rulesetAttacker) : DieType.D4;
+                    var roll = RollDie(dieType, AdvantageType.None, out _, out _);
+
+                    rulesetAttacker.ShowDieRoll(dieType, roll, title: Gui.Localize("Feature/&PowerPsionPropelPushTitle"));
+                    PsionDisciplines.InflictDamage(attacker, defender, roll, DamageTypeForce);
+                    break;
+            }
+        }
+
+        private static void AddCondition(RulesetActor target, ConditionDefinition condition, RulesetCharacter source)
+        {
+            target.AddConditionOfCategory(
+                AttributeDefinitions.TagEffect,
+                RulesetCondition.CreateActiveCondition(
+                    target.Guid,
+                    condition,
+                    DurationType.Round,
+                    1,
+                    TurnOccurenceType.StartOfTurn,
+                    source.Guid,
+                    source.CurrentFaction.Name));
+        }
     }
 
     //
