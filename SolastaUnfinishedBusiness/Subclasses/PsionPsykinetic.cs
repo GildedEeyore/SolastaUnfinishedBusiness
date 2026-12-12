@@ -79,6 +79,15 @@ public sealed class PsionPsykinetic : AbstractSubclass
                     .Build())
             .AddToDB();
 
+        // Rebounding Field (level 6)
+
+        var featureReboundingField = FeatureDefinitionBuilder
+            .Create($"Feature{Name}ReboundingField")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        featureReboundingField.AddCustomSubFeatures(new PhysicalAttackFinishedOnMeReboundingField(featureReboundingField));
+
         // Enhanced Telekinetic Crush (level 10)
 
         _conditionCrushSlowed = ConditionDefinitionBuilder
@@ -110,7 +119,7 @@ public sealed class PsionPsykinetic : AbstractSubclass
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionPsykinetic, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques)
-            .AddFeaturesAtLevel(6, powerDestructiveTrance)
+            .AddFeaturesAtLevel(6, powerDestructiveTrance, featureReboundingField)
             .AddFeaturesAtLevel(10, featureEnhancedTelekineticCrush)
             .AddFeaturesAtLevel(14, powerHeightenedTelekinesis)
             .AddToDB();
@@ -130,6 +139,73 @@ public sealed class PsionPsykinetic : AbstractSubclass
         PsionClass.AddLateAutoPreparedSpells(
             _autoPreparedSpells,
             (3, "CloudOfDaggers"), (5, "TelekineticCrush"), (9, "Telekinesis"), (9, "WallOfForce"));
+    }
+
+    //
+    // Rebounding Field
+    //
+
+    // when Shield makes an attack miss, you can launch the force back at the attacker
+    private sealed class PhysicalAttackFinishedOnMeReboundingField(FeatureDefinition feature)
+        : IPhysicalAttackFinishedOnMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            // Shield grants +5 AC: the attack must have missed only because of it
+            if (rollOutcome != RollOutcome.Failure ||
+                rulesetDefender.GetSubclassLevel(PsionClass.Class, Name) < 6 ||
+                !rulesetDefender.HasConditionOfType(ConditionDefinitions.ConditionShielded.Name) ||
+                action.AttackSuccessDelta + 5 < 0 ||
+                attacker.RulesetActor is not { IsDeadOrDyingOrUnconscious: false })
+            {
+                yield break;
+            }
+
+            var damage = 0;
+
+            yield return PsionClass.PromptPsionicDice(
+                defender,
+                attacker,
+                "CustomReactionPsionicDisciplineReboundingFieldDescription",
+                1,
+                count =>
+                {
+                    damage = PsionClass.RollPsionicDice(rulesetDefender, count, feature.GuiPresentation.Title) +
+                             PsionClass.GetIntModifier(rulesetDefender);
+                },
+                battleManager,
+                attacker.Name);
+
+            if (damage <= 0)
+            {
+                yield break;
+            }
+
+            var saveDc = 8 + rulesetDefender.TryGetAttributeValue(AttributeDefinitions.ProficiencyBonus) +
+                         PsionClass.GetIntModifier(rulesetDefender);
+            var outcome = attacker.RulesetActor.MakeSimpleSavingThrow(
+                AttributeDefinitions.Dexterity, saveDc, feature, damageType: DamageTypeForce);
+
+            if (outcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+            {
+                damage /= 2;
+            }
+
+            PsionDisciplines.InflictDamage(defender, attacker, damage, DamageTypeForce);
+
+            // whether the save fails or succeeds, you gain Temporary Hit Points equal to the damage dealt
+            rulesetDefender.ReceiveTemporaryHitPoints(
+                damage, DurationType.Minute, 1, TurnOccurenceType.EndOfTurn, rulesetDefender.Guid);
+        }
     }
 
     //

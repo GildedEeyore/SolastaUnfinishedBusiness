@@ -22,6 +22,8 @@ public sealed class PsionMetamorph : AbstractSubclass
 {
     private const string Name = "PsionMetamorph";
 
+    private const string GrappledConditionName = "ConditionGrappleTarget";
+
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
 
     private static readonly List<string> MutableFormConditions = [];
@@ -213,28 +215,41 @@ public sealed class PsionMetamorph : AbstractSubclass
         }
 
         // Stony Epidermis: advantage on concentration saves and resistance to one chosen damage type
-        var concentration = FeatureDefinitionMagicAffinityBuilder
-            .Create($"MagicAffinity{Name}StonyEpidermis")
-            .SetGuiPresentationNoContent(true)
-            .SetConcentrationModifiers(ConcentrationAffinity.Advantage)
-            .AddToDB();
-
-        foreach (var damageType in new[]
-                 {
-                     DamageTypeAcid, DamageTypeBludgeoning, DamageTypeCold, DamageTypeFire, DamageTypeLightning,
-                     DamageTypePiercing, DamageTypePoison, DamageTypeSlashing, DamageTypeThunder
-                 })
+        var damageTypes = new[]
         {
-            BuildSubPower(
-                $"StonyEpidermis{damageType}",
-                concentration,
-                FeatureDefinitionDamageAffinityBuilder
-                    .Create($"DamageAffinity{Name}StonyEpidermis{damageType}")
-                    .SetGuiPresentationNoContent(true)
-                    .SetDamageAffinityType(DamageAffinityType.Resistance)
-                    .SetDamageType(damageType)
-                    .AddToDB());
+            DamageTypeAcid, DamageTypeBludgeoning, DamageTypeCold, DamageTypeFire, DamageTypeLightning,
+            DamageTypePiercing, DamageTypePoison, DamageTypeSlashing, DamageTypeThunder
+        };
+
+        var resistanceConditions = new Dictionary<string, ConditionDefinition>();
+
+        foreach (var damageType in damageTypes)
+        {
+            var resistanceCondition = ConditionDefinitionBuilder
+                .Create($"Condition{Name}StonyEpidermis{damageType}")
+                .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+                .SetPossessive()
+                .SetFeatures(
+                    FeatureDefinitionDamageAffinityBuilder
+                        .Create($"DamageAffinity{Name}StonyEpidermis{damageType}")
+                        .SetGuiPresentationNoContent(true)
+                        .SetDamageAffinityType(DamageAffinityType.Resistance)
+                        .SetDamageType(damageType)
+                        .AddToDB())
+                .AddToDB();
+
+            resistanceConditions.Add(damageType, resistanceCondition);
         }
+
+        var subPowerStony = BuildSubPower(
+            "StonyEpidermis",
+            FeatureDefinitionMagicAffinityBuilder
+                .Create($"MagicAffinity{Name}StonyEpidermis")
+                .SetGuiPresentationNoContent(true)
+                .SetConcentrationModifiers(ConcentrationAffinity.Advantage)
+                .AddToDB());
+
+        subPowerStony.AddCustomSubFeatures(new PowerOrSpellFinishedByMeStonyEpidermis(resistanceConditions));
 
         // Superior Stride: Dash as a bonus action and a Climb Speed while not wearing armor
         var subPowerStride = BuildSubPower(
@@ -249,7 +264,24 @@ public sealed class PsionMetamorph : AbstractSubclass
         subPowerStride.AddCustomSubFeatures(new ValidatorsValidatePowerUse(
             c => CanChooseImprovedBenefit(c) && ValidatorsCharacter.HasNoArmor(c)));
 
-        // Unnatural Flexibility: +1 AC
+        // Unnatural Flexibility: +1 AC and spending 5 feet of movement to end the Grappled condition
+        var powerSlipFree = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}UnnaturalFlexibilitySlipFree")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c =>
+                    c.HasConditionOfType(GrappledConditionName) &&
+                    ValidatorsCharacter.HasTacticalMovesAvailable(c)),
+                new PowerOrSpellFinishedByMeSlipFree())
+            .AddToDB();
+
         BuildSubPower(
             "UnnaturalFlexibility",
             FeatureDefinitionAttributeModifierBuilder
@@ -257,7 +289,8 @@ public sealed class PsionMetamorph : AbstractSubclass
                 .SetGuiPresentationNoContent(true)
                 .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
                     AttributeDefinitions.ArmorClass, 1)
-                .AddToDB());
+                .AddToDB(),
+            powerSlipFree);
 
         PowerBundle.RegisterPowerBundle(powerImproved, true, subPowers);
 
@@ -266,6 +299,62 @@ public sealed class PsionMetamorph : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(powerImproved)
             .AddToDB();
+    }
+
+    // you are prompted to choose the damage type you gain resistance to
+    private sealed class PowerOrSpellFinishedByMeStonyEpidermis(
+        Dictionary<string, ConditionDefinition> resistanceConditions) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var actingCharacter = action.ActingCharacter;
+            var rulesetCharacter = actingCharacter.RulesetCharacter;
+            var types = resistanceConditions.Keys.ToList();
+            var options = types
+                .Select(x => (Gui.Localize($"Tooltip/&Tag{x}Title"), true))
+                .ToList();
+            var choice = 0;
+
+            yield return actingCharacter.MyReactToSelectOption(
+                actingCharacter,
+                "PsionicDiscipline",
+                Gui.Localize("Reaction/&CustomReactionPsionicDisciplineStonyEpidermisDescription"),
+                options,
+                option => choice = option);
+
+            var condition = resistanceConditions[types[choice]];
+
+            rulesetCharacter.AddConditionOfCategory(
+                AttributeDefinitions.TagEffect,
+                RulesetCondition.CreateActiveCondition(
+                    rulesetCharacter.Guid,
+                    condition,
+                    DurationType.Minute,
+                    10,
+                    TurnOccurenceType.EndOfTurn,
+                    rulesetCharacter.Guid,
+                    rulesetCharacter.CurrentFaction.Name));
+        }
+    }
+
+    // spend 5 feet of movement to end the Grappled condition
+    private sealed class PowerOrSpellFinishedByMeSlipFree : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var actingCharacter = action.ActingCharacter;
+            var rulesetCharacter = actingCharacter.RulesetCharacter;
+
+            if (rulesetCharacter.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, GrappledConditionName, out var activeCondition))
+            {
+                rulesetCharacter.RemoveCondition(activeCondition);
+                actingCharacter.UsedTacticalMoves += 1;
+                actingCharacter.UsedTacticalMovesChanged?.Invoke(actingCharacter);
+            }
+
+            yield break;
+        }
     }
 
     // the duration of Mutable Form becomes 10 minutes
