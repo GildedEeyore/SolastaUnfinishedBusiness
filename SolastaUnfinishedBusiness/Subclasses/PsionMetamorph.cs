@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
+using UnityEngine.AddressableAssets;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
@@ -52,7 +53,7 @@ public sealed class PsionMetamorph : AbstractSubclass
 
         var powerMutableForm = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}MutableForm")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128))
             .SetSharedPool(ActivationTime.BonusAction, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -70,7 +71,7 @@ public sealed class PsionMetamorph : AbstractSubclass
 
         var powerFleshWeaver = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}FleshWeaver")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionFleshWeaver", Resources.PsionFleshWeaver, 128))
             .SetSharedPool(ActivationTime.BonusAction, PsionClass.PowerPsionicEnergyDice, 2)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -164,6 +165,16 @@ public sealed class PsionMetamorph : AbstractSubclass
         return condition;
     }
 
+    private static AssetReferenceSprite SubPowerSprite(string suffix)
+    {
+        return suffix switch
+        {
+            "StonyEpidermis" => Sprites.GetSprite("PsionStonyEpidermis", Resources.PsionStonyEpidermis, 128),
+            "SuperiorStride" => Sprites.GetSprite("PsionSuperiorStride", Resources.PsionSuperiorStride, 128),
+            _ => Sprites.GetSprite("PsionUnnaturalFlexibility", Resources.PsionUnnaturalFlexibility, 128)
+        };
+    }
+
     private static bool CanChooseImprovedBenefit(RulesetCharacter character)
     {
         return character.GetSubclassLevel(PsionClass.Class, Name) >= 10 &&
@@ -175,7 +186,7 @@ public sealed class PsionMetamorph : AbstractSubclass
     {
         var powerImproved = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}ImprovedMutableForm")
-            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerMonkStunningStrike, hidden: true)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionMutableForm", Resources.PsionMutableForm, 128), hidden: true)
             .SetUsesFixed(ActivationTime.NoCost)
             .AddToDB();
 
@@ -194,7 +205,7 @@ public sealed class PsionMetamorph : AbstractSubclass
 
             var subPower = FeatureDefinitionPowerBuilder
                 .Create($"Power{Name}{suffix}")
-                .SetGuiPresentation(Category.Feature, hidden: true)
+                .SetGuiPresentation(Category.Feature, SubPowerSprite(suffix), hidden: true)
                 .SetUsesFixed(ActivationTime.NoCost)
                 .SetShowCasting(false)
                 .SetEffectDescription(
@@ -267,7 +278,7 @@ public sealed class PsionMetamorph : AbstractSubclass
         // Unnatural Flexibility: +1 AC and spending 5 feet of movement to end the Grappled condition
         var powerSlipFree = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}UnnaturalFlexibilitySlipFree")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionUnnaturalFlexibility", Resources.PsionUnnaturalFlexibility, 128))
             .SetUsesFixed(ActivationTime.NoCost)
             .SetShowCasting(false)
             .SetEffectDescription(

@@ -62,6 +62,186 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] PsionDisciplinePsionicGuards {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplinePsionicGuards", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDisciplinePsionicBacklash {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplinePsionicBacklash", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDisciplineInerrantAim {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplineInerrantAim", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDisciplineIdInsinuation {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplineIdInsinuation", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDisciplineDestructiveThoughts {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplineDestructiveThoughts", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDisciplineBiofeedback {
+            get {
+                object obj = ResourceManager.GetObject("PsionDisciplineBiofeedback", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionUnnaturalFlexibility {
+            get {
+                object obj = ResourceManager.GetObject("PsionUnnaturalFlexibility", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionSuperiorStride {
+            get {
+                object obj = ResourceManager.GetObject("PsionSuperiorStride", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionStonyEpidermis {
+            get {
+                object obj = ResourceManager.GetObject("PsionStonyEpidermis", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionGuards {
+            get {
+                object obj = ResourceManager.GetObject("PsionGuards", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionRecovery {
+            get {
+                object obj = ResourceManager.GetObject("PsionRecovery", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionRestoration {
+            get {
+                object obj = ResourceManager.GetObject("PsionRestoration", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionBulwarkMind {
+            get {
+                object obj = ResourceManager.GetObject("PsionBulwarkMind", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionDestructiveTrance {
+            get {
+                object obj = ResourceManager.GetObject("PsionDestructiveTrance", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionFleshWeaver {
+            get {
+                object obj = ResourceManager.GetObject("PsionFleshWeaver", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionMutableForm {
+            get {
+                object obj = ResourceManager.GetObject("PsionMutableForm", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionPropelPull {
+            get {
+                object obj = ResourceManager.GetObject("PsionPropelPull", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PsionPropelPush {
+            get {
+                object obj = ResourceManager.GetObject("PsionPropelPush", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] TelekineticFling {
             get {
                 object obj = ResourceManager.GetObject("TelekineticFling", resourceCulture);

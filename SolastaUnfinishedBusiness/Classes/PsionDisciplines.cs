@@ -11,6 +11,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using Resources = SolastaUnfinishedBusiness.Properties.Resources;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
@@ -34,11 +35,24 @@ internal static class PsionDisciplines
     {
         CustomInvocationDefinitionBuilder
             .Create($"CustomInvocation{feature.Name}")
-            .SetGuiPresentation(feature.Name, Category.Feature, SpellDefinitions.Shield.GuiPresentation.SpriteReference)
+            .SetGuiPresentation(feature.Name, Category.Feature, Sprites.GetSprite(feature.Name, DisciplineIcon(feature.Name), 128))
             .SetPoolType(InvocationPoolTypeCustom.Pools.PsionicDiscipline)
             .SetGrantedFeature(feature)
             .SetRequirements(0)
             .AddToDB();
+    }
+
+    private static byte[] DisciplineIcon(string name)
+    {
+        return name switch
+        {
+            "PsionicDisciplineBiofeedback" => Resources.PsionDisciplineBiofeedback,
+            "PsionicDisciplineDestructiveThoughts" => Resources.PsionDisciplineDestructiveThoughts,
+            "PsionicDisciplineIdInsinuation" => Resources.PsionDisciplineIdInsinuation,
+            "PsionicDisciplineInerrantAim" => Resources.PsionDisciplineInerrantAim,
+            "PsionicDisciplinePsionicBacklash" => Resources.PsionDisciplinePsionicBacklash,
+            _ => Resources.PsionDisciplinePsionicGuards
+        };
     }
 
     private static FeatureDefinition BuildBiofeedback()
@@ -117,7 +131,7 @@ internal static class PsionDisciplines
 
         return FeatureDefinitionPowerSharedPoolBuilder
             .Create("PsionicDisciplinePsionicGuards")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionDisciplinePsionicGuards", Resources.PsionDisciplinePsionicGuards, 128))
             .SetSharedPool(ActivationTime.NoCost, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder

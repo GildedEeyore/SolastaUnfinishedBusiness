@@ -71,7 +71,7 @@ public sealed class PsionTelepath : AbstractSubclass
 
         var powerBulwarkMind = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}BulwarkMind")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionBulwarkMind", Resources.PsionBulwarkMind, 128))
             .SetSharedPool(ActivationTime.NoCost, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder

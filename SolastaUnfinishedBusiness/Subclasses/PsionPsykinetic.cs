@@ -67,7 +67,7 @@ public sealed class PsionPsykinetic : AbstractSubclass
 
         var powerDestructiveTrance = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}DestructiveTrance")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionDestructiveTrance", Resources.PsionDestructiveTrance, 128))
             .SetSharedPool(ActivationTime.NoCost, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder
