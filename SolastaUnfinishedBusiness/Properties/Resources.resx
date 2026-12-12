@@ -3420,4 +3420,109 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="PsionPropelPush" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionPropelPush.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionPropelPull" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionPropelPull.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionMutableForm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionMutableForm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionFleshWeaver" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionFleshWeaver.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDestructiveTrance" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDestructiveTrance.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionBulwarkMind" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionBulwarkMind.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionRestoration" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionRestoration.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionRecovery" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionRecovery.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionGuards" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionGuards.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionStonyEpidermis" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionStonyEpidermis.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionSuperiorStride" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionSuperiorStride.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionUnnaturalFlexibility" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionUnnaturalFlexibility.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplineBiofeedback" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplineBiofeedback.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplineDestructiveThoughts" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplineDestructiveThoughts.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplineIdInsinuation" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplineIdInsinuation.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplineInerrantAim" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplineInerrantAim.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplinePsionicBacklash" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplinePsionicBacklash.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionDisciplinePsionicGuards" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionDisciplinePsionicGuards.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionBoneBlade" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionBoneBlade.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionFleshMaul" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionFleshMaul.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PsionVisceraLauncher" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Powers/PsionVisceraLauncher.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>

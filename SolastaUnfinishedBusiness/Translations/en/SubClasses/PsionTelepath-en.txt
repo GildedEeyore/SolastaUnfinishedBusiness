@@ -8,3 +8,7 @@ Feature/&PowerPsionTelepathBulwarkMindDescription=On your turn, you can expend o
 Feature/&PowerPsionTelepathBulwarkMindTitle=Bulwark Mind
 Subclass/&PsionTelepathDescription=Telepaths are masters of mind magic. They use their psionic powers for all matters of the mind, whether they bolster the mental defenses of allies or probe the thoughts of others undetected.
 Subclass/&PsionTelepathTitle=Telepath
+Feature/&FeaturePsionTelepathPotentThoughtsTitle=Potent Thoughts
+Feature/&FeaturePsionTelepathPotentThoughtsDescription=You have telepathy with a range of 60 feet. In addition, you add your Intelligence modifier to the damage you deal with any Psion cantrip.
+Feature/&PowerPsionTelepathScrambleMindsTitle=Scramble Minds
+Feature/&PowerPsionTelepathScrambleMindsDescription=You can cast Confusion without expending a spell slot by instead expending four Psionic Energy Dice. When you do so, the radius of the spell's sphere becomes 30 feet.
