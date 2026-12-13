@@ -32,8 +32,40 @@ internal static class SubclassEditionDruid
         return FeatureDefinitionBuilder
             .Create("FeatureCircleOfTheNightCircleForms2024")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new CircleFormsTemporaryHitPoints())
+            .AddCustomSubFeatures(new CircleFormsTemporaryHitPoints(), new CircleFormsArmorClass())
             .AddToDB();
+    }
+
+    // Armor Class equals 13 plus your Wisdom modifier if that is higher than the Armor Class of the form
+    private sealed class CircleFormsArmorClass : IModifyAC
+    {
+        public void ModifyAC(
+            RulesetCharacter owner,
+            bool callRefresh,
+            bool dryRun,
+            FeatureDefinition dryRunFeature,
+            RulesetAttribute armorClass)
+        {
+            if (!SubclassEditionContext.Uses2024 ||
+                !owner.HasConditionOfType(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name))
+            {
+                return;
+            }
+
+            var hero = owner.GetOriginalHero();
+
+            if (hero == null || hero.GetSubclassLevel(CharacterClassDefinitions.Druid, "CircleOfTheNight") == 0)
+            {
+                return;
+            }
+
+            var value = 13 + AttributeDefinitions.ComputeAbilityScoreModifier(
+                hero.TryGetAttributeValue(AttributeDefinitions.Wisdom));
+
+            armorClass.AddModifier(RulesetAttributeModifier.BuildAttributeModifier(
+                FeatureDefinitionAttributeModifier.AttributeModifierOperation.ForceIfBetter,
+                value, AttributeDefinitions.TagEffect));
+        }
     }
 
     internal sealed class CircleFormsTemporaryHitPoints : IPowerOrSpellFinishedByMe
@@ -108,7 +140,7 @@ internal static class SubclassEditionDruid
     // modifier uses per long rest (restoring uses with spell slots is not supported)
     //
 
-    internal static FeatureDefinitionPower BuildMoonlightStep()
+    internal static FeatureDefinition BuildMoonlightStep()
     {
         var conditionAdvantage = ConditionDefinitionBuilder
             .Create("ConditionCircleOfTheNightMoonlightStep")
@@ -124,17 +156,78 @@ internal static class SubclassEditionDruid
             .SetSpecialInterruptions(ConditionInterruption.Attacks)
             .AddToDB();
 
-        var effect = EffectDescriptionBuilder.Create(SpellDefinitions.MistyStep).Build();
+        EffectDescription Effect()
+        {
+            var effect = EffectDescriptionBuilder.Create(SpellDefinitions.MistyStep).Build();
 
-        effect.EffectForms.Add(EffectFormBuilder.ConditionForm(
-            conditionAdvantage, ConditionForm.ConditionOperation.Add, true, true));
+            effect.EffectForms.Add(EffectFormBuilder.ConditionForm(
+                conditionAdvantage, ConditionForm.ConditionOperation.Add, true, true));
 
-        return FeatureDefinitionPowerBuilder
+            return effect;
+        }
+
+        var power = FeatureDefinitionPowerBuilder
             .Create("PowerCircleOfTheNightMoonlightStep")
             .SetGuiPresentation(Category.Feature, SpellDefinitions.MistyStep)
             .SetUsesAbilityBonus(ActivationTime.BonusAction, RechargeRate.LongRest, AttributeDefinitions.Wisdom)
-            .SetEffectDescription(effect)
+            .SetEffectDescription(Effect())
             .AddToDB();
+
+        // you can also regain uses by expending a level 2+ spell slot: this is a second power that spends the slot
+        var powerSlot = FeatureDefinitionPowerBuilder
+            .Create("PowerCircleOfTheNightMoonlightStepSlot")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.MistyStep)
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetEffectDescription(Effect())
+            .AddToDB();
+
+        powerSlot.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => LowestSlotAtLeast2(c) > 0),
+            new SpendSlotForMoonlightStep());
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create("FeatureSetCircleOfTheNightMoonlightStep2024")
+            .SetGuiPresentation("PowerCircleOfTheNightMoonlightStep", Category.Feature)
+            .AddFeatureSet(power, powerSlot)
+            .AddToDB();
+    }
+
+    private static int LowestSlotAtLeast2(RulesetCharacter character)
+    {
+        var repertoire = character.GetClassSpellRepertoire(CharacterClassDefinitions.Druid);
+
+        if (repertoire == null)
+        {
+            return 0;
+        }
+
+        for (var level = 2; level <= 9; level++)
+        {
+            repertoire.GetSlotsNumber(level, out var remaining, out _);
+
+            if (remaining > 0)
+            {
+                return level;
+            }
+        }
+
+        return 0;
+    }
+
+    private sealed class SpendSlotForMoonlightStep : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var character = action.ActingCharacter.RulesetCharacter;
+            var level = LowestSlotAtLeast2(character);
+
+            if (level > 0)
+            {
+                character.GetClassSpellRepertoire(CharacterClassDefinitions.Druid)?.SpendSpellSlot(level);
+            }
+
+            yield break;
+        }
     }
 
     //
@@ -165,49 +258,47 @@ internal static class SubclassEditionDruid
     }
 
     //
-    // Land (2024): four land types picked when the circle is chosen (the PDF changes it on every Long Rest, not
-    // supported). Each one gives its Circle spells, cantrips and the Nature's Ward resistance (level 10)
+    // Land (2024): the land type is picked when the circle is taken and can be changed once per Long Rest. The land
+    // gives its Circle spells and cantrip, and the Nature's Ward resistance (level 10)
     //
 
-    private static FeatureDefinition BuildLandType(
-        string landName,
-        string resistanceDamageType,
-        FeatureDefinitionDamageAffinity resistance,
-        SpellDefinition[] cantrips,
-        params FeatureDefinitionAutoPreparedSpells.AutoPreparedSpellsGroup[] groups)
+    private static readonly string[] Lands = ["Arid", "Polar", "Temperate", "Tropical"];
+
+    private static string ConditionName(string land)
     {
-        var autoPrepared = FeatureDefinitionAutoPreparedSpellsBuilder
-            .Create($"AutoPreparedSpellsCircleLand{landName}2024")
-            .SetGuiPresentation($"FeatureSetCircleLand{landName}2024", Category.Feature)
-            .SetAutoTag("Circle")
-            .SetPreparedSpellGroups(groups)
-            .SetSpellcastingClass(CharacterClassDefinitions.Druid)
-            .AddToDB();
+        return $"ConditionCircleLandType{land}2024";
+    }
 
-        var ward = FeatureDefinitionDamageAffinityBuilder
-            .Create(resistance, $"DamageAffinityCircleLandNaturesWard{landName}2024")
-            .SetGuiPresentation("FeatureSetCircleLandNaturesWard2024", Category.Feature)
-            .AddCustomSubFeatures(new ValidateDefinitionApplication(c =>
-                c.GetSubclassLevel(CharacterClassDefinitions.Druid, "CircleLand") >= 10))
-            .AddToDB();
+    private static string MarkerName(string land)
+    {
+        return $"FeatureCircleLandType{land}2024";
+    }
 
-        _ = resistanceDamageType;
+    // the land picked with the power wins over the land picked when the circle was taken
+    internal static string ActiveLand(RulesetCharacter character)
+    {
+        var hero = character?.GetOriginalHero() ?? character;
 
-        var set = FeatureDefinitionFeatureSetBuilder
-            .Create($"FeatureSetCircleLand{landName}2024")
-            .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(autoPrepared, ward);
-
-        if (cantrips.Length > 0)
+        if (hero == null)
         {
-            set.AddFeatureSet(FeatureDefinitionBonusCantripsBuilder
-                .Create($"BonusCantripsCircleLand{landName}2024")
-                .SetGuiPresentationNoContent(true)
-                .SetBonusCantrips(cantrips)
-                .AddToDB());
+            return null;
         }
 
-        return set.AddToDB();
+        return Lands.FirstOrDefault(x => hero.HasConditionOfType(ConditionName(x))) ??
+               Lands.FirstOrDefault(x => hero.HasAnyFeature(MarkerName(x)));
+    }
+
+    private static readonly Dictionary<string, FeatureDefinitionAutoPreparedSpells> LandSpells = [];
+
+    private static FeatureDefinitionDamageAffinity LandResistance(string land)
+    {
+        return land switch
+        {
+            "Arid" => FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
+            "Polar" => FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
+            "Temperate" => FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
+            _ => FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance
+        };
     }
 
     internal static FeatureDefinitionFeatureSet BuildLandChoice(
@@ -219,39 +310,273 @@ internal static class SubclassEditionDruid
             return spells(names);
         }
 
-        var arid = BuildLandType("Arid", "Fire", FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
-            S("FireBolt"),
-            group(3, S("Blur", "BurningHands")), group(5, S("Fireball")), group(7, S("Blight")),
-            group(9, S("WallOfStone")));
-        var polar = BuildLandType("Polar", "Cold", FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
-            S("RayOfFrost"),
-            group(3, S("FogCloud", "HoldPerson")), group(5, S("SleetStorm")), group(7, S("IceStorm")),
-            group(9, S("ConeOfCold")));
-        var temperate = BuildLandType("Temperate", "Lightning",
-            FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
-            S("ShockingGrasp"),
-            group(3, S("MistyStep", "Sleep")), group(5, S("LightningBolt")), group(7, S("FreedomOfMovement")),
-            group(9, S("TreeStride")));
-        var tropical = BuildLandType("Tropical", "Poison", FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
-            S("AcidSplash"),
-            group(3, S("RayOfSickness", "Web")), group(5, S("StinkingCloud")), group(7, S("Polymorph")),
-            group(9, S("InsectPlague")));
+        var lands = new Dictionary<string, (SpellDefinition[] Cantrips,
+            FeatureDefinitionAutoPreparedSpells.AutoPreparedSpellsGroup[] Groups)>
+        {
+            {
+                "Arid", (S("FireBolt"), [
+                    group(3, S("FireBolt", "Blur", "BurningHands")), group(5, S("Fireball")), group(7, S("Blight")),
+                    group(9, S("WallOfStone"))])
+            },
+            {
+                "Polar", (S("RayOfFrost"), [
+                    group(3, S("RayOfFrost", "FogCloud", "HoldPerson")), group(5, S("SleetStorm")),
+                    group(7, S("IceStorm")), group(9, S("ConeOfCold"))])
+            },
+            {
+                "Temperate", (S("ShockingGrasp"), [
+                    group(3, S("ShockingGrasp", "MistyStep", "Sleep")), group(5, S("LightningBolt")),
+                    group(7, S("FreedomOfMovement")), group(9, S("TreeStride"))])
+            },
+            {
+                "Tropical", (S("AcidSplash"), [
+                    group(3, S("AcidSplash", "RayOfSickness", "Web")), group(5, S("StinkingCloud")),
+                    group(7, S("Polymorph")), group(9, S("InsectPlague"))])
+            }
+        };
+
+        var sets = new List<FeatureDefinition>();
+
+        foreach (var land in Lands)
+        {
+            var (cantrips, groups) = lands[land];
+            var landName = land;
+
+            LandSpells[land] = FeatureDefinitionAutoPreparedSpellsBuilder
+                .Create($"AutoPreparedSpellsCircleLand{land}2024")
+                .SetGuiPresentation($"FeatureSetCircleLand{land}2024", Category.Feature)
+                .SetAutoTag("Circle")
+                .SetPreparedSpellGroups(groups)
+                .SetSpellcastingClass(CharacterClassDefinitions.Druid)
+                .AddCustomSubFeatures((RepertoireValidForAutoPreparedFeature)((repertoire, character) =>
+                    repertoire.SpellCastingClass == CharacterClassDefinitions.Druid &&
+                    ActiveLand(character) == landName))
+                .AddToDB();
+
+            var marker = FeatureDefinitionBuilder
+                .Create(MarkerName(land))
+                .SetGuiPresentation($"FeatureSetCircleLand{land}2024", Category.Feature)
+                .AddToDB();
+
+            var set = FeatureDefinitionFeatureSetBuilder
+                .Create($"FeatureSetCircleLand{land}2024")
+                .SetGuiPresentation(Category.Feature)
+                .AddFeatureSet(marker);
+
+            if (cantrips.Length > 0)
+            {
+                set.AddFeatureSet(FeatureDefinitionBonusCantripsBuilder
+                    .Create($"BonusCantripsCircleLand{land}2024")
+                    .SetGuiPresentationNoContent(true)
+                    .SetBonusCantrips(cantrips)
+                    .AddToDB());
+            }
+
+            sets.Add(set.AddToDB());
+        }
 
         return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureSetCircleLandCircleSpells2024")
             .SetGuiPresentation(Category.Feature)
             .SetMode(FeatureDefinitionFeatureSet.FeatureSetMode.Exclusion)
-            .AddFeatureSet(arid, polar, temperate, tropical)
+            .AddFeatureSet([.. sets])
             .AddToDB();
     }
 
+    // always granted: the spells of the active land are the only ones that are prepared
+    internal static FeatureDefinition BuildLandSpells()
+    {
+        return FeatureDefinitionFeatureSetBuilder
+            .Create("FeatureSetCircleLandSpells2024")
+            .SetGuiPresentation("FeatureSetCircleLandCircleSpells2024", Category.Feature)
+            .AddFeatureSet([.. LandSpells.Values])
+            .AddToDB();
+    }
+
+    // once per Long Rest, change the land type
+    internal static FeatureDefinitionPower BuildChangeLand()
+    {
+        var master = FeatureDefinitionPowerBuilder
+            .Create("PowerCircleLandChangeLand2024")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.Barkskin)
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest)
+            .AddToDB();
+
+        var conditions = Lands
+            .Select(x => ConditionDefinitionBuilder
+                .Create(ConditionName(x))
+                .SetGuiPresentation($"FeatureSetCircleLand{x}2024", Category.Feature,
+                    ConditionDefinitions.ConditionBarkskin)
+                .SetPossessive()
+                .AddToDB())
+            .ToList();
+
+        var subPowers = new List<FeatureDefinitionPower>();
+
+        for (var i = 0; i < Lands.Length; i++)
+        {
+            var forms = new List<EffectForm>();
+
+            for (var j = 0; j < Lands.Length; j++)
+            {
+                if (j != i)
+                {
+                    forms.Add(EffectFormBuilder.ConditionForm(
+                        conditions[j], ConditionForm.ConditionOperation.Remove, true, true));
+                }
+            }
+
+            forms.Add(EffectFormBuilder.ConditionForm(conditions[i], ConditionForm.ConditionOperation.Add, true, true));
+
+            var subPower = FeatureDefinitionPowerSharedPoolBuilder
+                .Create($"PowerCircleLandChangeLand{Lands[i]}2024")
+                .SetGuiPresentation($"FeatureSetCircleLand{Lands[i]}2024", Category.Feature,
+                    SpellDefinitions.Barkskin)
+                .SetSharedPool(ActivationTime.BonusAction, master)
+                .SetShowCasting(false)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.UntilLongRest)
+                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                        .SetEffectForms([.. forms])
+                        .Build())
+                .AddToDB();
+
+            subPower.AddCustomSubFeatures(new RefreshAfterPower());
+            subPowers.Add(subPower);
+        }
+
+        PowerBundle.RegisterPowerBundle(master, false, subPowers);
+
+        return master;
+    }
+
+    private sealed class RefreshAfterPower : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            action.ActingCharacter.RulesetCharacter.RefreshAll();
+
+            yield break;
+        }
+    }
+
+    //
+    // Nature's Ward (2024): Poison immunity and Resistance to the damage type of the active land
+    //
+
     internal static FeatureDefinition BuildNaturesWard()
     {
+        var resistance = FeatureDefinitionBuilder
+            .Create("FeatureCircleLandNaturesWardResistance2024")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new ModifyDamageAffinityNaturesWard())
+            .AddToDB();
+
         return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureSetCircleLandNaturesWard2024")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(FeatureDefinitionConditionAffinitys.ConditionAffinityPoisonImmunity)
+            .AddFeatureSet(FeatureDefinitionConditionAffinitys.ConditionAffinityPoisonImmunity, resistance)
             .AddToDB();
+    }
+
+    private sealed class ModifyDamageAffinityNaturesWard : IModifyDamageAffinity
+    {
+        public void ModifyDamageAffinity(RulesetActor defender, RulesetActor attacker, List<FeatureDefinition> features)
+        {
+            if (defender is not RulesetCharacter character)
+            {
+                return;
+            }
+
+            var hero = character.GetOriginalHero() ?? character;
+
+            if (hero.GetSubclassLevel(CharacterClassDefinitions.Druid, "CircleLand") < 10)
+            {
+                return;
+            }
+
+            var land = ActiveLand(hero);
+
+            if (land != null)
+            {
+                features.Add(LandResistance(land));
+            }
+        }
+    }
+
+    //
+    // Natural Recovery (2024): once per Long Rest, a level 1+ spell cast from your Circle spells does not expend its
+    // spell slot (the Short Rest slot recovery of the vanilla feature stays)
+    //
+
+    internal static FeatureDefinition BuildNaturalRecoveryFreeCast()
+    {
+        var power = FeatureDefinitionPowerBuilder
+            .Create("PowerCircleLandNaturalRecoveryFreeCast2024")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.Barkskin)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        power.AddCustomSubFeatures(ModifyPowerVisibility.Hidden);
+
+        return FeatureDefinitionBuilder
+            .Create("FeatureCircleLandNaturalRecovery2024")
+            .SetGuiPresentation("PowerCircleLandNaturalRecoveryFreeCast2024", Category.Feature)
+            .AddCustomSubFeatures(new NaturalRecoveryFreeCast(power))
+            .AddToDB();
+    }
+
+    private sealed class NaturalRecoveryFreeCast(FeatureDefinitionPower power) : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
+                actionCastSpell.ActiveSpell is not { OriginItem: null, SlotLevel: > 0, SpellRepertoire: not null } spell ||
+                spell.SpellDefinition.SpellLevel == 0)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = attacker.RulesetCharacter;
+            var land = ActiveLand(rulesetCaster);
+
+            if (land == null ||
+                !LandSpells.TryGetValue(land, out var feature) ||
+                !feature.AutoPreparedSpellsGroups.Any(x => x.SpellsList.Contains(spell.SpellDefinition)))
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(power, rulesetCaster);
+
+            if (rulesetCaster.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            const string StringParameter = "NaturalRecoveryFreeCast";
+
+            yield return attacker.MyReactToSpendPower(
+                usablePower,
+                attacker,
+                StringParameter,
+                $"SpendPower{StringParameter}Description".Formatted(Category.Reaction, spell.SpellDefinition.FormatTitle()),
+                ReactionValidated);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                spell.SpellRepertoire.RecoverMissingSlots(new Dictionary<int, int> { { spell.SlotLevel, 1 } });
+                rulesetCaster.LogCharacterUsedPower(power);
+            }
+        }
     }
 
     //
@@ -341,12 +666,26 @@ internal static class SubclassEditionDruid
 
     //
     // Nature's Sanctuary (2024): Magic action, spend a Wild Shape use, for one minute you and your allies in a 15 feet
-    // cube within 120 feet get +2 Armor Class (Half Cover). The land resistance and moving the cube are not supported
+    // cube within 120 feet have Half Cover (+2 Armor Class) and the Resistance of your Nature's Ward. As a Bonus Action
+    // you can move the cube up to 60 feet. The Dexterity saving throw part of Half Cover and ending the effect when you
+    // are Incapacitated are not supported
     //
 
-    internal static FeatureDefinitionPower BuildNaturesSanctuary()
+    private static EffectDescription SanctuaryEffect(ConditionDefinition conditionCover, ConditionDefinition marker, int range)
     {
-        var condition = ConditionDefinitionBuilder
+        return EffectDescriptionBuilder
+            .Create()
+            .SetDurationData(DurationType.Minute, 1)
+            .SetTargetingData(Side.Ally, RangeType.Distance, range, TargetType.Cube, 3)
+            .SetEffectForms(
+                EffectFormBuilder.ConditionForm(conditionCover),
+                EffectFormBuilder.ConditionForm(marker, ConditionForm.ConditionOperation.Add, true, true))
+            .Build();
+    }
+
+    internal static FeatureDefinition BuildNaturesSanctuary()
+    {
+        var conditionCover = ConditionDefinitionBuilder
             .Create("ConditionCircleLandNaturesSanctuary2024")
             .SetGuiPresentation("PowerCircleLandNaturesSanctuary2024", Category.Feature,
                 ConditionDefinitions.ConditionShielded)
@@ -360,21 +699,121 @@ internal static class SubclassEditionDruid
                     .AddToDB())
             .AddToDB();
 
+        var marker = ConditionDefinitionBuilder
+            .Create("ConditionCircleLandNaturesSanctuaryActive2024")
+            .SetGuiPresentation("PowerCircleLandNaturesSanctuary2024", Category.Feature,
+                ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .AddToDB();
+
+        var resistances = Lands
+            .Select(x => ConditionDefinitionBuilder
+                .Create($"ConditionCircleLandNaturesSanctuaryResistance{x}2024")
+                .SetGuiPresentation("PowerCircleLandNaturesSanctuary2024", Category.Feature,
+                    ConditionDefinitions.ConditionShielded)
+                .SetPossessive()
+                .SetFeatures(LandResistance(x))
+                .AddToDB())
+            .ToDictionary(x => x.Name.Replace("ConditionCircleLandNaturesSanctuaryResistance", string.Empty)
+                .Replace("2024", string.Empty));
+
+        var behavior = new SanctuaryBehavior(conditionCover, marker, resistances);
+
         var power = FeatureDefinitionPowerBuilder
             .Create("PowerCircleLandNaturesSanctuary2024")
             .SetGuiPresentation(Category.Feature, SpellDefinitions.Barkskin)
             .SetUsesFixed(ActivationTime.Action)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Minute, 1)
-                    .SetTargetingData(Side.Ally, RangeType.Distance, 24, TargetType.Cube, 3)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
-                    .Build())
+            .SetEffectDescription(SanctuaryEffect(conditionCover, marker, 24))
             .AddToDB();
 
-        power.AddCustomSubFeatures(new Tabletop2024Context.CustomBehaviorSpendWildShape(1));
+        power.AddCustomSubFeatures(new Tabletop2024Context.CustomBehaviorSpendWildShape(1), behavior);
 
-        return power;
+        var powerMove = FeatureDefinitionPowerBuilder
+            .Create("PowerCircleLandNaturesSanctuaryMove2024")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.Barkskin)
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetEffectDescription(SanctuaryEffect(conditionCover, marker, 24))
+            .AddToDB();
+
+        powerMove.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => c.HasConditionOfType(marker.Name)),
+            behavior,
+            new SanctuaryMoveBehavior(conditionCover, resistances.Values));
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create("FeatureSetCircleLandNaturesSanctuary2024")
+            .SetGuiPresentation("PowerCircleLandNaturesSanctuary2024", Category.Feature)
+            .AddFeatureSet(power, powerMove)
+            .AddToDB();
+    }
+
+    // gives the Nature's Ward Resistance to everyone in the area
+    private sealed class SanctuaryBehavior(
+        ConditionDefinition conditionCover,
+        ConditionDefinition marker,
+        Dictionary<string, ConditionDefinition> resistances) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var caster = action.ActingCharacter.RulesetCharacter;
+            var land = ActiveLand(caster);
+
+            _ = conditionCover;
+            _ = marker;
+
+            if (land == null || !resistances.TryGetValue(land, out var condition))
+            {
+                yield break;
+            }
+
+            foreach (var target in action.ActionParams.TargetCharacters)
+            {
+                var rulesetTarget = target.RulesetCharacter;
+
+                rulesetTarget?.InflictCondition(
+                    condition.Name,
+                    DurationType.Minute,
+                    1,
+                    TurnOccurenceType.EndOfTurn,
+                    AttributeDefinitions.TagEffect,
+                    caster.guid,
+                    caster.CurrentFaction.Name,
+                    1,
+                    condition.Name,
+                    0,
+                    0,
+                    0);
+            }
+        }
+    }
+
+    // moving the cube removes the effect from the previous area first
+    private sealed class SanctuaryMoveBehavior(
+        ConditionDefinition conditionCover,
+        IEnumerable<ConditionDefinition> resistances) : IPowerOrSpellInitiatedByMe
+    {
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var caster = action.ActingCharacter.RulesetCharacter;
+            var names = resistances.Select(x => x.Name).Append(conditionCover.Name).ToList();
+            var service = ServiceRepository.GetService<IGameLocationCharacterService>();
+            var characters = (Gui.Battle?.AllContenders ??
+                              service.PartyCharacters.Union(service.GuestCharacters)).ToList();
+
+            foreach (var rulesetCharacter in characters.Select(x => x.RulesetCharacter).Where(x => x != null))
+            {
+                foreach (var name in names)
+                {
+                    while (rulesetCharacter.TryGetConditionOfCategoryAndType(
+                               AttributeDefinitions.TagEffect, name, out var condition) &&
+                           condition.SourceGuid == caster.guid)
+                    {
+                        rulesetCharacter.RemoveCondition(condition);
+                    }
+                }
+            }
+
+            yield break;
+        }
     }
 }

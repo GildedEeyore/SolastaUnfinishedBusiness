@@ -632,8 +632,8 @@ internal static class SubclassEditionContext
     }
 
     // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
-    // Circle of the Moon spells (Starry Wisp and Fount of Moonlight do not exist), Moonlight Step and Lunar Form
-    // (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
+    // Circle of the Moon spells (Starry Wisp and Fount of Moonlight do not exist), Moonlight Step (also with a spell slot) and Lunar
+    // Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
     // and the land resistance) and a reduced Nature's Sanctuary; no Land's Stride; Natural Recovery stays 2014
     private static void BuildDruidSwaps()
@@ -696,6 +696,8 @@ internal static class SubclassEditionContext
                     SubclassEditionDruid.BuildLandChoice(
                         names => names.Select(n => FindSpell(n)).Where(x => x).ToArray(), SpellGroup),
                     circleSpells.Level));
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLandSpells(), circleSpells.Level));
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildChangeLand(), 3));
             }
 
             if (ward != null)
@@ -715,6 +717,7 @@ internal static class SubclassEditionContext
                 swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildNaturesSanctuary(), 14));
             }
 
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildNaturalRecoveryFreeCast(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLandsAid(), 3));
         }
     }
