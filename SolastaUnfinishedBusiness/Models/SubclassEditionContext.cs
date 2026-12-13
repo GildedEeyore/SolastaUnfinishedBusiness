@@ -533,6 +533,48 @@ internal static class SubclassEditionContext
                 Main.Error("SubclassEdition: CollegeOfLore has no Cutting Words feature.");
             }
 
+            // Magical Discoveries: two spells from the Cleric, Druid or Wizard spell lists only
+            var secrets = lore.FeatureUnlocks.FirstOrDefault(x =>
+                x.FeatureDefinition.Name == "PointPoolCollegeLoreAdditionalMagicalSecrets");
+
+            if (secrets != null)
+            {
+                var discoveriesList = SpellListDefinitionBuilder
+                    .Create(DatabaseHelper.SpellListDefinitions.SpellListWizard, "SpellListCollegeOfLoreMagicalDiscoveries")
+                    .ClearSpells()
+                    .AddToDB();
+
+                for (var level = 0; level <= 9; level++)
+                {
+                    discoveriesList.SpellsByLevel[level].Spells.SetRange(
+                        new[]
+                            {
+                                DatabaseHelper.SpellListDefinitions.SpellListCleric, DatabaseHelper.SpellListDefinitions.SpellListDruid,
+                                DatabaseHelper.SpellListDefinitions.SpellListWizard
+                            }
+                            .SelectMany(x => x.SpellsByLevel.Where(y => y.Level == level).SelectMany(y => y.Spells))
+                            .Distinct()
+                            .OrderBy(x => x.Name));
+                }
+
+                discoveriesList.hasCantrips = true;
+                discoveriesList.maxSpellLevel = 9;
+
+                var discoveries = FeatureDefinitionPointPoolBuilder
+                    .Create((FeatureDefinitionPointPool)secrets.FeatureDefinition,
+                        "PointPoolCollegeOfLoreMagicalDiscoveries2024")
+                    .SetGuiPresentation(Category.Feature)
+                    .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 2, discoveriesList)
+                    .AddToDB();
+
+                swap.Only2014.Add(secrets);
+                swap.Only2024.Add(new FeatureUnlockByLevel(discoveries, secrets.Level));
+            }
+            else
+            {
+                Main.Error("SubclassEdition: CollegeOfLore has no Additional Magical Secrets feature.");
+            }
+
             if (peerless.Count > 0)
             {
                 swap.Only2014.AddRange(peerless);

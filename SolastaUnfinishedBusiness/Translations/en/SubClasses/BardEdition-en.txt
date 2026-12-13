@@ -14,3 +14,5 @@ Reaction/&CustomReactionCollegeOfLorePeerlessSkillTitle=Peerless Skill
 Reaction/&CustomReactionCollegeOfLorePeerlessSkillDescription=Your roll failed. You can add your Bardic Inspiration die to it.
 Reaction/&CustomReactionCollegeOfLorePeerlessSkillReactTitle=Add die
 Reaction/&CustomReactionCollegeOfLorePeerlessSkillReactDescription=Add your Bardic Inspiration die to the roll. The use is only spent if it succeeds.
+Feature/&PointPoolCollegeOfLoreMagicalDiscoveries2024Title=Magical Discoveries
+Feature/&PointPoolCollegeOfLoreMagicalDiscoveries2024Description=You learn two spells of your choice from the Cleric, Druid or Wizard spell lists. They must be cantrips or spells for which you have spell slots, and you always have them prepared.
