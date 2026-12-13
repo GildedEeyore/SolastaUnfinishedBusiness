@@ -3550,4 +3550,54 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="SpellfireFlare" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SpellfireFlare.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="BuzzingBee" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\BuzzingBee.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="InsidiousRhythm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\InsidiousRhythm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="DeathArmor" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\DeathArmor.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ConjureTools" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\ConjureTools.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="AlustrielsMooncloak" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\AlustrielsMooncloak.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ElminstersEffulgentSpheres" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\ElminstersEffulgentSpheres.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SimbulsSynostodweomer" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SimbulsSynostodweomer.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="HolyStarOfMystra" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\HolyStarOfMystra.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="BladeOfDisaster" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\BladeOfDisaster.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>

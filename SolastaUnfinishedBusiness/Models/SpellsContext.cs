@@ -488,6 +488,18 @@ internal static class SpellsContext
         RegisterSpell(BuildWeird(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildWish(), 0, SpellListSorcerer, SpellListWizard);
 
+        // Forgotten Realms: Heroes of Faerun and D&D Beyond Drops
+        RegisterSpell(BuildSpellfireFlare(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildBuzzingBee(), 0, SpellListDruid, SpellListRanger, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildInsidiousRhythm(), 0, SpellListBard);
+        RegisterSpell(BuildDeathArmor(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildConjureTools(), 0, SpellListBard, SpellListRanger, SpellListWizard, InventorClass.SpellList);
+        RegisterSpell(BuildAlustrielsMooncloak(), 0, SpellListBard, SpellListDruid, SpellListRanger, SpellListWizard);
+        RegisterSpell(BuildElminstersEffulgentSpheres(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildSimbulsSynostodweomer(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildHolyStarOfMystra(), 0, SpellListCleric, SpellListWizard);
+        RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+
         Spells = [.. Spells.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle())];
 
         foreach (var kvp in SpellListContextTab)
