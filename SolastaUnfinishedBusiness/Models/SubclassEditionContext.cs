@@ -638,7 +638,7 @@ internal static class SubclassEditionContext
 
     // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
     // Circle of the Moon spells, Moonlight Step (also with a spell slot, with Shared Moonlight) and Lunar Radiance
-    // and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
+    // (a toggle) and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
     // and the land resistance) and a reduced Nature's Sanctuary; no Land's Stride; Natural Recovery stays 2014
     private static void BuildDruidSwaps()
@@ -661,7 +661,6 @@ internal static class SubclassEditionContext
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildImprovedCircleForms(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarRadiance(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
             swap.Extra = SubclassEditionDruid.ApplyCircleFormsChallengeRating;
 

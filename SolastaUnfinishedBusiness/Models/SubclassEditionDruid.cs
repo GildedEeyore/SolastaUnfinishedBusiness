@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -30,10 +31,35 @@ internal static class SubclassEditionDruid
 
     internal static FeatureDefinition BuildCircleForms()
     {
-        return FeatureDefinitionBuilder
+        var condition = ConditionDefinitionBuilder
+            .Create("ConditionCircleOfTheNightCircleForms2024")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        condition.AddCustomSubFeatures(new CircleFormsArmorClass());
+
+        return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureCircleOfTheNightCircleForms2024")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new CircleFormsTemporaryHitPoints(), new CircleFormsArmorClass())
+            .AddFeatureSet(
+                FeatureDefinitionBuilder
+                    .Create("FeatureCircleOfTheNightCircleFormsTemporaryHitPoints2024")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(new CircleFormsTemporaryHitPoints())
+                    .AddToDB(),
+                BuildWildShapeAffinity("CircleForms", condition))
+            .AddToDB();
+    }
+
+    // the wild shape form is a creature of the summoner: conditions added through a summoning affinity apply to it
+    private static FeatureDefinition BuildWildShapeAffinity(string name, ConditionDefinition condition)
+    {
+        return FeatureDefinitionSummoningAffinityBuilder
+            .Create($"SummoningAffinityCircleOfTheNight{name}2024")
+            .SetGuiPresentationNoContent(true)
+            .SetRequiredMonsterTag(TagsDefinitions.CreatureTagWildShape)
+            .SetAddedConditions(condition)
             .AddToDB();
     }
 
@@ -47,8 +73,7 @@ internal static class SubclassEditionDruid
             FeatureDefinition dryRunFeature,
             RulesetAttribute armorClass)
         {
-            if (!SubclassEditionContext.Uses2024 ||
-                !owner.HasConditionOfType(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name))
+            if (!SubclassEditionContext.Uses2024)
             {
                 return;
             }
@@ -88,16 +113,84 @@ internal static class SubclassEditionDruid
 
     //
     // Moon: Improved Circle Forms (2024): in a Wild Shape form you add your Wisdom modifier to Constitution saving
-    // throws. The Radiant damage option of your attacks is not supported
+    // throws, and each attack can deal its normal damage type or Radiant damage (Lunar Radiance, a toggle)
     //
 
     internal static FeatureDefinition BuildImprovedCircleForms()
     {
-        return FeatureDefinitionBuilder
+        var actionAffinity = FeatureDefinitionActionAffinityBuilder
+            .Create(FeatureDefinitionActionAffinitys.ActionAffinitySorcererMetamagicToggle,
+                "ActionAffinityCircleOfTheNightLunarRadianceToggle")
+            .SetGuiPresentationNoContent(true)
+            .SetAuthorizedActions((ActionDefinitions.Id)ExtraActionId.LunarRadianceToggle)
+            .AddToDB();
+
+        var condition = ConditionDefinitionBuilder
+            .Create("ConditionCircleOfTheNightImprovedCircleForms2024")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(actionAffinity)
+            .AddToDB();
+
+        var radiance = new LunarRadiance();
+
+        condition.AddCustomSubFeatures(new ImprovedCircleFormsSavingThrow(), radiance);
+
+        return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureCircleOfTheNightImprovedCircleForms2024")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new ImprovedCircleFormsSavingThrow())
+            .AddFeatureSet(BuildWildShapeAffinity("ImprovedCircleForms", condition))
             .AddToDB();
+    }
+
+    private sealed class LunarRadiance : IModifyAttackActionModifier, IModifyWeaponAttackMode
+    {
+        private static void MakeRadiant(RulesetCharacter character, RulesetAttackMode attackMode)
+        {
+            var hero = character.GetOriginalHero();
+            var id = (ActionDefinitions.Id)ExtraActionId.LunarRadianceToggle;
+
+            if (attackMode?.EffectDescription == null ||
+                !(character.IsToggleEnabled(id) || (hero?.IsToggleEnabled(id) ?? false)))
+            {
+                return;
+            }
+
+            // work on a copy so the damage type of the monster definition is never changed
+            var effectDescription = new EffectDescription();
+
+            effectDescription.Copy(attackMode.EffectDescription);
+
+            foreach (var damageForm in effectDescription.EffectForms
+                         .Where(x => x.FormType == EffectForm.EffectFormType.Damage)
+                         .Select(x => x.DamageForm)
+                         .Where(x => x.DamageType is DamageTypeBludgeoning or DamageTypePiercing or DamageTypeSlashing))
+            {
+                damageForm.damageType = DamageTypeRadiant;
+            }
+
+            attackMode.effectDescription = effectDescription;
+        }
+
+        public void OnAttackComputeModifier(
+            RulesetCharacter myself,
+            RulesetCharacter defender,
+            BattleDefinitions.AttackProximity attackProximity,
+            RulesetAttackMode attackMode,
+            string effectName,
+            ref ActionModifier attackModifier)
+        {
+            MakeRadiant(myself, attackMode);
+        }
+
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem weapon,
+            bool canAddAbilityDamageBonus)
+        {
+            MakeRadiant(character, attackMode);
+        }
     }
 
     private sealed class ImprovedCircleFormsSavingThrow : IRollSavingThrowInitiated
@@ -118,15 +211,14 @@ internal static class SubclassEditionDruid
             System.Collections.Generic.List<EffectForm> effectForms)
         {
             if (abilityScoreName != AttributeDefinitions.Constitution ||
-                rulesetActorDefender is not RulesetCharacter defender ||
-                !defender.HasConditionOfType(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name))
+                rulesetActorDefender is not RulesetCharacter defender)
             {
                 return;
             }
 
             var hero = defender.GetOriginalHero();
 
-            if (hero == null || hero.GetSubclassLevel(CharacterClassDefinitions.Druid, "CircleOfTheNight") < 6)
+            if (hero == null)
             {
                 return;
             }
@@ -239,35 +331,31 @@ internal static class SubclassEditionDruid
     // Moon: Lunar Form (2024): once per turn, 2d10 extra Radiant damage with a Wild Shape form's attack
     //
 
-    internal static FeatureDefinition BuildLunarRadiance()
+    // Improved Lunar Radiance (once per turn, an extra 2d10 Radiant damage with a Wild Shape form's attack) and
+    // Shared Moonlight (one willing creature teleports with you)
+    internal static FeatureDefinition BuildLunarForm()
     {
         var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
-            .Create("AdditionalDamageCircleOfTheNightLunarRadiance")
-            .SetGuiPresentation("FeatureCircleOfTheNightLunarRadiance2024", Category.Feature)
-            .SetNotificationTag("LunarRadiance")
+            .Create("AdditionalDamageCircleOfTheNightLunarForm")
+            .SetGuiPresentation("FeatureCircleOfTheNightLunarForm2024", Category.Feature)
+            .SetNotificationTag("LunarForm")
             .SetDamageDice(DieType.D10, 2)
             .SetSpecificDamageType(DamageTypeRadiant)
             .SetFrequencyLimit(FeatureLimitedUsage.OncePerTurn)
             .SetAttackOnly()
             .AddToDB();
 
-        additionalDamage.AddCustomSubFeatures(
-            new ValidateDefinitionApplication(
-                ValidatorsCharacter.HasAnyOfConditions(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name)));
-
-        return FeatureDefinitionBuilder
-            .Create("FeatureCircleOfTheNightLunarRadiance2024")
-            .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(additionalDamage)
+        var condition = ConditionDefinitionBuilder
+            .Create("ConditionCircleOfTheNightLunarForm2024")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(additionalDamage)
             .AddToDB();
-    }
 
-    // Shared Moonlight: one willing creature teleports with you
-    internal static FeatureDefinition BuildLunarForm()
-    {
-        return FeatureDefinitionBuilder
+        return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureCircleOfTheNightLunarForm2024")
             .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(BuildWildShapeAffinity("LunarForm", condition))
             .AddToDB();
     }
 
