@@ -5,6 +5,7 @@ using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -25,6 +26,8 @@ namespace SolastaUnfinishedBusiness.Subclasses;
 public sealed class RangerGloomStalker : AbstractSubclass
 {
     private const string Name = "RangerGloomStalker";
+
+    internal static ConditionDefinition ConditionDreadAmbusherSpeed { get; private set; }
 
     public RangerGloomStalker()
     {
@@ -101,6 +104,7 @@ public sealed class RangerGloomStalker : AbstractSubclass
             .AddToDB();
 
         conditionDreadAmbusher.GuiPresentation.description = Gui.EmptyContent;
+        ConditionDreadAmbusherSpeed = conditionDreadAmbusher;
 
         var attributeModifierDreadAmbusher = FeatureDefinitionAttributeModifierBuilder
             .Create($"AttributeModifier{Name}DreadAmbusher")
@@ -267,7 +271,7 @@ public sealed class RangerGloomStalker : AbstractSubclass
     // Umbral Sight
     //
 
-    private sealed class CustomBehaviorUmbralSight(FeatureDefinitionSense senseDarkvision18)
+    internal sealed class CustomBehaviorUmbralSight(FeatureDefinitionSense senseDarkvision18)
         : ICustomLevelUpLogic, IPreventEnemySenseMode
     {
         public void ApplyFeature(RulesetCharacterHero hero, string tag)
@@ -362,9 +366,10 @@ public sealed class RangerGloomStalker : AbstractSubclass
     // Shadowy Dodge
     //
 
-    private sealed class TryAlterOutcomeAttackShadowyDodge(
+    internal sealed class TryAlterOutcomeAttackShadowyDodge(
         // ReSharper disable once SuggestBaseTypeForParameterInConstructor
-        FeatureDefinition featureShadowyDodge) : ITryAlterOutcomeAttack
+        FeatureDefinition featureShadowyDodge,
+        FeatureDefinitionPower powerTeleport = null) : ITryAlterOutcomeAttack
     {
         public int HandlerPriority => -10;
 
@@ -468,6 +473,12 @@ public sealed class RangerGloomStalker : AbstractSubclass
                 action.AttackRollOutcome = outcome;
                 action.AttackSuccessDelta = successDelta;
                 action.AttackRoll = roll;
+
+                // 2024: you can then teleport up to 30 feet to an unoccupied space you can see
+                if (powerTeleport != null)
+                {
+                    defender.MyExecuteActionPowerNoCost(PowerProvider.Get(powerTeleport, rulesetDefender));
+                }
             }
         }
     }
