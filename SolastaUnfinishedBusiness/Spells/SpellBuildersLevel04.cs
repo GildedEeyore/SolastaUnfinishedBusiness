@@ -2294,14 +2294,20 @@ internal static partial class SpellBuilders
     {
         const string NAME = "CharmMonster";
 
-        // the Charmed condition ends as soon as the target takes damage (Solasta can't tell who dealt it)
+        // the Charmed condition ends when the caster or one of the caster's allies damages the target
+        var featureCharmMonster = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new DamagedOnMeCharmMonster($"Condition{NAME}"))
+            .AddToDB();
+
         var conditionCharmMonster = ConditionDefinitionBuilder
             .Create(ConditionDefinitions.ConditionCharmed, $"Condition{NAME}")
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionCharmed)
             .SetParentCondition(ConditionDefinitions.ConditionCharmed)
             .SetPossessive()
             .SetConditionType(ConditionType.Detrimental)
-            .SetSpecialInterruptions(ConditionInterruption.Damaged)
+            .AddFeatures(featureCharmMonster)
             .AddToDB();
 
         // short lived marker that gives the target advantage on the save when it is already in a fight
@@ -2353,6 +2359,71 @@ internal static partial class SpellBuilders
         spell.AddCustomSubFeatures(new MagicEffectBeforeHitConfirmedOnEnemyCharmMonster(spell, conditionAdvantage));
 
         return spell;
+    }
+
+    private sealed class DamagedOnMeCharmMonster(string conditionName)
+        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            if (damageAmount > 0)
+            {
+                BreakCharm(attacker, defender);
+            }
+
+            yield break;
+        }
+
+        public IEnumerator OnMagicEffectFinishedOnMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            List<GameLocationCharacter> targets)
+        {
+            var effectForms = (action as CharacterActionMagicEffect)?.ActionParams?.activeEffect?.EffectDescription
+                ?.EffectForms;
+
+            if (effectForms != null && effectForms.Any(x => x.FormType == EffectForm.EffectFormType.Damage))
+            {
+                BreakCharm(attacker, defender);
+            }
+
+            yield break;
+        }
+
+        private void BreakCharm(GameLocationCharacter attacker, GameLocationCharacter defender)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (attacker == null ||
+                rulesetDefender == null ||
+                !rulesetDefender.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionName, out var activeCondition) ||
+                !RulesetEntity.TryGetEntity<RulesetCharacter>(activeCondition.SourceGuid, out var rulesetCaster))
+            {
+                return;
+            }
+
+            // damage from a spell effect object like Spiritual Weapon comes from the creature controlling it
+            attacker = attacker.GetEffectControllerOrSelf();
+
+            var caster = GameLocationCharacter.GetFromActor(rulesetCaster);
+
+            // the caster and everyone on the caster's side count as "you or your allies"
+            if (caster == null || attacker == defender || attacker.Side != caster.Side)
+            {
+                return;
+            }
+
+            rulesetDefender.RemoveCondition(activeCondition);
+        }
     }
 
     private sealed class MagicEffectBeforeHitConfirmedOnEnemyCharmMonster(
