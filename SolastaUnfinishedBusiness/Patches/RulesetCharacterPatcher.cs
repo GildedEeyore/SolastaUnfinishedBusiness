@@ -16,6 +16,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Spells;
+using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.Subclasses;
 using SolastaUnfinishedBusiness.Validators;
 using UnityEngine;
@@ -756,6 +757,9 @@ public static class RulesetCharacterPatcher
             //PATCH: Undead Warlock Profane Casting skips verbal components of conjuration and necromancy spells
             PatronUndead.ValidateProfaneCasting(__instance, spellDefinition, false, ref __result, ref failure);
 
+            //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
+            PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
+
             //PATCH: Silencing Satchel curse prevents casting spells with a Verbal component
             MoreMagicItemsContext.ValidateSilencingSatchel(__instance, ref __result, ref failure);
         }
@@ -786,6 +790,9 @@ public static class RulesetCharacterPatcher
 
             //PATCH: Undead Warlock Profane Casting skips somatic components of conjuration and necromancy spells
             PatronUndead.ValidateProfaneCasting(__instance, spellDefinition, false, ref __result, ref failure);
+
+            //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
+            PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
 
             //PATCH: Spell Duelist's Trophy Helping Hand skips somatic components of spells cast with a spell slot
             MagicItemsContext.ValidateHelpingHand(__instance, spellDefinition, ref __result, ref failure);
@@ -870,6 +877,9 @@ public static class RulesetCharacterPatcher
 
             //PATCH: Undead Warlock Profane Casting skips material components that aren't costly or consumed
             PatronUndead.ValidateProfaneCasting(__instance, spellDefinition, true, ref __result, ref failure);
+
+            //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
+            PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, true, ref __result, ref failure);
         }
 
         //TODO: move to separate file

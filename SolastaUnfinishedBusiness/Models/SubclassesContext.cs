@@ -84,6 +84,9 @@ internal static class SubclassesContext
     {
         CircleOfTheLife.LateLoad();
         CollegeOfLife.LateLoad();
+        PsionMetamorph.LateLoad();
+        PsionPsykinetic.LateLoad();
+        PsionTelepath.LateLoad();
         RangerSurvivalist.LateLoad();
         SorcerousFieldManipulator.LateLoad();
         WizardAbjuration.LateLoad();
@@ -99,7 +102,7 @@ internal static class SubclassesContext
         foreach (var klass in DatabaseRepository.GetDatabase<CharacterClassDefinition>())
         {
             var klassName = klass.Name;
-            var postfix = klassName == InventorClass.ClassName ? " \u00a9".Grey() : string.Empty;
+            var postfix = klassName is InventorClass.ClassName or PsionClass.ClassName ? " \u00a9".Grey() : string.Empty;
 
             Klasses.Add(klass.FormatTitle() + postfix, (klassName, klass));
             KlassListContextTab.Add(klass, new KlassListContext(klass));
@@ -294,6 +297,12 @@ internal static class SubclassesContext
             if (Klass == InventorClass.Class)
             {
                 InventorClass.Class.GuiPresentation.hidden = Main.Settings.KlassListSubclassEnabled[klass].Count == 0;
+            }
+
+            // same for Psion
+            if (Klass == PsionClass.Class)
+            {
+                PsionClass.Class.GuiPresentation.hidden = Main.Settings.KlassListSubclassEnabled[klass].Count == 0;
             }
         }
     }

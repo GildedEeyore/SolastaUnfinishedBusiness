@@ -131,3 +131,5 @@ Spell/&TollTheDeadDescription=You point at one creature you can see within range
 Spell/&TollTheDeadTitle=Toll the Dead
 Spell/&WrackDescription=Unleash a wave of crippling pain at a creature within range. The target must make a Constitution saving throw or take 1d6 necrotic damage, and preventing them from dashing or disengaging.
 Spell/&WrackTitle=Wrack
+Spell/&TelekineticFlingDescription=You hurl a creature or object with your mind. Make a ranged spell attack against a target within 60 feet. On a hit, the target takes 1d10 force damage. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10) and 17 (4d10).
+Spell/&TelekineticFlingTitle=Telekinetic Fling

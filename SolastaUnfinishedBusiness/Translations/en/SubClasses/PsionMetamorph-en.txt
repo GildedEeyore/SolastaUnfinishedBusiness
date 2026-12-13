@@ -1,0 +1,10 @@
+Condition/&ConditionPsionMetamorphFleshWeaverDescription=Your reach and your Speed increase by 5 feet, and you have a +2 bonus to AC.
+Condition/&ConditionPsionMetamorphFleshWeaverTitle=Flesh Weaver
+Condition/&ConditionPsionMetamorphMutableFormDescription=Your reach and your Speed increase by 5 feet.
+Condition/&ConditionPsionMetamorphMutableFormTitle=Mutable Form
+Feature/&PowerPsionMetamorphFleshWeaverDescription=When you use Mutable Form, you can expend an additional Psionic Energy Die (two dice in total, both rolled for Temporary Hit Points) to also gain a +2 bonus to AC while the feature is active.
+Feature/&PowerPsionMetamorphFleshWeaverTitle=Flesh Weaver
+Feature/&PowerPsionMetamorphMutableFormDescription=As a bonus action, you can expend one Psionic Energy Die to psionically stretch your limbs for 1 minute. Roll the die and gain Temporary Hit Points equal to the number rolled plus your Intelligence modifier (minimum of 1). While this feature is active, your reach and your Speed increase by 5 feet.
+Feature/&PowerPsionMetamorphMutableFormTitle=Mutable Form
+Subclass/&PsionMetamorphDescription=Your mastery of psionic powers turns inward. Your own flesh becomes like clay to you, and you mold it into the perfect vessel for your psionic powers.
+Subclass/&PsionMetamorphTitle=Metamorph

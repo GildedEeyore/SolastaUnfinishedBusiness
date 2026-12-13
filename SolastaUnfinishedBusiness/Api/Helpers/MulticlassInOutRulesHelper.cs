@@ -123,7 +123,7 @@ internal static class MulticlassInOutRulesHelper
             RangerClass => dexterity >= 13 && wisdom >= 13,
             PaladinClass => strength >= 13 && charisma >= 13,
             RogueClass => dexterity >= 13,
-            WizardClass or InventorClass.ClassName => intelligence >= 13,
+            WizardClass or InventorClass.ClassName or PsionClass.ClassName => intelligence >= 13,
             _ => false
         };
     }
