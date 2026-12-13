@@ -282,8 +282,13 @@ internal static class SubclassEditionContext
         // unlocks that exist in both versions at a different level
         internal readonly List<(FeatureUnlockByLevel Unlock, int Level2014, int Level2024)> Relevel = [];
 
+        // extra work when the version changes
+        internal System.Action<bool> Extra;
+
         internal void Apply(bool is2024)
         {
+            Extra?.Invoke(is2024);
+
             subclass.FeatureUnlocks.RemoveAll(x => Only2014.Contains(x) || Only2024.Contains(x));
             subclass.FeatureUnlocks.AddRange(is2024 ? Only2024 : Only2014);
 
@@ -632,8 +637,8 @@ internal static class SubclassEditionContext
     }
 
     // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
-    // Circle of the Moon spells (Starry Wisp and Fount of Moonlight do not exist), Moonlight Step (also with a spell slot) and Lunar
-    // Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
+    // Circle of the Moon spells, Moonlight Step (also with a spell slot, with Shared Moonlight) and Lunar Radiance
+    // and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
     // and the land resistance) and a reduced Nature's Sanctuary; no Land's Stride; Natural Recovery stays 2014
     private static void BuildDruidSwaps()
@@ -656,12 +661,26 @@ internal static class SubclassEditionContext
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildImprovedCircleForms(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarRadiance(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
+            swap.Extra = SubclassEditionDruid.ApplyCircleFormsChallengeRating;
+
+            if (FindSpell("StarryWisp") is { } starryWisp)
+            {
+                swap.Only2024.Add(new FeatureUnlockByLevel(
+                    FeatureDefinitionBonusCantripsBuilder
+                        .Create("BonusCantripsCircleOfTheNightStarryWisp2024")
+                        .SetGuiPresentationNoContent(true)
+                        .SetBonusCantrips(starryWisp)
+                        .AddToDB(),
+                    3));
+            }
 
             foreach (var (level, spells) in new[]
                      {
-                         (3, Spells(["CureWounds"], ["Moonbeam"])),
+                         (3, Spells(["CureWounds"], ["Moonbeam"], ["StarryWisp"])),
                          (5, Spells(["ConjureAnimals"])),
+                         (7, Spells(["FountOfMoonlight"])),
                          (9, Spells(["MassCureWounds"]))
                      })
             {

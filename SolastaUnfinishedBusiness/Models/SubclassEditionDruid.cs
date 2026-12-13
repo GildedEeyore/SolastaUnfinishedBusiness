@@ -10,6 +10,7 @@ using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Subclasses;
 using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -181,9 +182,13 @@ internal static class SubclassEditionDruid
             .SetEffectDescription(Effect())
             .AddToDB();
 
+        var sharedMoonlight = new ModifyEffectDescriptionSharedMoonlight();
+
+        power.AddCustomSubFeatures(sharedMoonlight);
         powerSlot.AddCustomSubFeatures(
             new ValidatorsValidatePowerUse(c => LowestSlotAtLeast2(c) > 0),
-            new SpendSlotForMoonlightStep());
+            new SpendSlotForMoonlightStep(),
+            sharedMoonlight);
 
         return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureSetCircleOfTheNightMoonlightStep2024")
@@ -234,12 +239,12 @@ internal static class SubclassEditionDruid
     // Moon: Lunar Form (2024): once per turn, 2d10 extra Radiant damage with a Wild Shape form's attack
     //
 
-    internal static FeatureDefinition BuildLunarForm()
+    internal static FeatureDefinition BuildLunarRadiance()
     {
         var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
-            .Create("AdditionalDamageCircleOfTheNightLunarForm")
-            .SetGuiPresentation("FeatureCircleOfTheNightLunarForm2024", Category.Feature)
-            .SetNotificationTag("LunarForm")
+            .Create("AdditionalDamageCircleOfTheNightLunarRadiance")
+            .SetGuiPresentation("FeatureCircleOfTheNightLunarRadiance2024", Category.Feature)
+            .SetNotificationTag("LunarRadiance")
             .SetDamageDice(DieType.D10, 2)
             .SetSpecificDamageType(DamageTypeRadiant)
             .SetFrequencyLimit(FeatureLimitedUsage.OncePerTurn)
@@ -251,10 +256,71 @@ internal static class SubclassEditionDruid
                 ValidatorsCharacter.HasAnyOfConditions(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name)));
 
         return FeatureDefinitionBuilder
-            .Create("FeatureCircleOfTheNightLunarForm2024")
+            .Create("FeatureCircleOfTheNightLunarRadiance2024")
             .SetGuiPresentation(Category.Feature)
             .AddCustomSubFeatures(additionalDamage)
             .AddToDB();
+    }
+
+    // Shared Moonlight: one willing creature teleports with you
+    internal static FeatureDefinition BuildLunarForm()
+    {
+        return FeatureDefinitionBuilder
+            .Create("FeatureCircleOfTheNightLunarForm2024")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+    }
+
+    private sealed class ModifyEffectDescriptionSharedMoonlight : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            var hero = character?.GetOriginalHero() ?? character;
+
+            return SubclassEditionContext.Uses2024 &&
+                   definition.Name is "PowerCircleOfTheNightMoonlightStep" or "PowerCircleOfTheNightMoonlightStepSlot" &&
+                   hero != null &&
+                   hero.GetSubclassLevel(CharacterClassDefinitions.Druid, "CircleOfTheNight") >= 14;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.inviteOptionalAlly = true;
+
+            return effectDescription;
+        }
+    }
+
+    //
+    // Moon: Circle Forms (2024): the Challenge Rating of a Wild Shape form is at most your Druid level divided by 3
+    // (rounded down), so each form of the Combat Wild Shape needs three times its Challenge Rating as Druid level
+    //
+
+    private static readonly Dictionary<ShapeOptionDescription, int> OriginalShapeLevels = [];
+
+    internal static void ApplyCircleFormsChallengeRating(bool is2024)
+    {
+        var power = CircleOfTheNight.PowerCircleOfTheNightWildShapeCombat;
+
+        if (power == null)
+        {
+            return;
+        }
+
+        foreach (var shape in power.EffectDescription.EffectForms
+                     .Where(x => x.FormType == EffectForm.EffectFormType.ShapeChange)
+                     .SelectMany(x => x.ShapeChangeForm.ShapeOptions))
+        {
+            OriginalShapeLevels.TryAdd(shape, shape.RequiredLevel);
+
+            shape.requiredLevel = is2024
+                ? System.Math.Max(2, (int)System.Math.Ceiling(shape.SubstituteMonster.ChallengeRating * 3))
+                : OriginalShapeLevels[shape];
+        }
     }
 
     //
