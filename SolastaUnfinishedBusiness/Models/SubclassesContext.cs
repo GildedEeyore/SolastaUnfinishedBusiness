@@ -38,6 +38,9 @@ internal static class SubclassesContext
 
     internal static void Load()
     {
+        // remember the vanilla subclass lists before this mod touches them
+        SubclassEditionContext.TakeSnapshot();
+
         // kept for backward compatibility
         var wayOfTheWealAndWoe = new WayOfTheWealAndWoe();
 
@@ -75,6 +78,10 @@ internal static class SubclassesContext
         DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
             .Do(x => x.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock));
 
+        // edition modes: vanilla subclasses and hidden classes
+        SubclassEditionContext.Initialize();
+        SubclassEditionContext.UpdateClassVisibility();
+
         // bootstrap
         SwitchSchoolRestrictionsFromShadowCaster();
         SwitchSchoolRestrictionsFromSpellBlade();
@@ -95,6 +102,9 @@ internal static class SubclassesContext
         WizardDiviner.LateLoad();
         WizardEvocation.LateLoad();
         WizardTransmuter.LateLoad();
+
+        // applies the subclass edition mode (2014 / 2024 features, subclass lists, hidden classes)
+        SubclassEditionContext.Refresh();
     }
 
     private static void RegisterClassesContext()
@@ -225,6 +235,14 @@ internal static class SubclassesContext
             }
         }
 
+        internal void RefreshVisibility()
+        {
+            foreach (var subclass in AllSubClasses)
+            {
+                UpdateSubclassVisibility(subclass);
+            }
+        }
+
         internal void RegisterSubclass(CharacterSubclassDefinition characterSubclassDefinition)
         {
             AllSubClasses.Add(characterSubclassDefinition);
@@ -256,7 +274,8 @@ internal static class SubclassesContext
             if (SubclassGroups.TryGetValue(characterSubclassDefinition, out var subclassGroup))
             {
                 var (groupChoiceList, groupSubclasses) = subclassGroup;
-                var enabled = Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass);
+                var enabled = Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass) &&
+                              SubclassEditionContext.IsAvailable(subclass);
 
                 foreach (var groupSubclass in groupSubclasses)
                 {
@@ -272,7 +291,8 @@ internal static class SubclassesContext
             }
             else if (SubclassesChoiceList.TryGetValue(characterSubclassDefinition, out var choiceList))
             {
-                if (Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass))
+                if (Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass) &&
+                    SubclassEditionContext.IsAvailable(subclass))
                 {
                     choiceList.Subclasses.TryAdd(subclass);
                 }
@@ -283,7 +303,8 @@ internal static class SubclassesContext
             }
             else if (DeityChoiceList.TryGetValue(characterSubclassDefinition, out var deityDefinition))
             {
-                if (Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass))
+                if (Main.Settings.KlassListSubclassEnabled[klass].Contains(subclass) &&
+                    SubclassEditionContext.IsAvailable(subclass))
                 {
                     deityDefinition.Subclasses.TryAdd(subclass);
                 }
@@ -293,17 +314,8 @@ internal static class SubclassesContext
                 }
             }
 
-            // enable / disable Inventor class based on subclasses selection
-            if (Klass == InventorClass.Class)
-            {
-                InventorClass.Class.GuiPresentation.hidden = Main.Settings.KlassListSubclassEnabled[klass].Count == 0;
-            }
-
-            // same for Psion
-            if (Klass == PsionClass.Class)
-            {
-                PsionClass.Class.GuiPresentation.hidden = Main.Settings.KlassListSubclassEnabled[klass].Count == 0;
-            }
+            // hide classes that have no subclass left to offer
+            SubclassEditionContext.UpdateClassVisibility();
         }
     }
 }

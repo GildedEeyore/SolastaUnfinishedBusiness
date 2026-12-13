@@ -6863,6 +6863,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] Dirge {
+            get {
+                object obj = ResourceManager.GetObject("Dirge", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SummonBeast {
+            get {
+                object obj = ResourceManager.GetObject("SummonBeast", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] IronBody {
             get {
                 object obj = ResourceManager.GetObject("IronBody", resourceCulture);
@@ -6979,5 +6999,35 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] CharmMonster {
+            get {
+                object obj = ResourceManager.GetObject("CharmMonster", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SummonCelestial {
+            get {
+                object obj = ResourceManager.GetObject("SummonCelestial", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SummonDragon {
+            get {
+                object obj = ResourceManager.GetObject("SummonDragon", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
     }
 }

@@ -409,6 +409,11 @@ ModUi/&StealthBreaksWhenMoving=Enable stealth loss when moving. Stealthy feat wi
 ModUi/&StockGorimStoreWithAllNonMagicalClothing=Stock Gorim's store with all non-magical clothing <b><i><color=#C04040E0>[Requires Restart]</color></i></b>
 ModUi/&StockGorimStoreWithAllNonMagicalInstruments=Stock Gorim's store with all non-magical musical instruments <b><i><color=#C04040E0>[Requires Restart]</color></i></b>
 ModUi/&StockHugoStoreWithAdditionalFoci=Stock Hugo's store with <color=#D89555>Arcane Staff</color>, <color=#D89555>Druid Neck</color>, <color=#D89555>Staff</color> and <color=#D89555>Club</color> set as foci items
+ModUi/&SubclassEditionMode=Subclass edition
+ModUi/&SubclassEditionMode2014=2014 only
+ModUi/&SubclassEditionMode2024=2024 only
+ModUi/&SubclassEditionModeMixed=2024 + non-updated 2014
+ModUi/&SubclassEditionModeHelp=<i><color=#F0DAA0>[2014 only: original rules, 2024-only subclasses are hidden. 2024 only: 2024 rules, subclasses without a 2024 version are hidden. 2024 + non-updated 2014: 2024 rules, subclasses without a 2024 version stay available. Classes left without subclasses are hidden. Applies to new characters and level ups.]</color></i>
 ModUi/&Subclasses=<color=#F0DAA0>Subclasses</color>
 ModUi/&Subraces=<color=#F0DAA0>Subraces</color>
 ModUi/&SwapAbjurationSavant=Swap <b>Abjurer</b> <color=#D89555>Abjuration Savant</color> with 5e 2024 version <i><color=#F0DAA0>[learn 2 school spells when acquired, learn 1 more every time you gain a slot level]</color></i>

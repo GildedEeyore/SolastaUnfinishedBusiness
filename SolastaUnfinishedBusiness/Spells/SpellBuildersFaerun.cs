@@ -1178,4 +1178,143 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Dirge
+
+    // the exhaustion levels given by Dirge, which Long Rests do not reduce
+    internal const string DirgeExhaustedName = "ConditionDirgeExhausted";
+
+    internal static SpellDefinition BuildDirge()
+    {
+        const string NAME = "Dirge";
+
+        // shows the emanation around the caster, the same way Spirit Guardians does
+        var conditionSelf = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Self")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .CopyParticleReferences(ConditionDefinitions.ConditionSpiritGuardiansSelf)
+            .AddToDB();
+
+        // Solasta has a single Exhausted condition, so the 2024 Exhaustion levels are stacked instances of this one:
+        // every instance gives -2 to D20 Tests and -5 feet of Speed, up to 6 levels
+        var movementAffinityExhausted = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinity{NAME}Exhausted")
+            .SetGuiPresentation(DirgeExhaustedName, Category.Condition, Gui.NoLocalization)
+            .SetBaseSpeedAdditiveModifier(-1)
+            .AddToDB();
+
+        var conditionExhausted = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionExhausted, DirgeExhaustedName)
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionExhausted)
+            .SetConditionType(ConditionType.Detrimental)
+            // Long Rests don't reduce these levels
+            .SetSpecialDuration(DurationType.Permanent)
+            .SetFeatures(movementAffinityExhausted)
+            .AllowMultipleInstances()
+            .AddToDB();
+
+        conditionExhausted.AddCustomSubFeatures(new CustomBehaviorWavesExhaustion(conditionExhausted, 6));
+
+        var movementAffinityWithered = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinity{NAME}Withered")
+            .SetGuiPresentation($"Condition{NAME}Withered", Category.Condition, Gui.NoLocalization)
+            .SetBaseSpeedMultiplicativeModifier(0.5f)
+            .AddToDB();
+
+        // can't regain Hit Points while in the Emanation and Speed halved, until the start of the creature's next turn
+        var conditionWithered = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Withered")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionChilledByTouch)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSpecialDuration(DurationType.Round, 1, TurnOccurenceType.StartOfTurn)
+            .SetFeatures(FeatureDefinitionHealingModifiers.HealingModifierChilledByTouch, movementAffinityWithered)
+            .AddToDB();
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Dirge, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(6)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(false)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Debuff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    // 60-foot Emanation; RAW you designate creatures to be unaffected, here the caster's allies are
+                    .SetTargetingData(Side.Enemy, RangeType.Self, 0, TargetType.Sphere, 12)
+                    .ExcludeCaster()
+                    .SetSavingThrowData(false, AttributeDefinitions.Constitution, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetRecurrentEffect(RecurrentEffect.OnEnter | RecurrentEffect.OnTurnEnd)
+                    .SetParticleEffectParameters(SpiritGuardians)
+                    .SetCasterEffectParameters(HolyAura)
+                    .SetImpactEffectParameters(VampiricTouch)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypeNecrotic, 3, DieType.D10)
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.FallProne)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionExhausted, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build(),
+                        // RAW only a successful save halves the Speed; here every creature in the Emanation is slowed
+                        EffectFormBuilder.ConditionForm(conditionWithered))
+                    .Build())
+            .AddCustomSubFeatures(
+                ApplyRecurrentEffectWhenSourceMoves.Mark,
+                RecurrentEffectOncePerTurn.Mark,
+                new PowerOrSpellFinishedByMeShowEmanation(conditionSelf))
+            .AddToDB();
+    }
+
+    // the spell has no effect on activation, so add a condition on the caster to show the emanation
+    private sealed class PowerOrSpellFinishedByMeShowEmanation(ConditionDefinition conditionSelf)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+            var rulesetEffect = action.ActionParams.RulesetEffect;
+            var activeCondition = rulesetCharacter.InflictCondition(
+                conditionSelf.Name,
+                DurationType.Round,
+                rulesetEffect.RemainingRounds,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCharacter.guid,
+                rulesetCharacter.CurrentFaction.Name,
+                1,
+                conditionSelf.Name,
+                0,
+                0,
+                0);
+
+            // ends the visual together with the spell, including when concentration is lost
+            rulesetEffect.TrackCondition(
+                rulesetCharacter, rulesetCharacter.guid, rulesetCharacter, rulesetCharacter.guid,
+                activeCondition, AttributeDefinitions.TagEffect);
+        }
+    }
+
+    #endregion
 }

@@ -23,6 +23,25 @@ internal static class SubclassesDisplay
 
         UI.Label();
 
+        var editionMode = Main.Settings.SubclassEditionMode;
+        if (UI.SelectionGrid(
+                Gui.Localize("ModUi/&SubclassEditionMode"),
+                ref editionMode,
+                [
+                    Gui.Localize("ModUi/&SubclassEditionMode2014"),
+                    Gui.Localize("ModUi/&SubclassEditionMode2024"),
+                    Gui.Localize("ModUi/&SubclassEditionModeMixed")
+                ],
+                3,
+                UI.AutoWidth()))
+        {
+            Main.Settings.SubclassEditionMode = editionMode;
+            SubclassEditionContext.Refresh();
+        }
+
+        UI.Label(Gui.Localize("ModUi/&SubclassEditionModeHelp"));
+        UI.Label();
+
         toggle = Main.Settings.AllowAlliesToPerceiveRangerGloomStalkerInNaturalDarkness;
         if (UI.Toggle(Gui.Localize("ModUi/&AllowAlliesToPerceiveRangerGloomStalkerInNaturalDarkness"), ref toggle,
                 UI.AutoWidth()))
@@ -60,38 +79,10 @@ internal static class SubclassesDisplay
 
         UI.Label();
 
-        toggle = Main.Settings.SwapAbjurationSavant;
-        if (UI.Toggle(Gui.Localize("ModUi/&SwapAbjurationSavant"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.SwapAbjurationSavant = toggle;
-            WizardAbjuration.SwapSavantAndSavant2024();
-        }
-
-        toggle = Main.Settings.SwapEvocationSavant;
-        if (UI.Toggle(Gui.Localize("ModUi/&SwapEvocationSavant"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.SwapEvocationSavant = toggle;
-            WizardEvocation.SwapSavantAndSavant2024();
-        }
-
-        toggle = Main.Settings.SwapEvocationPotentCantripAndSculptSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&SwapEvocationPotentCantripAndSculptSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.SwapEvocationPotentCantripAndSculptSpell = toggle;
-            WizardEvocation.SwapEvocationPotentCantripAndSculptSpell();
-        }
-
         toggle = Main.Settings.EvocationSculptSpellNoPerception;
         if (UI.Toggle(Gui.Localize("ModUi/&EvocationSculptSpellNoPerception"), ref toggle, UI.AutoWidth()))
         {
             Main.Settings.EvocationSculptSpellNoPerception = toggle;
-        }
-
-        toggle = Main.Settings.EnableMartialChampion2024;
-        if (UI.Toggle(Gui.Localize("ModUi/&SwapMartialChampion"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableMartialChampion2024 = toggle;
-            Tabletop2024Context.SwitchMartialChampion();
         }
 
         UI.Label();

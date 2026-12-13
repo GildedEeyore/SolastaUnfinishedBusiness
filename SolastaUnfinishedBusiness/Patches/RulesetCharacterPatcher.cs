@@ -1842,8 +1842,13 @@ public static class RulesetCharacterPatcher
         }
 
         [UsedImplicitly]
-        public static void Prefix(RulesetCharacter __instance, RestType restType)
+        public static void Prefix(RulesetCharacter __instance, RestType restType, out int __state)
         {
+            //PATCH: a creature with Dirge Exhaustion levels doesn't regain Hit Points from a long rest
+            __state = restType == RestType.LongRest && __instance.HasConditionOfType(SpellBuilders.DirgeExhaustedName)
+                ? __instance.CurrentHitPoints
+                : -1;
+
             // invert used channel divinity sign if any 2024 setting enabled and a short rest to avoid double dip
             if (restType == RestType.ShortRest &&
                 (Main.Settings.EnablePaladinChannelDivinity2024 || Main.Settings.EnableClericChannelDivinity2024))
@@ -1855,8 +1860,14 @@ public static class RulesetCharacterPatcher
         }
 
         [UsedImplicitly]
-        public static void Postfix(RulesetCharacter __instance, RestType restType, bool simulate)
+        public static void Postfix(RulesetCharacter __instance, RestType restType, bool simulate, int __state)
         {
+            //PATCH: a creature with Dirge Exhaustion levels doesn't regain Hit Points from a long rest
+            if (__state >= 0 && __instance.CurrentHitPoints > __state)
+            {
+                __instance.currentHitPoints = __state;
+            }
+
             // put back used channel divinity sign if any 2024 setting enabled and a short rest to avoid double dip
             if (restType == RestType.ShortRest &&
                 (Main.Settings.EnablePaladinChannelDivinity2024 || Main.Settings.EnableClericChannelDivinity2024))
