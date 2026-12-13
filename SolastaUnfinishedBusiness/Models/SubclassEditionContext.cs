@@ -633,9 +633,9 @@ internal static class SubclassEditionContext
 
     // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
     // Circle of the Moon spells (Starry Wisp and Fount of Moonlight do not exist), Moonlight Step and Lunar Form
-    // (Improved Circle Forms is not built). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
-    // 2014 only. Land: Nature's Ward is Poison immunity only (no land resistance), no Land's Stride and no Nature's
-    // Sanctuary (the cover area is not built). Land's Aid and the land type choice are not built
+    // (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
+    // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
+    // and the land resistance) and a reduced Nature's Sanctuary; no Land's Stride; Natural Recovery stays 2014
     private static void BuildDruidSwaps()
     {
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
@@ -654,6 +654,7 @@ internal static class SubclassEditionContext
                 x.FeatureDefinition.Name.Contains("MonstrousForms")));
 
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildImprovedCircleForms(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
 
@@ -679,21 +680,42 @@ internal static class SubclassEditionContext
         if (subclassDb.TryGetElement("CircleLand", out var land))
         {
             var swap = GetOrCreateSwap(land);
-            var ward = land.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition.Name.Contains("NaturesWard") ||
-                                                                x.FeatureDefinition.Name.Contains("NatureWard"));
+            var circleSpells = land.FeatureUnlocks.FirstOrDefault(x =>
+                x.FeatureDefinition.Name == "FeatureSetCircleLandCircleSpells");
+            var ward = land.FeatureUnlocks.FirstOrDefault(x =>
+                x.FeatureDefinition.Name == "FeatureSetCircleLandNaturesWard");
+            var stride = land.FeatureUnlocks.FirstOrDefault(x =>
+                x.FeatureDefinition.Name == "FeatureSetCircleLandLandsStride");
+            var sanctuary = land.FeatureUnlocks.FirstOrDefault(x =>
+                x.FeatureDefinition.Name == "PowerDruidCircleLandNaturesSanctuary");
+
+            if (circleSpells != null)
+            {
+                swap.Only2014.Add(circleSpells);
+                swap.Only2024.Add(new FeatureUnlockByLevel(
+                    SubclassEditionDruid.BuildLandChoice(
+                        names => names.Select(n => FindSpell(n)).Where(x => x).ToArray(), SpellGroup),
+                    circleSpells.Level));
+            }
 
             if (ward != null)
             {
                 swap.Only2014.Add(ward);
-                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.NatureWard2024, ward.Level));
-            }
-            else
-            {
-                Main.Error("SubclassEdition: CircleLand has no Nature's Ward feature.");
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildNaturesWard(), ward.Level));
             }
 
-            swap.Only2014.AddRange(land.FeatureUnlocks.Where(x =>
-                x.FeatureDefinition.Name.Contains("Stride") || x.FeatureDefinition.Name.Contains("Sanctuary")));
+            if (stride != null)
+            {
+                swap.Only2014.Add(stride);
+            }
+
+            if (sanctuary != null)
+            {
+                swap.Only2014.Add(sanctuary);
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildNaturesSanctuary(), 14));
+            }
+
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLandsAid(), 3));
         }
     }
 
