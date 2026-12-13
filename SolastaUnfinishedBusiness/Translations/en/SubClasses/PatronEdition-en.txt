@@ -1,0 +1,7 @@
+Feature/&AutoPreparedSpellsPatron2024Description=You always have these spells prepared from the warlock level shown. {0}.
+Feature/&AutoPreparedSpellsPatron2024LevelFormat=Level {0}: {1}
+Feature/&AutoPreparedSpellsPatronArchfey2024Title=Archfey Spells
+Feature/&AutoPreparedSpellsPatronCelestial2024Title=Celestial Spells
+Feature/&AutoPreparedSpellsPatronFiend2024Title=Fiend Spells
+Feature/&PowerPatronArchfeyStepsOfTheFeyDescription=You can cast Misty Step without expending a spell slot a number of times equal to your Charisma modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.
+Feature/&PowerPatronArchfeyStepsOfTheFeyTitle=Steps of the Fey

@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Api;
 using static FeatureDefinitionAutoPreparedSpells;
+using static RuleDefinitions;
 
 namespace SolastaUnfinishedBusiness.Models;
 
@@ -60,9 +61,6 @@ internal static class SubclassEditionContext
         "MartialSpellShield",
         "MartialTactician",
         "PathOfTheSpirits",
-        "PatronArchfey",
-        "PatronCelestial",
-        "PatronFiend",
         "RangerGloomStalker",
         "RangerHunter",
         "RoguishThief",
@@ -72,7 +70,8 @@ internal static class SubclassEditionContext
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
-    private static readonly HashSet<string> SubclassesWithFeatureSwap = ["DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker"];
+    private static readonly HashSet<string> SubclassesWithFeatureSwap = 
+        ["DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -386,9 +385,123 @@ internal static class SubclassEditionContext
         return swap;
     }
 
+    // Warlock patrons: the 2024 patron spells are always prepared at warlock levels 3, 5, 7 and 9, in place of
+    // the 2014 expanded spell list. Spells the game doesn't have are swapped for ones of the same level.
+    private static FeatureUnlockByLevel AddPatronSpellsSwap(
+        CharacterSubclassDefinition patron,
+        string patronName,
+        params AutoPreparedSpellsGroup[] groups)
+    {
+        var expandedSpells = FindUnlock(patron, "ExpandedSpells");
+
+        if (expandedSpells == null)
+        {
+            return null;
+        }
+
+        var name = $"AutoPreparedSpellsPatron{patronName}2024";
+        var feature = FeatureDefinitionAutoPreparedSpellsBuilder
+            .Create(name)
+            .SetGuiPresentation(name, Category.Feature)
+            .SetAutoTag("Patron")
+            .SetPreparedSpellGroups(groups)
+            .SetSpellcastingClass(DatabaseHelper.CharacterClassDefinitions.Warlock)
+            .AddToDB();
+
+        // the subclass selection screen doesn't scroll, so spells are listed on one line by warlock level
+        feature.GuiPresentation.description = Gui.Format(
+            "Feature/&AutoPreparedSpellsPatron2024Description",
+            string.Join("; ", groups.Select(x => Gui.Format(
+                "Feature/&AutoPreparedSpellsPatron2024LevelFormat",
+                x.ClassLevel.ToString(), string.Join(", ", x.SpellsList.Select(y => y.FormatTitle()))))));
+
+        var swap = GetOrCreateSwap(patron);
+        var unlock = new FeatureUnlockByLevel(feature, expandedSpells.Level);
+
+        swap.Only2014.Add(expandedSpells);
+        swap.Only2024.Add(unlock);
+
+        return unlock;
+    }
+
+    private static void BuildWarlockPatronSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        // Archfey Patron. Phantasmal Force, Blink, Plant Growth and Seeming do not exist in the game: Mirror Image,
+        // Haste, Conjure Animals and Mantle of Thorns replace them. Steps of the Fey is Misty Step without a slot
+        // (Charisma modifier uses, long rest) without its Refreshing Step and Taunting Step options. Fey Presence and
+        // Dark Delirium are 2014 only. Misty Escape and Beguiling Defenses are still the 2014 versions and Bewitching
+        // Magic is not built.
+        if (subclassDb.TryGetElement("PatronArchfey", out var archfey))
+        {
+            var spells = AddPatronSpellsSwap(
+                archfey,
+                "Archfey",
+                SpellGroup(3, Spells(["CalmEmotions"], ["FaerieFire"], ["MistyStep"],
+                    ["PhantasmalForce", "MirrorImage"], ["Sleep"])),
+                SpellGroup(5, Spells(["Blink", "Haste"], ["PlantGrowth", "ConjureAnimals"])),
+                SpellGroup(7, Spells(["DominateBeast"], ["GreaterInvisibility"])),
+                SpellGroup(9, Spells(["DominatePerson"], ["Seeming", "MantleOfThorns"])));
+
+            if (spells != null && FindSpell("MistyStep") is { } mistyStep)
+            {
+                var stepsOfTheFey = FeatureDefinitionPowerBuilder
+                    .Create("PowerPatronArchfeyStepsOfTheFey")
+                    .SetGuiPresentation(Category.Feature, mistyStep)
+                    .SetUsesAbilityBonus(ActivationTime.BonusAction, RechargeRate.LongRest, AttributeDefinitions.Charisma)
+                    .SetEffectDescription(EffectDescriptionBuilder.Create(mistyStep).Build())
+                    .AddToDB();
+
+                var swap = GetOrCreateSwap(archfey);
+
+                swap.Only2024.Add(new FeatureUnlockByLevel(stepsOfTheFey, spells.Level));
+
+                foreach (var part in new[] { "FeyPresence", "DarkDelirium" })
+                {
+                    foreach (var unlock in archfey.FeatureUnlocks
+                                 .Where(x => x.FeatureDefinition.Name.Contains(part))
+                                 .ToArray())
+                    {
+                        swap.Only2014.Add(unlock);
+                    }
+                }
+            }
+        }
+
+        // Celestial Patron. Summon Celestial does not exist in the game: Flame Strike replaces it. The other 2024
+        // features are close to the ones this patron already has.
+        if (subclassDb.TryGetElement("PatronCelestial", out var celestial))
+        {
+            AddPatronSpellsSwap(
+                celestial,
+                "Celestial",
+                SpellGroup(3, Spells(["Aid"], ["CureWounds"], ["GuidingBolt"], ["LesserRestoration"])),
+                SpellGroup(5, Spells(["Daylight"], ["Revivify"])),
+                SpellGroup(7, Spells(["GuardianOfFaith"], ["WallOfFire"])),
+                SpellGroup(9, Spells(["GreaterRestoration"], ["SummonCelestial", "FlameStrike"])));
+        }
+
+        // Fiend Patron. Suggestion and Geas do not exist in the game: Blindness and Flame Strike replace them.
+        // Only the spells are 2024: Dark One's Blessing, Dark One's Own Luck, Fiendish Resilience and Hurl Through
+        // Hell are still the 2014 versions.
+        if (subclassDb.TryGetElement("PatronFiend", out var fiend))
+        {
+            AddPatronSpellsSwap(
+                fiend,
+                "Fiend",
+                SpellGroup(3, Spells(["BurningHands"], ["Command", "Bane"], ["ScorchingRay"],
+                    ["Suggestion", "Blindness"])),
+                SpellGroup(5, Spells(["Fireball"], ["StinkingCloud"])),
+                SpellGroup(7, Spells(["FireShield"], ["WallOfFire"])),
+                SpellGroup(9, Spells(["Geas", "FlameStrike"], ["InsectPlague"])));
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
+        BuildWarlockPatronSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
