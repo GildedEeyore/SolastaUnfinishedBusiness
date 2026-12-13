@@ -1,0 +1,10 @@
+Feature/&FeatureCircleOfTheNightCircleForms2024Title=Circle Forms
+Feature/&FeatureCircleOfTheNightCircleForms2024Description=When you assume a Wild Shape form, you gain a number of Temporary Hit Points equal to three times your Druid level.
+Feature/&PowerCircleOfTheNightMoonlightStepTitle=Moonlight Step
+Feature/&PowerCircleOfTheNightMoonlightStepDescription=As a Bonus Action, you teleport up to 30 feet to an unoccupied space you can see, and you have Advantage on the next attack roll you make before the end of your turn. You can use this feature a number of times equal to your Wisdom modifier, and you regain all expended uses when you finish a Long Rest.
+Feature/&FeatureCircleOfTheNightLunarForm2024Title=Lunar Form
+Feature/&FeatureCircleOfTheNightLunarForm2024Description=Once per turn, you can deal an extra 2d10 Radiant damage to a target you hit with a Wild Shape form's attack.
+Feature/&AutoPreparedSpellsCircleOfTheNight2024Title=Circle of the Moon Spells
+Feature/&AutoPreparedSpellsCircleOfTheNight2024Description=You always have the Cure Wounds, Moonbeam, Conjure Animals and Mass Cure Wounds spells prepared when you reach the required Druid level.
+Feature/&FeatureSetCircleLandNaturesWard2024Title=Nature's Ward
+Feature/&FeatureSetCircleLandNaturesWard2024Description=You are immune to the Poisoned condition.

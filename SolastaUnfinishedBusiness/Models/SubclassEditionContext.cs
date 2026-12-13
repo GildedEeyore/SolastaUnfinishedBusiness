@@ -52,8 +52,6 @@ internal static class SubclassEditionContext
     // available in every mode with their 2014 features instead of vanishing from the 2024 modes
     private static readonly HashSet<string> SubclassesPending2024 =
     [
-        "CircleLand",
-        "CircleOfTheNight",
         "MartialArcaneArcher",
         "MartialForceKnight",
         "MartialSpellShield",
@@ -67,7 +65,7 @@ internal static class SubclassEditionContext
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -633,12 +631,79 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
+    // Circle of the Moon spells (Starry Wisp and Fount of Moonlight do not exist), Moonlight Step and Lunar Form
+    // (Improved Circle Forms is not built). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
+    // 2014 only. Land: Nature's Ward is Poison immunity only (no land resistance), no Land's Stride and no Nature's
+    // Sanctuary (the cover area is not built). Land's Aid and the land type choice are not built
+    private static void BuildDruidSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        if (subclassDb.TryGetElement("CircleOfTheNight", out var moon))
+        {
+            var swap = GetOrCreateSwap(moon);
+
+            swap.Only2014.AddRange(moon.FeatureUnlocks.Where(x =>
+                x.FeatureDefinition.Name.Contains("WildShapeHealing") ||
+                x.FeatureDefinition.Name.Contains("WildShapeImprovedHealing") ||
+                x.FeatureDefinition.Name.Contains("WildShapeSuperiorHealing") ||
+                x.FeatureDefinition.Name.Contains("WildShapeMasterfulHealing") ||
+                x.FeatureDefinition.Name.Contains("PrimalStrike") ||
+                x.FeatureDefinition.Name.Contains("ElementalForms") ||
+                x.FeatureDefinition.Name.Contains("MonstrousForms")));
+
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
+
+            foreach (var (level, spells) in new[]
+                     {
+                         (3, Spells(["CureWounds"], ["Moonbeam"])),
+                         (5, Spells(["ConjureAnimals"])),
+                         (9, Spells(["MassCureWounds"]))
+                     })
+            {
+                var autoPrepared = FeatureDefinitionAutoPreparedSpellsBuilder
+                    .Create($"AutoPreparedSpellsCircleOfTheNight{level:D2}2024")
+                    .SetGuiPresentation("AutoPreparedSpellsCircleOfTheNight2024", Category.Feature)
+                    .SetAutoTag("Circle")
+                    .SetPreparedSpellGroups(SpellGroup(level, spells))
+                    .SetSpellcastingClass(DatabaseHelper.CharacterClassDefinitions.Druid)
+                    .AddToDB();
+
+                swap.Only2024.Add(new FeatureUnlockByLevel(autoPrepared, level));
+            }
+        }
+
+        if (subclassDb.TryGetElement("CircleLand", out var land))
+        {
+            var swap = GetOrCreateSwap(land);
+            var ward = land.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition.Name.Contains("NaturesWard") ||
+                                                                x.FeatureDefinition.Name.Contains("NatureWard"));
+
+            if (ward != null)
+            {
+                swap.Only2014.Add(ward);
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.NatureWard2024, ward.Level));
+            }
+            else
+            {
+                Main.Error("SubclassEdition: CircleLand has no Nature's Ward feature.");
+            }
+
+            swap.Only2014.AddRange(land.FeatureUnlocks.Where(x =>
+                x.FeatureDefinition.Name.Contains("Stride") || x.FeatureDefinition.Name.Contains("Sanctuary")));
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
         BuildWarlockPatronSwaps();
         BuildBardCollegeSwaps();
         BuildSorcererSwaps();
+        BuildDruidSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
