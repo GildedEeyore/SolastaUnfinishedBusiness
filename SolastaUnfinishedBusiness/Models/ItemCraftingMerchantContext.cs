@@ -30,6 +30,7 @@ internal static class ItemCraftingMerchantContext
         LoadClothingGorimStock();
         LoadInstrumentsGorimStock();
         SwitchFociItems();
+        LoadDruidStartingStaff();
         SwitchFociItemsDungeonMaker();
         SwitchRestockAntiquarian();
         SwitchRestockArcaneum();
@@ -206,6 +207,19 @@ internal static class ItemCraftingMerchantContext
             .StockHugoStoreWithAdditionalFoci;
         FocusDefinitionBuilder.LivewoodStaff.GuiPresentation.hidden = !Main.Settings
             .StockHugoStoreWithAdditionalFoci;
+    }
+
+    // druids start with a scimitar they aren't proficient with: they get a Livewood staff instead
+    private static void LoadDruidStartingStaff()
+    {
+        foreach (var option in Druid.EquipmentRows
+                     .SelectMany(x => x.EquipmentColumns)
+                     .SelectMany(x => x.EquipmentOptions)
+                     .Where(x => x.itemReference != null && x.itemReference.Name == Scimitar.Name))
+        {
+            option.itemReference = FocusDefinitionBuilder.LivewoodStaff;
+            option.defaultChoice = FocusDefinitionBuilder.LivewoodStaff.Name;
+        }
     }
 
     internal static void SwitchFociItemsDungeonMaker()

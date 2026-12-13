@@ -1604,7 +1604,9 @@ internal static partial class SpellBuilders
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
-            if (action is not CharacterActionCastSpell actionCastSpell || action.Countered || action.ExecutionFailed)
+            // no Countered / ExecutionFailed check here, as in the other summon spirit spells: summoning has no
+            // creature target, and bailing out skipped the spell attack bonus and save DC on the dragon
+            if (action is not CharacterActionCastSpell actionCastSpell)
             {
                 yield break;
             }
