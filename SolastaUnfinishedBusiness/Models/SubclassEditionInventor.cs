@@ -96,7 +96,7 @@ internal static class SubclassEditionInventor
         return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureSetInventorArmorerPerfectedArmor2024")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(glimmer, flight)
+            .AddFeatureSet(glimmer, flight, SubclassEditionArmorer.BuildGuardianPull())
             .AddToDB();
     }
 
@@ -178,6 +178,33 @@ internal static class SubclassEditionInventor
     // Battle Smith: Steel Defender Armor Class is 12 + your Intelligence modifier and Improved Deflection makes the
     // attacker take 1d4 + your Intelligence modifier Force damage whenever the defender uses Deflect Attack
     //
+
+    internal static (ConditionDefinition, ConditionDefinition) BuildRendDamage()
+    {
+        var intelligenceDamage = Find<FeatureDefinitionAttackModifier>(
+            "AttackModifierInnovationWeaponSummonSteelDefenderDamage");
+
+        var flatDamage = FeatureDefinitionAttackModifierBuilder
+            .Create("AttackModifierInnovationWeaponSteelDefenderRend2024")
+            .SetGuiPresentationNoContent(true)
+            .SetDamageRollModifier(2)
+            .AddToDB();
+
+        return (
+            ConditionDefinitionBuilder
+                .Create("ConditionInnovationWeaponSteelDefenderRendIntelligence2024")
+                .SetGuiPresentationNoContent(true)
+                .SetSilent(Silent.WhenAddedOrRemoved)
+                .SetAmountOrigin(ExtraOriginOfAmount.SourceAbilityBonus, AttributeDefinitions.Intelligence)
+                .SetFeatures(intelligenceDamage)
+                .AddToDB(),
+            ConditionDefinitionBuilder
+                .Create("ConditionInnovationWeaponSteelDefenderRendFlat2024")
+                .SetGuiPresentationNoContent(true)
+                .SetSilent(Silent.WhenAddedOrRemoved)
+                .SetFeatures(flatDamage)
+                .AddToDB());
+    }
 
     internal static ConditionDefinition BuildSteelDefenderArmorClass()
     {

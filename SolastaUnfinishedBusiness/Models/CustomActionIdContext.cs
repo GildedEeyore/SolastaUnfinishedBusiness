@@ -43,6 +43,7 @@ public static class CustomActionIdContext
         (Id)ExtraActionId.HailOfBladesToggle,
         (Id)ExtraActionId.ImpishWrathToggle,
         (Id)ExtraActionId.LunarRadianceToggle,
+        (Id)ExtraActionId.GuardianPullToggle,
         (Id)ExtraActionId.MasterfulWhirlToggle,
         (Id)ExtraActionId.MindSculptToggle,
         (Id)ExtraActionId.NatureStrikesToggle,
@@ -362,6 +363,14 @@ public static class CustomActionIdContext
             .SetOrUpdateGuiPresentation(Category.Action)
             .RequiresAuthorization()
             .SetActionId(ExtraActionId.ElementalFuryToggle)
+            .OverrideClassName("Toggle")
+            .AddToDB();
+
+        ActionDefinitionBuilder
+            .Create(MetamagicToggle, "GuardianPullToggle")
+            .SetOrUpdateGuiPresentation(Category.Action)
+            .RequiresAuthorization()
+            .SetActionId(ExtraActionId.GuardianPullToggle)
             .OverrideClassName("Toggle")
             .AddToDB();
 

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -14,6 +15,11 @@ public interface ICharacterBeforeTurnStartListener
 public interface ICharacterTurnStartListener
 {
     void OnCharacterTurnStarted(GameLocationCharacter locationCharacter);
+}
+
+public interface IOtherCharacterTurnEndedListener
+{
+    void OnOtherCharacterTurnEnded(GameLocationCharacter owner, GameLocationCharacter ender);
 }
 
 public interface ICharacterBeforeTurnEndListener
@@ -128,6 +134,27 @@ public static class CharacterBattleListenersPatch
         foreach (var listener in listeners)
         {
             listener.OnCharacterBeforeTurnEnded(locationCharacter);
+        }
+
+        // notifies the other contenders that this character ends its turn
+        var battle = Gui.Battle;
+
+        if (battle == null)
+        {
+            return;
+        }
+
+        foreach (var other in battle.AllContenders.Where(x => x != locationCharacter).ToList())
+        {
+            if (other.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetOther)
+            {
+                continue;
+            }
+
+            foreach (var listener in rulesetOther.GetSubFeaturesByType<IOtherCharacterTurnEndedListener>())
+            {
+                listener.OnOtherCharacterTurnEnded(other, locationCharacter);
+            }
         }
     }
 

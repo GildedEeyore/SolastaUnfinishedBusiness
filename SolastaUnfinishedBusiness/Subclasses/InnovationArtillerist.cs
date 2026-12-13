@@ -4,6 +4,7 @@ using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
@@ -587,6 +588,8 @@ public sealed class InnovationArtillerist : AbstractSubclass
             .AddCustomSubFeatures(new ValidatorsValidatePowerUse(HasTinyCannon))
             .AddToDB();
 
+        _powerDetonateCannon = powerDetonateCannon;
+
         powerDetonateCannon.AddCustomSubFeatures(
             new PowerOrSpellFinishedByMeEldritchDetonationDismiss(),
             new CustomBehaviorForceCasterSpellDC(powerDetonateCannon));
@@ -910,7 +913,8 @@ public sealed class InnovationArtillerist : AbstractSubclass
                 DamageAffinityPsychicImmunity,
                 SenseNormalVision,
                 MovementAffinityNoSpecialMoves,
-                MovementAffinitySpiderClimb)
+                MovementAffinitySpiderClimb,
+                DetonateReactionFeature)
             .AddFeatures(monsterAdditionalFeatures)
             .AddToDB();
 
@@ -1059,6 +1063,105 @@ public sealed class InnovationArtillerist : AbstractSubclass
     }
 
     // Eldritch Detonation
+
+    private static FeatureDefinitionPower _powerDetonateCannon;
+
+    private static FeatureDefinition _detonateReactionFeature;
+
+    private static FeatureDefinition DetonateReactionFeature => _detonateReactionFeature ??=
+        FeatureDefinitionBuilder
+            .Create($"Feature{Name}DetonateReaction")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CannonTookDamageDetonate())
+            .AddToDB();
+
+    // 2024 Detonate: when the cannon takes damage, the Artificer can use a Reaction to detonate it
+    private sealed class CannonTookDamageDetonate : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            if (damageAmount <= 0)
+            {
+                yield break;
+            }
+
+            yield return TryDetonate(attacker, defender, battleManager);
+        }
+
+        public IEnumerator OnMagicEffectFinishedOnMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            System.Collections.Generic.List<GameLocationCharacter> targets)
+        {
+            var effect = action.ActionParams?.activeEffect?.EffectDescription;
+
+            if (effect == null ||
+                effect.EffectForms.All(x => x.FormType != EffectForm.EffectFormType.Damage))
+            {
+                yield break;
+            }
+
+            yield return TryDetonate(attacker, defender, null);
+        }
+
+        private static IEnumerator TryDetonate(
+            GameLocationCharacter attacker,
+            GameLocationCharacter cannon,
+            GameLocationBattleManager battleManager)
+        {
+            if (!SubclassEditionContext.Uses2024 ||
+                _powerDetonateCannon == null ||
+                cannon.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } ||
+                !cannon.IsOppositeSide(attacker.Side))
+            {
+                yield break;
+            }
+
+            var summoner = cannon.RulesetCharacter.GetMySummoner();
+
+            if (summoner?.RulesetCharacter == null ||
+                !summoner.CanReact() ||
+                summoner.RulesetCharacter.GetSubclassLevel(InventorClass.Class, "InnovationArtillerist") < 9 ||
+                !summoner.IsWithinRange(cannon, 12))
+            {
+                yield break;
+            }
+
+            yield return summoner.MyReactToDoNothing(
+                ExtraActionId.DoNothingReaction,
+                attacker,
+                "EldritchDetonate",
+                "CustomReactionEldritchDetonateDescription".Localized(Category.Reaction),
+                ReactionValidated,
+                battleManager: battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                summoner.SpendActionType(ActionType.Reaction);
+
+                var rulesetCannon = cannon.RulesetCharacter;
+                var usablePower = PowerProvider.Get(_powerDetonateCannon, rulesetCannon);
+                var targets = ServiceRepository.GetService<IGameLocationCharacterService>().AllValidEntities
+                    .Where(x =>
+                        x != cannon &&
+                        x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                        x.IsWithinRange(cannon, 4))
+                    .ToArray();
+
+                cannon.MyExecuteActionSpendPower(usablePower, targets);
+            }
+        }
+    }
 
     private sealed class PowerOrSpellFinishedByMeEldritchDetonationDetonate(
         FeatureDefinitionPower powerEldritchDetonation)
@@ -1225,6 +1328,10 @@ public sealed class InnovationArtillerist : AbstractSubclass
                          x.FormType == EffectForm.EffectFormType.TemporaryHitPoints))
             {
                 form.TemporaryHitPointsForm.BonusHitPoints = bonus;
+
+                // Firepower: +1d8 temporary hit points once the Explosive Cannon is learned
+                form.TemporaryHitPointsForm.DiceNumber =
+                    summoner.GetSubclassLevel(InventorClass.Class, Name) >= 9 ? 2 : 1;
             }
 
             return effectDescription;

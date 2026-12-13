@@ -854,9 +854,20 @@ internal static class SubclassEditionContext
             swap.Extra = is2024 =>
             {
                 previous?.Invoke(is2024);
-                SubclassEditionInventor.SwapDescription(
-                    SubclassEditionInventor.Find<FeatureDefinitionFeatureSet>("FeatureSetInnovationArmorModes"),
-                    is2024);
+                var modes = SubclassEditionInventor.Find<FeatureDefinitionFeatureSet>("FeatureSetInnovationArmorModes");
+
+                SubclassEditionInventor.SwapDescription(modes, is2024);
+
+                // Dreadnaught is a 2024 model
+                foreach (var feature in SubclassEditionArmorer.Features2024)
+                {
+                    modes.FeatureSet.Remove(feature);
+
+                    if (is2024)
+                    {
+                        modes.FeatureSet.Add(feature);
+                    }
+                }
                 SubclassEditionInventor.SwapDescription(
                     SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationArmorDefensiveField"),
                     is2024);
@@ -912,6 +923,7 @@ internal static class SubclassEditionContext
 
             var armorClass = SubclassEditionInventor.BuildSteelDefenderArmorClass();
             var deflection = SubclassEditionInventor.BuildImprovedDeflection();
+            var (rendIntelligence, rendFlat) = SubclassEditionInventor.BuildRendDamage();
             var previous = swap.Extra;
 
             swap.Extra = is2024 =>
@@ -926,13 +938,31 @@ internal static class SubclassEditionContext
                     return;
                 }
 
-                foreach (var condition in new[] { armorClass, deflection })
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationWeaponSteelDefenderRepair"),
+                    is2024);
+
+                foreach (var condition in new[] { armorClass, deflection, rendIntelligence, rendFlat })
                 {
                     affinity.AddedConditions.Remove(condition);
 
                     if (is2024)
                     {
                         affinity.AddedConditions.Add(condition);
+                    }
+                }
+
+                // Rend damage is 1d8 + 2 + Intelligence modifier instead of + proficiency bonus
+                var proficiencyBonus = SubclassEditionInventor.Find<ConditionDefinition>(
+                    "ConditionInnovationWeaponSummonSteelDefenderProficiencyBonus");
+
+                if (proficiencyBonus)
+                {
+                    affinity.AddedConditions.Remove(proficiencyBonus);
+
+                    if (!is2024)
+                    {
+                        affinity.AddedConditions.Add(proficiencyBonus);
                     }
                 }
             };
