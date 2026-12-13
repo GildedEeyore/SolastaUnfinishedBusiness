@@ -2542,6 +2542,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] InnovationAlchemist {
+            get {
+                object obj = ResourceManager.GetObject("InnovationAlchemist", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] InnovationCartographer {
+            get {
+                object obj = ResourceManager.GetObject("InnovationCartographer", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] InventorArmor {
             get {
                 object obj = ResourceManager.GetObject("InventorArmor", resourceCulture);

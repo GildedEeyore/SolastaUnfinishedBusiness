@@ -157,6 +157,7 @@ public sealed class InnovationArtillerist : AbstractSubclass
                             .Build())
                     .Build())
             .DelegatedToAction()
+            .AddCustomSubFeatures(new ModifyEffectDescriptionProtector())
             .AddToDB();
 
         // Action Affinities Medium Cannon
@@ -1193,6 +1194,40 @@ public sealed class InnovationArtillerist : AbstractSubclass
                 0,
                 0,
                 0);
+        }
+    }
+
+    // 2024: the temporary hit points are 1d8 + your Intelligence modifier (minimum +1)
+    private sealed class ModifyEffectDescriptionProtector : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return SubclassEditionContext.Uses2024 && definition.Name == $"Power{Name}{Protector}";
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            var summoner = character.GetMySummoner()?.RulesetCharacter;
+
+            if (summoner == null)
+            {
+                return effectDescription;
+            }
+
+            var intelligence = summoner.TryGetAttributeValue(AttributeDefinitions.Intelligence);
+            var bonus = System.Math.Max(1, AttributeDefinitions.ComputeAbilityScoreModifier(intelligence));
+
+            foreach (var form in effectDescription.EffectForms.Where(x =>
+                         x.FormType == EffectForm.EffectFormType.TemporaryHitPoints))
+            {
+                form.TemporaryHitPointsForm.BonusHitPoints = bonus;
+            }
+
+            return effectDescription;
         }
     }
 }

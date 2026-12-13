@@ -28,6 +28,8 @@ internal static class SubclassEditionContext
     private static readonly HashSet<string> Subclasses2024 =
     [
         "CircleOfTheCosmos",
+        "InnovationAlchemist",
+        "InnovationCartographer",
         "CollegeOfDance",
         "CollegeOfGlamour",
         "DomainArcana",
@@ -889,6 +891,9 @@ internal static class SubclassEditionContext
 
                 SubclassEditionInventor.SwapDescription(
                     SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationArtilleristEldritchCannonDetonate"),
+                    is2024);
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationArtilleristProtector"),
                     is2024);
             };
         }

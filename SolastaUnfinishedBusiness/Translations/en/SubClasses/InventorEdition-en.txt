@@ -15,3 +15,4 @@ Feature/&FeatureInnovationWeaponImprovedDefender2024Title=Improved Defender
 Feature/&FeatureInnovationWeaponImprovedDefender2024Description=Your Force Jolt and Steel Defender become more powerful:\n• The extra damage of your Force Jolt increases to 4d6.\n• Improved Deflection: whenever your Steel Defender uses Deflect Attack, the attacker takes Force damage equal to 1d4 plus your Intelligence modifier.
 Feature/&PowerInnovationWeaponImprovedDeflectionStrikeTitle=Improved Deflection
 Feature/&PowerInnovationWeaponImprovedDeflectionStrikeDescription=The attacker takes Force damage equal to 1d4 plus the Intelligence modifier of the Artificer.
+Feature/&PowerInnovationArtilleristProtector2024Description=The cannon emits a burst of positive energy that grants itself and each creature of your choice within 10 feet of it temporary hit points equal to 1d8 + your Intelligence modifier (minimum 1).
