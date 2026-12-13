@@ -2068,6 +2068,20 @@ internal static partial class SpellBuilders
         return attack;
     }
 
+    // the spell attack bonus of the caster: the active spell's own value can be 0 for summons cast from sub spells
+    internal static int SummonSpiritAttackBonus(RulesetEffectSpell activeSpell, RulesetCharacter caster)
+    {
+        var bonus = activeSpell.MagicAttackBonus;
+
+        if (bonus != 0)
+        {
+            return bonus;
+        }
+
+        return activeSpell.SpellRepertoire?.SpellAttackBonus ??
+               caster.SpellRepertoires.Select(x => x.SpellAttackBonus).DefaultIfEmpty(0).Max();
+    }
+
     private sealed class PowerOrSpellFinishedByMeSummonSpirit(
         // ReSharper disable once SuggestBaseTypeForParameterInConstructor
         ConditionDefinition conditionAttackRoll,
@@ -2098,7 +2112,7 @@ internal static partial class SpellBuilders
                     rulesetCaster.CurrentFaction.Name,
                     1,
                     conditionAttackRoll.Name,
-                    activeSpell.MagicAttackBonus,
+                    SummonSpiritAttackBonus(activeSpell, rulesetCaster),
                     0,
                     0);
 

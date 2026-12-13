@@ -1626,7 +1626,7 @@ internal static partial class SpellBuilders
                     rulesetCaster.CurrentFaction.Name,
                     1,
                     conditionAttackRoll.Name,
-                    activeSpell.MagicAttackBonus,
+                    SummonSpiritAttackBonus(activeSpell, rulesetCaster),
                     0,
                     0);
 
