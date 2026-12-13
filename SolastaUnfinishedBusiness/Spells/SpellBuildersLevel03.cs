@@ -2874,13 +2874,6 @@ internal static partial class SpellBuilders
 
         var sprite = Sprites.GetSprite(NAME, Resources.ChillingFog, 128);
 
-        var damageAffinityFireResistance = FeatureDefinitionDamageAffinityBuilder
-            .Create($"DamageAffinity{NAME}FireResistance")
-            .SetGuiPresentationNoContent(true)
-            .SetDamageAffinityType(DamageAffinityType.Resistance)
-            .SetDamageType(DamageTypeFire)
-            .AddToDB();
-
         // creatures that can't see through the fog get the vanilla Heavily Obscured features
         var conditionObscured = ConditionDefinitionBuilder
             .Create(ConditionDefinitions.ConditionHeavilyObscured, $"Condition{NAME}Obscured")
@@ -2894,10 +2887,17 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionProtectedFromEnergyCold)
             .SetConditionType(ConditionType.Neutral)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            .SetFeatures(damageAffinityFireResistance)
+            .SetFeatures(FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance)
             .AddToDB();
 
         conditionChillingFog.AddCustomSubFeatures(new CustomBehaviorChillingFog(conditionObscured));
+
+        // the visible fog: a copy of the Fog Cloud proxy, kept out of the sight impaired proxies of the lighting rules
+        // as only creatures not on the caster's side are obscured (see CustomBehaviorChillingFog)
+        var proxyChillingFog = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyFogCloud, $"Proxy{NAME}")
+            .SetOrUpdateGuiPresentation(NAME, Category.Spell)
+            .AddToDB();
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
@@ -2918,10 +2918,14 @@ internal static partial class SpellBuilders
                     .SetTargetingData(Side.All, RangeType.Self, 0, TargetType.Sphere, 4)
                     .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel,
                         additionalTargetCellsPerIncrement: 2)
+                    // OnMove: the Emanation travels with the caster, so creatures it sweeps over get the Resistance
                     .SetRecurrentEffect(
-                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnStart)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionChillingFog))
-                    .SetParticleEffectParameters(ConeOfCold)
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnMove |
+                        RecurrentEffect.OnTurnStart)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(conditionChillingFog),
+                        EffectFormBuilder.Create().SetSummonEffectProxyForm(proxyChillingFog).Build())
+                    .SetParticleEffectParameters(FogCloud)
                     .Build())
             .AddToDB();
 
