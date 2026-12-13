@@ -1,7 +1,7 @@
 Condition/&ConditionDirgeExhaustedDescription=Each Exhaustion level gives -2 to D20 Tests (attack rolls, ability checks and saving throws) and -5 feet of Speed. Long Rests don't reduce the Exhaustion levels gained from Dirge.
-Condition/&ConditionDirgeExhaustedTitle=Exhaustion (Dirge)
+Condition/&ConditionDirgeExhaustedTitle=Exhausted by Dirge
 Condition/&ConditionDirgeWitheredDescription=You can't regain Hit Points and your Speed is halved, until the start of your next turn.
-Condition/&ConditionDirgeWitheredTitle=Dirge
+Condition/&ConditionDirgeWitheredTitle=Withered
 Condition/&ConditionElminstersEffulgentSpheresAbsorbAcidDescription=You have Resistance to Acid damage until the start of your next turn.
 Condition/&ConditionElminstersEffulgentSpheresAbsorbAcidTitle=Absorbed Acid
 Condition/&ConditionElminstersEffulgentSpheresAbsorbColdDescription=You have Resistance to Cold damage until the start of your next turn.
