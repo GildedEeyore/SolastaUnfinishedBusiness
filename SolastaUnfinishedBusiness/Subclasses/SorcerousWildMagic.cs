@@ -271,6 +271,7 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             .SetShowCasting(false)
             .AddToDB();
 
+        _powerBendLuck = powerBendLuck;
         powerBendLuck.AddCustomSubFeatures(ModifyPowerVisibility.Hidden, new CustomBehaviorBendLuck(powerBendLuck));
 
         // LEVEL 14
@@ -372,10 +373,33 @@ public sealed class SorcerousWildMagic : AbstractSubclass
     // Wild Surge
     //
 
+    // 2024: the surge happens on a 20 only, and Bend Luck costs 1 sorcery point
+    private static bool _use2024;
+
+    private static FeatureDefinitionPower _powerBendLuck;
+
     internal static void SwitchWildSurgeChanceDieThreshold()
     {
-        PowerWildMagicSurge.GuiPresentation.description = $"{PowerWildMagicSurge.Name}Description"
-            .Formatted(Category.Feature, Main.Settings.WildSurgeDieRollThreshold.ToString());
+        PowerWildMagicSurge.GuiPresentation.description = _use2024
+            ? "Feature/&PowerSorcerousWildMagicWildMagicSurge2024Description"
+            : $"{PowerWildMagicSurge.Name}Description"
+                .Formatted(Category.Feature, Main.Settings.WildSurgeDieRollThreshold.ToString());
+    }
+
+    internal static void Switch2024(bool is2024)
+    {
+        _use2024 = is2024;
+        SwitchWildSurgeChanceDieThreshold();
+
+        if (_powerBendLuck == null)
+        {
+            return;
+        }
+
+        _powerBendLuck.costPerUse = is2024 ? 1 : 2;
+        _powerBendLuck.GuiPresentation.description = is2024
+            ? "Feature/&PowerSorcerousWildMagicBendLuck2024Description"
+            : "Feature/&PowerSorcerousWildMagicBendLuckDescription";
     }
 
     private static IEnumerator HandleWildSurge(GameLocationCharacter attacker, bool avoidOnes = false)
@@ -562,7 +586,7 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             if (!hasChaos)
             {
                 var chanceDie = RollDie(DieType.D20, AdvantageType.None, out _, out _);
-                var shouldRollWildSurge = chanceDie <= Main.Settings.WildSurgeDieRollThreshold;
+                var shouldRollWildSurge = _use2024 ? chanceDie == 20 : chanceDie <= Main.Settings.WildSurgeDieRollThreshold;
 
                 rulesetAttacker.ShowDieRoll(DieType.D20, chanceDie, title: PowerWildMagicSurge.GuiPresentation.Title);
                 rulesetAttacker.LogCharacterActivatesAbility(

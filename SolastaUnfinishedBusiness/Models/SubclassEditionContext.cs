@@ -62,14 +62,12 @@ internal static class SubclassEditionContext
         "RangerGloomStalker",
         "RangerHunter",
         "RoguishThief",
-        "SorcerousDraconicBloodline",
-        "SorcerousWildMagic",
         "TraditionOpenHand"
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CollegeOfGuts", "CollegeOfLore", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
+        ["CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -77,7 +75,9 @@ internal static class SubclassEditionContext
     {
         { "MartialChampion", Apply2024Champion },
         { "WizardAbjuration", Apply2024Abjurer },
-        { "WizardEvocation", Apply2024Evoker }
+        { "WizardEvocation", Apply2024Evoker },
+        { "SorcerousDraconicBloodline", Apply2024Draconic },
+        { "SorcerousWildMagic", Subclasses.SorcerousWildMagic.Switch2024 }
     };
 
     private static bool _initialized;
@@ -605,11 +605,40 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Draconic Sorcery: the 2024 spell list (Alter Self, Arcane Eye, Charm Monster, Legend Lore and Summon Dragon do
+    // not exist in the game; Enlarge/Reduce, See Invisibility and Charm Person stand in for the first three, the other
+    // two are skipped), Charisma in the armor class and no Draconic Presence (Dragon Companion needs Summon Dragon)
+    private static void BuildSorcererSwaps()
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+                .TryGetElement("SorcerousDraconicBloodline", out var draconic))
+        {
+            return;
+        }
+
+        AddAutoPreparedSpellsSwap(
+            "SorcerousDraconicBloodline",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["AlterSelf", "EnlargeReduce"], ["ChromaticOrb"], ["CommandSpell", "Command"],
+                ["DragonsBreathSpell"])),
+            SpellGroup(5, Spells(["Fear"], ["Fly"])),
+            SpellGroup(7, Spells(["ArcaneEye", "SeeInvisibility"], ["CharmMonster", "CharmPerson"])));
+
+        var presence = draconic.FeatureUnlocks.FirstOrDefault(x =>
+            x.FeatureDefinition.Name.Contains("DraconicBloodlinePresence"));
+
+        if (presence != null)
+        {
+            GetOrCreateSwap(draconic).Only2014.Add(presence);
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
         BuildWarlockPatronSwaps();
         BuildBardCollegeSwaps();
+        BuildSorcererSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
@@ -736,6 +765,12 @@ internal static class SubclassEditionContext
     {
         Main.Settings.SwapAbjurationSavant = is2024;
         Subclasses.WizardAbjuration.SwapSavantAndSavant2024();
+    }
+
+    private static void Apply2024Draconic(bool is2024)
+    {
+        Main.Settings.EnableSorcererDraconicBloodlineAC2024 = is2024;
+        Tabletop2024Context.SwitchSorcererDraconicBloodlineAC();
     }
 
     private static void Apply2024Evoker(bool is2024)
