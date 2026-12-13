@@ -349,8 +349,24 @@ internal static partial class SpellBuilders
 
         var sprite = Sprites.GetSprite(NAME, Resources.WavesOfExhaustion, 128);
 
-        // Solasta has a single Exhausted condition instead of six levels
-        var conditionExhausted = BuildConditionClone(ConditionDefinitions.ConditionExhausted, $"Condition{NAME}Exhausted");
+        // Solasta has a single Exhausted condition, so the 2024 Exhaustion levels are stacked instances of this one:
+        // every instance gives -2 to D20 Tests and -5 feet of Speed, up to 4 levels
+        var movementAffinityExhausted = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinity{NAME}Exhausted")
+            .SetGuiPresentation($"Condition{NAME}Exhausted", Category.Condition, Gui.NoLocalization)
+            .SetBaseSpeedAdditiveModifier(-1)
+            .AddToDB();
+
+        var conditionExhausted = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionExhausted, $"Condition{NAME}Exhausted")
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionExhausted)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(movementAffinityExhausted)
+            .AllowMultipleInstances()
+            .AddToDB();
+
+        conditionExhausted.AddCustomSubFeatures(new CustomBehaviorWavesExhaustion(conditionExhausted));
 
         var powerWave = FeatureDefinitionPowerBuilder
             .Create($"Power{NAME}Wave")
@@ -408,6 +424,71 @@ internal static partial class SpellBuilders
                     .SetParticleEffectParameters(Fear)
                     .Build())
             .AddToDB();
+    }
+
+    // each instance of the condition is one Exhaustion level: -2 to attack rolls, ability checks and saving throws
+    private sealed class CustomBehaviorWavesExhaustion(ConditionDefinition conditionExhausted)
+        : IModifyAttackActionModifier, IRollSavingThrowInitiated, IModifyAbilityCheck, IOnConditionAddedOrRemoved
+    {
+        private const int MaxLevel = 4;
+
+        public void MinRoll(
+            RulesetCharacter character,
+            int baseBonus,
+            string abilityScoreName,
+            string proficiencyName,
+            List<TrendInfo> advantageTrends,
+            List<TrendInfo> modifierTrends,
+            ref int rollModifier,
+            ref int minRoll)
+        {
+            rollModifier -= 2;
+            modifierTrends.Add(new TrendInfo(-2, FeatureSourceType.Condition, conditionExhausted.Name, null));
+        }
+
+        public void OnAttackComputeModifier(
+            RulesetCharacter myself,
+            RulesetCharacter defender,
+            BattleDefinitions.AttackProximity attackProximity,
+            RulesetAttackMode attackMode,
+            string effectName,
+            ref ActionModifier attackModifier)
+        {
+            attackModifier.AttackRollModifier -= 2;
+        }
+
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            // the spell can't increase the Exhaustion level above 4
+            if (target.AllConditions.Count(x => x.ConditionDefinition == conditionExhausted) > MaxLevel)
+            {
+                target.RemoveCondition(rulesetCondition);
+            }
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            // empty
+        }
+
+        public void OnSavingThrowInitiated(
+            RulesetActor rulesetActorCaster,
+            RulesetActor rulesetActorDefender,
+            ref int saveBonus,
+            ref string abilityScoreName,
+            BaseDefinition sourceDefinition,
+            List<TrendInfo> modifierTrends,
+            List<TrendInfo> advantageTrends,
+            ref int rollModifier,
+            ref int saveDC,
+            ref bool hasHitVisual,
+            RollOutcome outcome,
+            int outcomeDelta,
+            List<EffectForm> effectForms)
+        {
+            rollModifier -= 2;
+            modifierTrends.Add(new TrendInfo(-2, FeatureSourceType.Condition, conditionExhausted.Name, null));
+        }
     }
 
     // the exhaustion gained from the spell is removed when the spell ends
