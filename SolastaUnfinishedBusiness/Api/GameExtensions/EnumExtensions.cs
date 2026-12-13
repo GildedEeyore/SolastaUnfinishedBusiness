@@ -51,6 +51,7 @@ internal enum ExtraActionId
     PaladinSmiteToggle,
     PowerSurgeToggle,
     PressTheAdvantageToggle,
+    ProxyBladeOfDisaster,
     ProxyDawn,
     ProxyHoundWeapon,
     ProxyPactWeapon,

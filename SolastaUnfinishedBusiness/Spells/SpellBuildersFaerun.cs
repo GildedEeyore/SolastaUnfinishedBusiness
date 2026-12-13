@@ -395,6 +395,10 @@ internal static partial class SpellBuilders
     {
         const string NAME = "AlustrielsMooncloak";
 
+        // borrow the Light spell's color and visual
+        var lightSourceForm = SpellDefinitions.Light.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.LightSource).LightSourceForm;
+
         // Half Cover is approximated as +2 AC
         var attributeModifierCover = FeatureDefinitionAttributeModifierBuilder
             .Create($"AttributeModifier{NAME}Cover")
@@ -471,7 +475,13 @@ internal static partial class SpellBuilders
                     .SetEffectForms(
                         EffectFormBuilder.ConditionForm(condition),
                         EffectFormBuilder.ConditionForm(conditionRespite, ConditionForm.ConditionOperation.Add, true,
-                            true))
+                            true),
+                        // Dim Light in the 20-foot Emanation
+                        EffectFormBuilder
+                            .Create()
+                            .SetLightSourceForm(LightSourceType.Basic, 0, 4, lightSourceForm.color,
+                                lightSourceForm.graphicsPrefabReference, true, true)
+                            .Build())
                     .SetParticleEffectParameters(ProtectionFromEnergyCold)
                     .Build())
             .AddToDB();
@@ -975,6 +985,10 @@ internal static partial class SpellBuilders
             .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker, new CustomBehaviorHolyStarDeflect(NAME))
             .AddToDB();
 
+        // borrow the Light spell's color and visual
+        var lightSourceForm = SpellDefinitions.Light.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.LightSource).LightSourceForm;
+
         // casting the spell already looses the first bolt, so it is a choice of damage type
         SpellDefinition BuildSubSpell(string energy, string damageType)
         {
@@ -998,7 +1012,13 @@ internal static partial class SpellBuilders
                         .SetEffectForms(
                             EffectFormBuilder.DamageForm(damageType, 4, DieType.D10),
                             EffectFormBuilder.ConditionForm(
-                                condition, ConditionForm.ConditionOperation.Add, true, true))
+                                condition, ConditionForm.ConditionOperation.Add, true, true),
+                            // Bright Light 5 feet, Dim Light 5 feet more
+                            EffectFormBuilder
+                                .Create()
+                                .SetLightSourceForm(LightSourceType.Basic, 1, 1, lightSourceForm.color,
+                                    lightSourceForm.graphicsPrefabReference, true, true)
+                                .Build())
                         .SetParticleEffectParameters(GuidingBolt)
                         .Build())
                 .AddToDB();
@@ -1098,12 +1118,12 @@ internal static partial class SpellBuilders
 
         var sprite = Sprites.GetSprite(NAME, Resources.BladeOfDisaster, 128);
 
-        // the rift is a proxy that attacks with the caster's spell attack, 10d6 force, and moves 60 feet
+        // the rift works like Spiritual Weapon: a proxy that attacks twice with the caster's spell attack, 10d6 force
         var proxy = EffectProxyDefinitionBuilder
             .Create(EffectProxyDefinitions.ProxyArcaneSword, $"Proxy{NAME}")
             .SetGuiPresentation(Category.Proxy, Gui.NoLocalization, sprite)
             .SetPortrait(sprite)
-            .SetActionId(ExtraActionId.ProxyPactWeapon, ExtraActionId.ProxyPactWeaponFree)
+            .SetActionId(ExtraActionId.ProxyBladeOfDisaster)
             .SetAttackMethod(ProxyAttackMethod.CasterSpellAbility, DamageTypeForce, DieType.D6, 10)
             .SetCanMove(true, true)
             .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove12)
