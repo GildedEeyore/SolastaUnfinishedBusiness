@@ -553,6 +553,7 @@ internal static class ModUi
         "Weird",
         "Wendigo",
         "Wildling",
+        "Wish",
         "WingsOfFlying",
         "WitchBolt",
         "WitherAndBloom",

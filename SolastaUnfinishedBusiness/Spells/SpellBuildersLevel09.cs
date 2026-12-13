@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -631,6 +632,102 @@ internal static partial class SpellBuilders
             Gui.Battle.ContenderModified(
                 locationCharacter, GameLocationBattle.ContenderModificationMode.Add, false, false);
         }
+    }
+
+    #endregion
+
+    #region Wish
+
+    // vanilla spells of level 8 or lower that Wish can duplicate
+    private static readonly string[] WishDuplicableSpells =
+    [
+        "Banishment",
+            "Blight",
+            "CircleOfDeath",
+            "ChainLightning",
+            "ConeOfCold",
+            "DelayedBlastFireball",
+            "Disintegrate",
+            "DominatePerson",
+            "Earthquake",
+            "Feeblemind",
+            "FingerOfDeath",
+            "FireStorm",
+            "Fireball",
+            "GlobeOfInvulnerability",
+            "GreaterRestoration",
+            "Haste",
+            "Heal",
+            "HoldMonster",
+            "IncendiaryCloud",
+            "MassCureWounds",
+            "Maze",
+            "PowerWordStun",
+            "PrismaticSpray",
+            "Regenerate",
+            "Resurrection",
+            "Stoneskin",
+            "Sunburst",
+            "WallOfForce"
+    ];
+
+    internal static SpellDefinition BuildWish()
+    {
+        const string NAME = "Wish";
+
+        var spellDatabase = DatabaseRepository.GetDatabase<SpellDefinition>();
+        var subSpells = new List<SpellDefinition>();
+
+        foreach (var spellName in WishDuplicableSpells)
+        {
+            if (!spellDatabase.TryGetElement(spellName, out var source) ||
+                source.SpellLevel is < 1 or > 8 ||
+                source.SubspellsList.Count > 0)
+            {
+                continue;
+            }
+
+            // the duplicated spell takes effect as if cast at its own level: no upcasting from the 9th level slot
+            var effectDescription = EffectDescriptionBuilder
+                .Create(source.EffectDescription)
+                .SetEffectAdvancement(EffectIncrementMethod.None)
+                .Build();
+
+            var subSpell = SpellDefinitionBuilder
+                .Create(source, $"{NAME}{spellName}")
+                .SetGuiPresentation(Category.Spell, source.GuiPresentation.SpriteReference)
+                .SetCastingTime(ActivationTime.Action)
+                // no requirements to cast the duplicated spell, including costly components
+                .SetMaterialComponent(MaterialComponentType.None)
+                .SetSomaticComponent(false)
+                .SetVerboseComponent(true)
+                .SetEffectDescription(effectDescription)
+                .AddToDB();
+
+            subSpell.GuiPresentation.description = source.GuiPresentation.Description;
+            subSpells.Add(subSpell);
+        }
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Wish, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(9)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(false)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+
+        return spell;
     }
 
     #endregion
