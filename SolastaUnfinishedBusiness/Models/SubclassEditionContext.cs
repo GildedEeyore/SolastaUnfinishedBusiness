@@ -33,6 +33,7 @@ internal static class SubclassEditionContext
         "CollegeOfDance",
         "CollegeOfGlamour",
         "DomainArcana",
+        "DomainShadow",
         "DomainDiscipline",
         "DomainWar",
         "MartialSorrowKnight",
@@ -564,11 +565,14 @@ internal static class SubclassEditionContext
                 discoveriesList.hasCantrips = true;
                 discoveriesList.maxSpellLevel = 9;
 
+                // keep the level limits of the original pool: resetting them to 0 left nothing to choose from
+                var originalPool = (FeatureDefinitionPointPool)secrets.FeatureDefinition;
                 var discoveries = FeatureDefinitionPointPoolBuilder
-                    .Create((FeatureDefinitionPointPool)secrets.FeatureDefinition,
-                        "PointPoolCollegeOfLoreMagicalDiscoveries2024")
+                    .Create(originalPool, "PointPoolCollegeOfLoreMagicalDiscoveries2024")
                     .SetGuiPresentation(Category.Feature)
-                    .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 2, discoveriesList)
+                    .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 2, discoveriesList,
+                        originalPool.ExtraSpellsTag, originalPool.MinSpellLevel, originalPool.MaxSpellLevel,
+                        originalPool.RitualOnly)
                     .AddToDB();
 
                 swap.Only2014.Add(secrets);
@@ -1019,7 +1023,7 @@ internal static class SubclassEditionContext
                 "AutoPreparedSpells",
                 SpellGroup(3, Spells(["Aid"], ["Bless"], ["CureWounds"], ["LesserRestoration"])),
                 SpellGroup(5, Spells(["MassHealingWord"], ["Revivify"])),
-                SpellGroup(7, Spells(["AuraOfLife"], ["DeathWard"])),
+                SpellGroup(7, [SpellsContext.AuraOfLife, .. Spells(["DeathWard"])]),
                 SpellGroup(9, Spells(["GreaterRestoration"], ["MassCureWounds"])));
 
             var armor = FindUnlock(life, "ProficiencyDomainLifeArmor");

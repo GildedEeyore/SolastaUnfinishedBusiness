@@ -1,5 +1,5 @@
 Subclass/&DomainShadowTitle=Shadow
-Subclass/&DomainShadowDescription=Draw on the debilitating power of the Void. The Shadow Domain deals with the powers of shadow and the Void, a sinister mirror of the life-giving powers of the Light. Clerics who embrace these powers can wither their enemies' flesh and debilitate their minds.
+Subclass/&DomainShadowDescription=Clerics of the Shadow Domain wield the Void, withering foes' flesh and minds while cloaking themselves in shadow.
 Feature/&BonusCantripDomainShadowTitle=Shadow Spells: Mind Spike
 Feature/&BonusCantripDomainShadowDescription=You always have the Mind Spike cantrip prepared. It doesn't count against the number of cantrips you know.
 Condition/&ConditionDomainShadowShadowformTitle=Shadowform

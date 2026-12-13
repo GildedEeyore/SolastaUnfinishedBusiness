@@ -39,5 +39,5 @@ Reaction/&UseSentinelAtDeathsDoorDescription=You can use your reaction to halve 
 Reaction/&UseSentinelAtDeathsDoorReactDescription=Halve the attack's damage.
 Reaction/&UseSentinelAtDeathsDoorReactTitle=Sentinel at Death's Door
 Reaction/&UseSentinelAtDeathsDoorTitle=Sentinel at Death's Door
-Subclass/&DomainGraveDescription=The Grave Domain concerns itself with the boundary between life and death. To those who tap into this domain's power, death is a natural and inevitable part of the multiverse. Such Clerics seek to destroy undead and shepherd spirits. The magic of this domain also allows these Clerics to stave off death for a time. But this is merely a delay of death, not a denial of it, for the grave will always claim its due.
+Subclass/&DomainGraveDescription=Clerics of the Grave Domain guard the boundary between life and death, destroying undead and staving off death for a time.
 Subclass/&DomainGraveTitle=Grave

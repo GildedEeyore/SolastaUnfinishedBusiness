@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TA;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -32,6 +33,111 @@ public sealed class InnovationCartographer : AbstractSubclass
 
     private static ConditionDefinition _conditionAtlas;
 
+    private static FeatureDefinitionPower _powerSafeHavenTeleport;
+
+    // the Artificer whose maps the Safe Haven teleport can go to
+    private static ulong _safeHavenSourceGuid;
+
+    // creatures holding a map of the given Artificer (excluding the actor), within the range in squares if any
+    private static List<GameLocationCharacter> GetAtlasHolders(
+        GameLocationCharacter actor, ulong sourceGuid, int maxRange, bool includeSource = false)
+    {
+        var result = new List<GameLocationCharacter>();
+
+        foreach (var other in ServiceRepository.GetService<IGameLocationCharacterService>().AllValidEntities)
+        {
+            if (other == actor ||
+                other.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetOther ||
+                (maxRange > 0 && !actor.IsWithinRange(other, maxRange)))
+            {
+                continue;
+            }
+
+            var isHolder = rulesetOther.TryGetConditionOfCategoryAndType(
+                               AttributeDefinitions.TagEffect, _conditionAtlas.Name, out var condition) &&
+                           condition.SourceGuid == sourceGuid;
+
+            if (isHolder || (includeSource && rulesetOther.Guid == sourceGuid))
+            {
+                result.Add(other);
+            }
+        }
+
+        return result;
+    }
+
+    // valid destinations are the spaces within 5 feet of a map holder (or of the Artificer when it is Safe Haven)
+    private sealed class FilterTargetingPositionNearHolders(bool safeHaven) : IFilterTargetingPosition
+    {
+        public IEnumerator ComputeValidPositions(CursorLocationSelectPosition cursorLocationSelectPosition)
+        {
+            var actor = cursorLocationSelectPosition.ActionParams.ActingCharacter;
+            var sourceGuid = safeHaven ? _safeHavenSourceGuid : actor.RulesetCharacter.Guid;
+            var holders = GetAtlasHolders(actor, sourceGuid, safeHaven ? 0 : 6, safeHaven);
+            var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+
+            cursorLocationSelectPosition.validPositionsCache.Clear();
+
+            foreach (var holder in holders)
+            {
+                for (var x = -1; x <= 1; x++)
+                {
+                    for (var y = -1; y <= 1; y++)
+                    {
+                        for (var z = -1; z <= 1; z++)
+                        {
+                            var position = new int3(
+                                holder.LocationPosition.x + x,
+                                holder.LocationPosition.y + y,
+                                holder.LocationPosition.z + z);
+
+                            if (cursorLocationSelectPosition.validPositionsCache.Contains(position) ||
+                                !positioningService.CanPlaceCharacter(
+                                    actor, position, CellHelpers.PlacementMode.Station) ||
+                                !positioningService.CanCharacterStayAtPosition_Floor(
+                                    actor, position, onlyCheckCellsWithRealGround: false))
+                            {
+                                continue;
+                            }
+
+                            cursorLocationSelectPosition.validPositionsCache.Add(position);
+                        }
+                    }
+                }
+            }
+
+            yield break;
+        }
+    }
+
+    // Ingenious Movement: you or a willing creature within 30 feet
+    private sealed class ModifyTeleportEffectBehaviorIngeniousMovement : IModifyTeleportEffectBehavior
+    {
+        public bool AllyOnly => true;
+
+        public bool TeleportSelf => false;
+
+        public int MaxTargets => 1;
+    }
+
+    private sealed class FilterTargetingCharacterWithin30Feet : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var actor = __instance.ActionParams.ActingCharacter;
+            var isValid = target.RulesetCharacter != null && actor.IsWithinRange(target, 6);
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeWithin30ft");
+            }
+
+            return isValid;
+        }
+    }
+
     public InnovationCartographer()
     {
         //
@@ -41,7 +147,7 @@ public sealed class InnovationCartographer : AbstractSubclass
         // Cartographer Spells (Locate Object, Clairvoyance, Locate Creature and Scrying do not exist in the game and
         // have no equivalent: skipped. Dimension Door is the closest to Teleportation Circle)
 
-        var mindSpike = DatabaseRepository.GetDatabase<SpellDefinition>().GetElement("MindSpikeSpell");
+        var mindSpike = SpellsContext.MindSpike;
 
         CartographerSpells.AddRange(
             [FaerieFire, GuidingBolt, HealingWord, mindSpike, CallLightning, Banishment, DimensionDoor]);
@@ -95,15 +201,30 @@ public sealed class InnovationCartographer : AbstractSubclass
         // LEVEL 09
         //
 
-        // Ingenious Movement: Flash of Genius also lets you teleport up to 30 feet
+        // Ingenious Movement: after a Flash of Genius, you or a willing creature within 30 feet can teleport up to
+        // 30 feet. The engine can't chain it into the reaction, so it is a separate free power
         var powerIngeniousMovement = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}IngeniousMovement")
             .SetGuiPresentation(Category.Feature, MistyStep)
             .SetUsesAbilityBonus(ActivationTime.NoCost, RechargeRate.LongRest, AttributeDefinitions.Intelligence)
-            .SetEffectDescription(EffectDescriptionBuilder.Create(MistyStep).Build())
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    // 60 feet to choose the destination of a target within 30 feet (see the targeting filter)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.Position)
+                    .InviteOptionalAlly()
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination, 6)
+                            .Build())
+                    .SetParticleEffectParameters(MistyStep)
+                    .Build())
             .AddCustomSubFeatures(
                 // required as in a feature set
                 ClassHolder.Inventor,
+                new ModifyTeleportEffectBehaviorIngeniousMovement(),
+                new FilterTargetingCharacterWithin30Feet(),
                 // only after a Flash of Genius use that hasn't yet been paired with a teleport
                 new ValidatorsValidatePowerUse(c =>
                 {
@@ -278,9 +399,15 @@ public sealed class InnovationCartographer : AbstractSubclass
 
             void ReactionValidated()
             {
+                var hitPoints = atlas.Amount * 2;
+
+                _safeHavenSourceGuid = atlas.SourceGuid;
                 rulesetDefender.LogCharacterUsedFeature(feature);
+                // the map is destroyed so the creature can't be saved again and again
                 rulesetDefender.RemoveCondition(atlas);
-                defender.MyExecuteActionStabilizeAndStandUp(atlas.Amount * 2);
+                defender.MyExecuteActionStabilizeAndStandUp(hitPoints);
+                // and it teleports within 5 feet of the Artificer or another map holder of its choice
+                defender.MyExecuteActionPowerNoCost(PowerProvider.Get(_powerSafeHavenTeleport, rulesetDefender));
             }
         }
     }
@@ -322,10 +449,57 @@ public sealed class InnovationCartographer : AbstractSubclass
                 new PowerOrSpellFinishedByMePortalJump())
             .AddToDB();
 
+        // within 5 feet of a creature within 30 feet that holds one of your maps
+        var powerPortalJumpAtlas = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}PortalJumpAtlas")
+            .SetGuiPresentation(Category.Feature, MistyStep)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    // 35 feet: 30 feet to the map holder plus 5 feet
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 7, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination, 7)
+                            .Build())
+                    .SetParticleEffectParameters(MistyStep)
+                    .Build())
+            .AddCustomSubFeatures(
+                // required as in a feature set
+                ClassHolder.Inventor,
+                new ValidatorsValidatePowerUse(c =>
+                    HasHalfMovement(c) &&
+                    GameLocationCharacter.GetFromActor(c) is { } location &&
+                    GetAtlasHolders(location, c.Guid, 6).Count > 0),
+                new FilterTargetingPositionNearHolders(false),
+                new PowerOrSpellFinishedByMePortalJump())
+            .AddToDB();
+
+        _powerSafeHavenTeleport = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}SafeHavenTeleport")
+            .SetGuiPresentation(Category.Feature, MistyStep, hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 100, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.TeleportToDestination, 100)
+                            .Build())
+                    .SetParticleEffectParameters(MistyStep)
+                    .Build())
+            .AddCustomSubFeatures(new FilterTargetingPositionNearHolders(true))
+            .AddToDB();
+
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}MappingMagic")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(powerIlluminatedCartography, powerPortalJump)
+            .AddFeatureSet(powerIlluminatedCartography, powerPortalJump, powerPortalJumpAtlas)
             .AddToDB();
     }
 
@@ -379,8 +553,12 @@ public sealed class InnovationCartographer : AbstractSubclass
             bool firstTarget,
             bool criticalHit)
         {
+            // a spell from the Cartographer Spells list, or a spell attack that hits a creature affected by your
+            // Faerie Fire
             if (rulesetEffect is RulesetEffectSpell spell &&
-                CartographerSpells.Contains(spell.SpellDefinition))
+                (CartographerSpells.Contains(spell.SpellDefinition) ||
+                 (rulesetEffect.EffectDescription.RangeType is RangeType.MeleeHit or RangeType.RangeHit &&
+                  HasMyFaerieFire(attacker, defender))))
             {
                 AddBonus(attacker, actualEffectForms);
             }
@@ -400,16 +578,25 @@ public sealed class InnovationCartographer : AbstractSubclass
             bool firstTarget,
             bool criticalHit)
         {
-            var condition = FaerieFire.EffectDescription.EffectForms
-                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Condition)?.ConditionForm
-                .ConditionDefinition;
-
-            if (condition != null && defender.RulesetCharacter.HasConditionOfType(condition.Name))
+            if (HasMyFaerieFire(attacker, defender))
             {
                 AddBonus(attacker, actualEffectForms);
             }
 
             yield break;
+        }
+
+        // only your own Faerie Fire counts
+        private static bool HasMyFaerieFire(GameLocationCharacter attacker, GameLocationCharacter defender)
+        {
+            var condition = FaerieFire.EffectDescription.EffectForms
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Condition)?.ConditionForm
+                .ConditionDefinition;
+
+            return condition != null &&
+                   defender.RulesetCharacter.TryGetConditionOfCategoryAndType(
+                       AttributeDefinitions.TagEffect, condition.Name, out var active) &&
+                   active.SourceGuid == attacker.RulesetCharacter.Guid;
         }
 
         private void AddBonus(GameLocationCharacter attacker, List<EffectForm> actualEffectForms)
