@@ -1035,7 +1035,9 @@ public static class RulesetCharacterPatcher
             // wildshape
             if (__instance.OriginalFormCharacter is RulesetCharacterHero hero && hero != __instance &&
                 hero.classesAndLevels.TryGetValue(Druid, out var level) &&
-                level < 18)
+                level < 18 &&
+                // 2024 Circle of the Moon spells can be cast in Wild Shape form (the spell list is filtered elsewhere)
+                SubclassEditionDruid.GetWildShapeCastableSpells(__instance) == null)
             {
                 __result = false;
             }

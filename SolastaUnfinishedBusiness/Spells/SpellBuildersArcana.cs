@@ -88,7 +88,7 @@ internal static partial class SpellBuilders
             .SetFeatures(FeatureDefinitionDamageAffinitys.DamageAffinityRadiantResistance, additionalDamage)
             .AddToDB();
 
-        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind));
+        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind, lightSourceForm));
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -107,22 +107,62 @@ internal static partial class SpellBuilders
                     .SetDurationData(DurationType.Minute, 10)
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
                     .SetEffectForms(
-                        EffectFormBuilder.ConditionForm(condition),
-                        // Bright Light in a 20-foot radius and Dim Light for an additional 20 feet
-                        EffectFormBuilder
-                            .Create()
-                            .SetLightSourceForm(LightSourceType.Basic, 4, 4, lightSourceForm.color,
-                                lightSourceForm.graphicsPrefabReference, true, true)
-                            .Build())
+                        // the Bright Light (20-foot radius) and Dim Light (20 feet more) is a personal light source
+                        // that follows the caster, added and removed with the condition
+                        EffectFormBuilder.ConditionForm(condition))
                     .SetParticleEffectParameters(Daylight)
                     .Build())
             .AddToDB();
     }
 
     // immediately after you take damage from a creature you can see within 60 feet, a reaction blinds it on a failed save
-    private sealed class CustomBehaviorFountOfMoonlight(FeatureDefinitionPower powerBlind)
-        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    private sealed class CustomBehaviorFountOfMoonlight(FeatureDefinitionPower powerBlind, LightSourceForm lightSourceForm)
+        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe, IOnConditionAddedOrRemoved
     {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var locationCharacter = GameLocationCharacter.GetFromActor(target);
+
+            if (locationCharacter == null)
+            {
+                return;
+            }
+
+            target.PersonalLightSource?.Unregister();
+            target.PersonalLightSource = new RulesetLightSource(
+                lightSourceForm.Color,
+                4,
+                8,
+                lightSourceForm.GraphicsPrefabAssetGUID,
+                LightSourceType.Basic,
+                "FountOfMoonlight",
+                target.Guid);
+
+            target.PersonalLightSource.Register(true);
+
+            ServiceRepository.GetService<IGameLocationVisibilityService>()?
+                .AddCharacterLightSource(locationCharacter, target.PersonalLightSource);
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            if (target.PersonalLightSource is not { Name: "FountOfMoonlight" })
+            {
+                return;
+            }
+
+            var locationCharacter = GameLocationCharacter.GetFromActor(target);
+
+            if (locationCharacter != null)
+            {
+                ServiceRepository.GetService<IGameLocationVisibilityService>()?
+                    .RemoveCharacterLightSource(locationCharacter, target.PersonalLightSource);
+            }
+
+            target.PersonalLightSource.Unregister();
+            target.PersonalLightSource = null;
+        }
+
         public IEnumerator OnMagicEffectFinishedOnMe(
             CharacterAction action,
             GameLocationCharacter attacker,
