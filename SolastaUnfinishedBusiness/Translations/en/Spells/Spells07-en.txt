@@ -1,3 +1,5 @@
+Condition/&ConditionAuraOfEvasionDescription=Advantage on Dexterity saving throws. Taking no damage on a successful Dexterity saving throw that would halve damage, and half damage on a failed one.
+Condition/&ConditionAuraOfEvasionTitle=Aura of Evasion
 Condition/&ConditionFracturedAwarenessDescription=Conflicting visions of multiple possible futures give you Disadvantage on D20 Tests.
 Condition/&ConditionFracturedAwarenessTitle=Fractured Awareness
 Condition/&ConditionReverseGravityDescription=Caught by reverse gravity.
@@ -21,6 +23,8 @@ Reaction/&SpendSpellSlotReweaveFateReactTitle=Reweave Fate
 Reaction/&SpendSpellSlotReweaveFateTitle=Reweave Fate
 Reaction/&SubitemSelectRescueTheDyingTitle=Select a slot.
 Reaction/&SubitemSelectReweaveFateTitle=Select a slot.
+Spell/&AuraOfEvasionDescription=An aura of alacrity radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Advantage on Dexterity saving throws. When an affected creature is subjected to an effect that allows it to make a Dexterity saving throw to take half damage, it takes no damage if it succeeds on the save and only half damage if it fails. A creature with the Incapacitated condition doesn't gain any benefit from being in the aura.
+Spell/&AuraOfEvasionTitle=Aura of Evasion
 Spell/&CrownOfStarsDescription=Seven star-like motes of light appear and orbit your head until the spell ends. You can use a bonus action to send one of the motes streaking toward one creature or object within 120 feet of you. When you do so, make a ranged spell attack. On a hit, the target takes 4d12 radiant damage. Whether you hit or miss, the mote is expended. The spell ends early if you expend the last mote. If you have four or more motes remaining, they shed bright light in a 30-foot radius and dim light for an additional 30 feet. If you have one to three motes remaining, they shed dim light in a 30-foot radius. When you cast this spell using a spell slot of 8th level or higher, the number of motes created increases by two for each slot level above 7th.
 Spell/&CrownOfStarsTitle=Crown of Stars
 Spell/&DraconicTransformationDescription=With a roar, you draw on the magic of dragons to transform yourself, taking on draconic features. You gain the following benefits until the spell ends:\n• You have blindsight with a range of 30 feet.\n• When you cast this spell, and as a bonus action on subsequent turns for the duration, you can exhale shimmering energy in a 60-foot cone. Each creature in that area must make a Dexterity saving throw, taking 6d8 force damage on a failed save, or half as much damage on a successful one.\n• Incorporeal wings sprout from your back, giving you a flying speed of 60 feet.

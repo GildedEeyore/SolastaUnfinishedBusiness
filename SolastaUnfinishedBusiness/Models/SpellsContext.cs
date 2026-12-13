@@ -500,6 +500,14 @@ internal static class SpellsContext
         RegisterSpell(BuildHolyStarOfMystra(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
 
+        // Arcana Unleashed and Player's Handbook
+        RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);
+        RegisterSpell(BuildEntrancingMirrors(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildLightningRing(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildWavesOfExhaustion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildIronBody(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildAuraOfEvasion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+
         Spells = [.. Spells.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle())];
 
         foreach (var kvp in SpellListContextTab)

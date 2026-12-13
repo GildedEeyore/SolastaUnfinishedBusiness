@@ -3600,4 +3600,34 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="FountOfMoonlight" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\FountOfMoonlight.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="EntrancingMirrors" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\EntrancingMirrors.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="LightningRing" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\LightningRing.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WavesOfExhaustion" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\WavesOfExhaustion.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="IronBody" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\IronBody.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="AuraOfEvasion" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\AuraOfEvasion.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>
