@@ -430,9 +430,9 @@ internal static class SubclassEditionContext
 
         // Archfey Patron. Phantasmal Force, Blink, Plant Growth and Seeming do not exist in the game: Mirror Image,
         // Haste, Conjure Animals and Mantle of Thorns replace them. Steps of the Fey is Misty Step without a slot
-        // (Charisma modifier uses, long rest) without its Refreshing Step and Taunting Step options. Fey Presence and
-        // Dark Delirium are 2014 only. Misty Escape and Beguiling Defenses are still the 2014 versions and Bewitching
-        // Magic is not built.
+        // (Charisma modifier uses, long rest) without its Refreshing Step and Taunting Step options. Bewitching Magic
+        // is a 2024 level 14 feature. Fey Presence and Dark Delirium are 2014 only. Misty Escape and Beguiling
+        // Defenses are still the 2014 versions.
         if (subclassDb.TryGetElement("PatronArchfey", out var archfey))
         {
             var spells = AddPatronSpellsSwap(
@@ -456,6 +456,7 @@ internal static class SubclassEditionContext
                 var swap = GetOrCreateSwap(archfey);
 
                 swap.Only2024.Add(new FeatureUnlockByLevel(stepsOfTheFey, spells.Level));
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionWarlock.BuildBewitchingMagic(), 14));
 
                 foreach (var part in new[] { "FeyPresence", "DarkDelirium" })
                 {
@@ -483,10 +484,21 @@ internal static class SubclassEditionContext
         }
 
         // Fiend Patron. Suggestion and Geas do not exist in the game: Blindness and Flame Strike replace them.
-        // Only the spells are 2024: Dark One's Blessing, Dark One's Own Luck, Fiendish Resilience and Hurl Through
-        // Hell are still the 2014 versions.
+        // Dark One's Own Luck is the 2024 version; Dark One's Blessing, Fiendish Resilience and Hurl Through Hell are
+        // still the 2014 versions.
         if (subclassDb.TryGetElement("PatronFiend", out var fiend))
         {
+            var luck2014 = FindUnlock(fiend, "DarkOnesOwnLuck");
+
+            if (luck2014 != null)
+            {
+                var fiendSwap = GetOrCreateSwap(fiend);
+
+                fiendSwap.Only2014.Add(luck2014);
+                fiendSwap.Only2024.Add(
+                    new FeatureUnlockByLevel(SubclassEditionWarlock.BuildDarkOnesOwnLuck(), luck2014.Level));
+            }
+
             AddPatronSpellsSwap(
                 fiend,
                 "Fiend",
