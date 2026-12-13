@@ -1422,7 +1422,8 @@ internal static partial class SpellBuilders
             var powerBreathWeapon = FeatureDefinitionPowerBuilder
                 .Create($"Power{NAME}BreathWeapon{type}")
                 .SetGuiPresentation($"Power{NAME}BreathWeapon{type}", Category.Feature, sprite)
-                .SetUsesFixed(ActivationTime.Action)
+                // part of the Multiattack: usable once per turn, free, after the spirit has made an attack
+                .SetUsesFixed(ActivationTime.NoCost)
                 .SetEffectDescription(
                     EffectDescriptionBuilder
                         .Create()
@@ -1441,7 +1442,13 @@ internal static partial class SpellBuilders
                         .Build())
                 .AddToDB();
 
-            powerBreathWeapon.AddCustomSubFeatures(new ModifyEffectDescriptionBreathWeapon(powerBreathWeapon));
+            powerBreathWeapon.AddCustomSubFeatures(
+                new ModifyEffectDescriptionBreathWeapon(powerBreathWeapon),
+                CountPowerUseInSpecialFeatures.Marker,
+                ValidatorsValidatePowerUse.UsedLessTimesThan(1),
+                new ValidatorsValidatePowerUse(character =>
+                    GameLocationCharacter.GetFromActor(character) is { HasAttackedSinceLastTurn: true }),
+                ModifyPowerVisibility.Default);
 
             var conditionSharedResistance = ConditionDefinitionBuilder
                 .Create($"Condition{NAME}SharedResistance{type}")
