@@ -2849,4 +2849,112 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Chilling Fog
+
+    private const string ChillingFogName = "ChillingFog";
+
+    internal static SpellDefinition BuildChillingFog()
+    {
+        const string NAME = ChillingFogName;
+
+        var sprite = Sprites.GetSprite(NAME, Resources.ChillingFog, 128);
+
+        var damageAffinityFireResistance = FeatureDefinitionDamageAffinityBuilder
+            .Create($"DamageAffinity{NAME}FireResistance")
+            .SetGuiPresentationNoContent(true)
+            .SetDamageAffinityType(DamageAffinityType.Resistance)
+            .SetDamageType(DamageTypeFire)
+            .AddToDB();
+
+        // creatures that can't see through the fog get the vanilla Heavily Obscured features
+        var conditionObscured = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionHeavilyObscured, $"Condition{NAME}Obscured")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionHeavilyObscured)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetParentCondition(ConditionDefinitions.ConditionHeavilyObscured)
+            .AddToDB();
+
+        var conditionChillingFog = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionProtectedFromEnergyCold)
+            .SetConditionType(ConditionType.Neutral)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(damageAffinityFireResistance)
+            .AddToDB();
+
+        conditionChillingFog.AddCustomSubFeatures(new CustomBehaviorChillingFog(conditionObscured));
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 10)
+                    // 20-foot Emanation: radius 4 cells, +2 cells (10 ft) per slot level above 3rd
+                    .SetTargetingData(Side.All, RangeType.Self, 0, TargetType.Sphere, 4)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel,
+                        additionalTargetCellsPerIncrement: 2)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnStart)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionChillingFog))
+                    .SetParticleEffectParameters(ConeOfCold)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    // everyone inside the fog resists fire, but only creatures not on the caster's side are blinded by it
+    private sealed class CustomBehaviorChillingFog(ConditionDefinition conditionObscured) : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var rulesetCaster = EffectHelpers.GetCharacterByGuid(rulesetCondition.SourceGuid);
+            var locationCaster = GameLocationCharacter.GetFromActor(rulesetCaster);
+            var locationTarget = GameLocationCharacter.GetFromActor(target);
+
+            if (locationCaster == null ||
+                locationTarget == null ||
+                !locationTarget.IsOppositeSide(locationCaster.Side) ||
+                target.AllConditions.Any(x =>
+                    x.ConditionDefinition == conditionObscured && x.SourceGuid == rulesetCondition.SourceGuid))
+            {
+                return;
+            }
+
+            target.AddConditionOfCategory(
+                AttributeDefinitions.TagEffect,
+                RulesetCondition.CreateActiveCondition(
+                    target.Guid,
+                    conditionObscured,
+                    DurationType.Minute,
+                    10,
+                    TurnOccurenceType.EndOfTurn,
+                    rulesetCondition.SourceGuid,
+                    rulesetCaster!.CurrentFaction.Name));
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            foreach (var activeCondition in target.AllConditions
+                         .Where(x =>
+                             x.ConditionDefinition == conditionObscured && x.SourceGuid == rulesetCondition.SourceGuid)
+                         .ToArray())
+            {
+                target.RemoveCondition(activeCondition);
+            }
+        }
+    }
+
+    #endregion
 }

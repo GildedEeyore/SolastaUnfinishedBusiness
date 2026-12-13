@@ -554,6 +554,9 @@ internal static partial class DatabaseHelper
         internal static ConditionDefinition ConditionFrightenedPhantasmalKiller { get; } =
             GetDefinition<ConditionDefinition>("ConditionFrightenedPhantasmalKiller");
 
+        internal static ConditionDefinition ConditionGrappled { get; } =
+            GetDefinition<ConditionDefinition>("ConditionGrappled");
+
         internal static ConditionDefinition ConditionGuided { get; } =
             GetDefinition<ConditionDefinition>("ConditionGuided");
 
@@ -703,6 +706,9 @@ internal static partial class DatabaseHelper
 
         internal static ConditionDefinition ConditionProne { get; } =
             GetDefinition<ConditionDefinition>("ConditionProne");
+
+        internal static ConditionDefinition ConditionProtectedFromEnergyCold { get; } =
+            GetDefinition<ConditionDefinition>("ConditionProtectedFromEnergyCold");
 
         internal static ConditionDefinition ConditionProtectedFromEnergyLightning { get; } =
             GetDefinition<ConditionDefinition>("ConditionProtectedFromEnergyLightning");

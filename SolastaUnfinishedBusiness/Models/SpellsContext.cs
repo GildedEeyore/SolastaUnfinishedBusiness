@@ -372,6 +372,7 @@ internal static class SpellsContext
         RegisterSpell(BuildBleedingDarkness(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildBoomingStep(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCacophonicShield(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildChillingFog(), 0, SpellListCleric, SpellListDruid, SpellListRanger);
         RegisterSpell(CorruptingBolt, 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(CrusadersMantle, 0, SpellListPaladin);
         RegisterSpell(BuildEnemiesAbound(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
@@ -404,6 +405,7 @@ internal static class SpellsContext
         RegisterSpell(BuildFaithfulHound(), 0, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildFesteringBlast(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildForestGuardian(), 0, SpellListDruid, SpellListRanger);
+        RegisterSpell(BuildGraspingVine(), 0, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildGravitySinkhole(), 0, SpellListWizard);
         RegisterSpell(BuildIrresistiblePerformance(), 0, SpellListBard);
         RegisterSpell(BuildLifeInversionField(), 0, SpellListCleric, SpellListSorcerer);
@@ -462,6 +464,7 @@ internal static class SpellsContext
         RegisterSpell(BuildRescueTheDying(), 0, SpellListCleric, SpellListDruid);
         RegisterSpell(BuildReverseGravity(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildReweaveFate(), 0, SpellListBard, SpellListCleric, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildVoidStar(), 0, SpellListWarlock, SpellListWizard);
 
         // 8th level
         RegisterSpell(BuildAbiDalzimHorridWilting(), 0, SpellListSorcerer, SpellListWizard);

@@ -2338,4 +2338,310 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Grasping Vine
+
+    private const string GraspingVineName = "GraspingVine";
+    private const string GraspingVineProxyName = $"Proxy{GraspingVineName}";
+    private const string GraspingVineGrappledName = $"Condition{GraspingVineName}Grappled";
+    private const int GraspingVineRangeInCells = 6; // 30 feet around the vine
+
+    internal static SpellDefinition BuildGraspingVine()
+    {
+        const string NAME = GraspingVineName;
+
+        var sprite = Sprites.GetSprite(NAME, Resources.GraspingVine, 128);
+
+        var battlePackage = AiHelpers.BuildDecisionPackageBreakFree(GraspingVineGrappledName);
+
+        // grappled: speed 0, escape with a Strength check against the caster's spell save DC
+        var conditionGrappled = ConditionDefinitionBuilder
+            .Create(GraspingVineGrappledName)
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionGrappled)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetParentCondition(ConditionDefinitions.ConditionGrappled)
+            .SetFixedAmount((int)AiHelpers.BreakFreeType.DoStrengthCheckAgainstCasterDC)
+            .SetBrain(battlePackage, true)
+            .SetFeatures(
+                FeatureDefinitionActionAffinitys.ActionAffinityGrappled,
+                FeatureDefinitionMovementAffinitys.MovementAffinityConditionRestrained)
+            .AddToDB();
+
+        var proxyGraspingVine = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyEntangle, GraspingVineProxyName)
+            .SetOrUpdateGuiPresentation(NAME, Category.Spell)
+            .AddToDB();
+
+        var filter = new FilterTargetingCharacterGraspingVine();
+
+        var powerLash = BuildGraspingVineLash($"Power{NAME}Lash", ActivationTime.BonusAction, sprite, filter);
+        var powerLashOnCast = BuildGraspingVineLash($"Power{NAME}LashOnCast", ActivationTime.NoCost, sprite, filter);
+
+        var powerRelease = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}Release")
+            .SetGuiPresentation(Category.Feature, sprite)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    .ExcludeCaster()
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(conditionGrappled, ConditionForm.ConditionOperation.Remove))
+                    .Build())
+            .AddToDB();
+
+        powerRelease.AddCustomSubFeatures(new FilterTargetingCharacterGraspingVineRelease(conditionGrappled));
+
+        var conditionGraspingVine = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionGuided)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(powerLash, powerRelease)
+            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddToDB();
+
+        conditionGraspingVine.AddCustomSubFeatures(new ConditionRemovedGraspingVine(conditionGrappled));
+
+        // the cast itself includes the first lash, so grant it for the rest of the turn
+        var conditionGraspingVineOnCast = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}OnCast")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionGuided)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .SetFeatures(powerLashOnCast)
+            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddToDB();
+
+        var behavior = new PowerOrSpellFinishedByMeGraspingVine(conditionGraspingVine, conditionGrappled);
+
+        powerLash.AddCustomSubFeatures(behavior);
+        powerLashOnCast.AddCustomSubFeatures(behavior);
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.BonusAction)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.Position)
+                    // one more creature can be grappled for each slot level above 4th
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalTargetsPerIncrement: 1)
+                    .SetEffectForms(
+                        EffectFormBuilder.Create().SetSummonEffectProxyForm(proxyGraspingVine).Build(),
+                        EffectFormBuilder.ConditionForm(
+                            conditionGraspingVine, ConditionForm.ConditionOperation.Add, true, true),
+                        EffectFormBuilder.ConditionForm(
+                            conditionGraspingVineOnCast, ConditionForm.ConditionOperation.Add, true, true))
+                    .SetParticleEffectParameters(Entangle)
+                    .Build())
+            .AddToDB();
+
+        return spell;
+    }
+
+    private static FeatureDefinitionPower BuildGraspingVineLash(
+        string name, ActivationTime activationTime, AssetReferenceSprite sprite, FilterTargetingCharacterGraspingVine filter)
+    {
+        var power = FeatureDefinitionPowerBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feature, sprite)
+            .SetUsesFixed(activationTime, activationTime == ActivationTime.NoCost ? RechargeRate.LongRest : RechargeRate.AtWill)
+            .SetShowCasting(false)
+            .SetUseSpellAttack()
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    // the target must be within 30 feet of the vine, which is checked by the filter
+                    .SetTargetingData(Side.All, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                    .ExcludeCaster()
+                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeBludgeoning, 4, DieType.D8))
+                    .SetParticleEffectParameters(Entangle)
+                    .Build())
+            .AddToDB();
+
+        power.AddCustomSubFeatures(filter);
+
+        return power;
+    }
+
+    private static GameLocationCharacter GetGraspingVine(RulesetCharacter rulesetCaster)
+    {
+        var proxy = rulesetCaster.ControlledEffectProxies
+            .FirstOrDefault(x => x.EffectProxyDefinition.Name == GraspingVineProxyName);
+
+        return proxy == null ? null : GameLocationCharacter.GetFromActor(proxy);
+    }
+
+    private sealed class FilterTargetingCharacterGraspingVine : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var vine = GetGraspingVine(__instance.ActionParams.ActingCharacter.RulesetCharacter);
+
+            var isValid = vine != null &&
+                          DistanceCalculation.GetDistanceFromCharacters(vine, target) <= GraspingVineRangeInCells;
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeWithinGraspingVineRange");
+            }
+
+            return isValid;
+        }
+    }
+
+    private sealed class FilterTargetingCharacterGraspingVineRelease(ConditionDefinition conditionGrappled)
+        : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var casterGuid = __instance.ActionParams.ActingCharacter.RulesetCharacter.Guid;
+
+            var isValid = target.RulesetCharacter != null &&
+                          target.RulesetCharacter.AllConditions.Any(x =>
+                              x.ConditionDefinition == conditionGrappled && x.SourceGuid == casterGuid);
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeGrappledByGraspingVine");
+            }
+
+            return isValid;
+        }
+    }
+
+    // when the spell ends, whoever is still held by the vine is released
+    private sealed class ConditionRemovedGraspingVine(ConditionDefinition conditionGrappled)
+        : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            // empty
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            foreach (var rulesetHeld in ServiceRepository.GetService<IGameLocationCharacterService>()
+                         .ValidCharacters
+                         .Select(x => x.RulesetCharacter)
+                         .Where(x => x != null)
+                         .ToArray())
+            {
+                foreach (var activeCondition in rulesetHeld.AllConditions
+                             .Where(x => x.ConditionDefinition == conditionGrappled && x.SourceGuid == target.Guid)
+                             .ToArray())
+                {
+                    rulesetHeld.RemoveCondition(activeCondition);
+                }
+            }
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeGraspingVine(
+        ConditionDefinition conditionGraspingVine,
+        ConditionDefinition conditionGrappled) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var attacker = action.ActingCharacter;
+            var rulesetCaster = attacker.RulesetCharacter;
+
+            if (action.Countered ||
+                action.ExecutionFailed ||
+                action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                !rulesetCaster.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionGraspingVine.Name, out var vineCondition))
+            {
+                yield break;
+            }
+
+            var vine = GetGraspingVine(rulesetCaster);
+
+            if (vine == null)
+            {
+                yield break;
+            }
+
+            // the vine grapples one creature at a time, plus one per slot level above 4th
+            var maxGrappled = 1 + System.Math.Max(0, vineCondition.EffectLevel - 4);
+            var characterService = ServiceRepository.GetService<IGameLocationCharacterService>();
+            var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+            var environmentService = ServiceRepository.GetService<IGameLocationEnvironmentService>();
+            var actionService = ServiceRepository.GetService<IGameLocationActionService>();
+
+            foreach (var target in action.ActionParams.TargetCharacters)
+            {
+                var rulesetTarget = target.RulesetCharacter;
+
+                if (rulesetTarget == null || rulesetTarget.IsDeadOrDyingOrUnconscious)
+                {
+                    continue;
+                }
+
+                // pull up to 30 feet toward the vine
+                if (rulesetTarget.CanReceiveMotion &&
+                    environmentService.ComputePushDestination(
+                        vine.LocationPosition, target, GraspingVineRangeInCells, true, positioningService,
+                        out var destination, out _))
+                {
+                    actionService.StopCharacterActions(target, CharacterAction.InterruptionType.ForcedMovement);
+                    actionService.ExecuteAction(
+                        new CharacterActionParams(target, Id.Pushed, destination)
+                        {
+                            CanBeCancelled = false, CanBeAborted = false, BoolParameter4 = false
+                        }, null, false);
+                }
+
+                // Huge or smaller is grappled
+                if (rulesetTarget.SizeDefinition == CharacterSizeDefinitions.Gargantuan ||
+                    rulesetTarget.AllConditions.Any(x =>
+                        x.ConditionDefinition == conditionGrappled && x.SourceGuid == rulesetCaster.Guid))
+                {
+                    continue;
+                }
+
+                var currentlyGrappled = characterService.ValidCharacters.Count(x =>
+                    x.RulesetCharacter != null &&
+                    x.RulesetCharacter.AllConditions.Any(c =>
+                        c.ConditionDefinition == conditionGrappled && c.SourceGuid == rulesetCaster.Guid));
+
+                if (currentlyGrappled >= maxGrappled)
+                {
+                    continue;
+                }
+
+                var rulesetCondition = RulesetCondition.CreateActiveCondition(
+                    rulesetTarget.Guid,
+                    conditionGrappled,
+                    DurationType.Minute,
+                    1,
+                    TurnOccurenceType.EndOfTurn,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name);
+
+                rulesetCondition.Amount = (int)AiHelpers.BreakFreeType.DoStrengthCheckAgainstCasterDC;
+                rulesetTarget.AddConditionOfCategory(AttributeDefinitions.TagEffect, rulesetCondition);
+            }
+        }
+    }
+
+    #endregion
 }

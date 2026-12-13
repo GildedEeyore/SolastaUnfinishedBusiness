@@ -777,4 +777,140 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Void Star
+
+    private const string VoidStarName = "VoidStar";
+
+    internal static SpellDefinition BuildVoidStar()
+    {
+        const string NAME = VoidStarName;
+
+        var conditionVoidStar = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDoomLaughter)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSilent(Silent.WhenRemoved)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .AddCustomSubFeatures(new CustomBehaviorVoidStar())
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.VoidStar, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolNecromancy)
+            .SetSpellLevel(7)
+            .SetCastingTime(ActivationTime.Action)
+            // RAW a fragment of a meteor, covered by a pouch or focus
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeNecrotic, 6, DieType.D12))
+                    .SetParticleEffectParameters(FingerOfDeath)
+                    .SetImpactEffectParameters(Disintegrate)
+                    .SetEffectEffectParameters(Disintegrate)
+                    .Build())
+            .AddCustomSubFeatures(new PowerOrSpellFinishedByMeVoidStar(conditionVoidStar))
+            .AddToDB();
+
+        return spell;
+    }
+
+    // hit or miss, the target takes the delayed damage at the end of its next turn
+    private sealed class PowerOrSpellFinishedByMeVoidStar(ConditionDefinition conditionVoidStar)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var attacker = action.ActingCharacter;
+            var rulesetCaster = attacker.RulesetCharacter;
+            var effectLevel = action.ActionParams.RulesetEffect.EffectLevel;
+
+            foreach (var rulesetTarget in action.ActionParams.TargetCharacters
+                         .Select(x => x.RulesetCharacter)
+                         .Where(x => x is { IsDeadOrDyingOrUnconscious: false }))
+            {
+                var rulesetCondition = RulesetCondition.CreateActiveCondition(
+                    rulesetTarget.Guid,
+                    conditionVoidStar,
+                    DurationType.Round,
+                    1,
+                    TurnOccurenceType.EndOfTurn,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name);
+
+                // 3d12 later, plus 1d12 per slot level above 7th
+                rulesetCondition.Amount = 3 + System.Math.Max(0, effectLevel - 7);
+                rulesetTarget.AddConditionOfCategory(AttributeDefinitions.TagEffect, rulesetCondition);
+            }
+        }
+    }
+
+    private sealed class CustomBehaviorVoidStar : ICharacterBeforeTurnEndListener
+    {
+        public void OnCharacterBeforeTurnEnded(GameLocationCharacter locationCharacter)
+        {
+            var rulesetTarget = locationCharacter.RulesetCharacter;
+
+            if (rulesetTarget == null)
+            {
+                return;
+            }
+
+            foreach (var activeCondition in rulesetTarget.AllConditions
+                         .Where(x => x.ConditionDefinition.Name == $"Condition{VoidStarName}")
+                         .ToArray())
+            {
+                var rulesetCaster = EffectHelpers.GetCharacterByGuid(activeCondition.SourceGuid);
+                var rolls = new List<int>();
+                var damageForm = new DamageForm
+                {
+                    DamageType = DamageTypeNecrotic, DieType = DieType.D12, DiceNumber = activeCondition.Amount
+                };
+                var damageRoll = (rulesetCaster ?? rulesetTarget)
+                    .RollDamage(damageForm, 0, false, 0, 0, 1, false, false, false, rolls);
+                var applyFormsParams = new RulesetImplementationDefinitions.ApplyFormsParams
+                {
+                    sourceCharacter = rulesetCaster ?? rulesetTarget,
+                    targetCharacter = rulesetTarget,
+                    position = locationCharacter.LocationPosition
+                };
+
+                rulesetTarget.RemoveCondition(activeCondition);
+
+                RulesetActor.InflictDamage(
+                    damageRoll,
+                    damageForm,
+                    damageForm.DamageType,
+                    applyFormsParams,
+                    rulesetTarget,
+                    false,
+                    (rulesetCaster ?? rulesetTarget).Guid,
+                    false,
+                    [],
+                    new RollInfo(damageForm.DieType, rolls, 0),
+                    false,
+                    out _);
+
+                // the caster regains hit points equal to that damage
+                if (rulesetCaster is { IsDeadOrDyingOrUnconscious: false })
+                {
+                    rulesetCaster.ReceiveHealing(damageRoll, true, rulesetCaster.Guid);
+                }
+            }
+        }
+    }
+
+    #endregion
 }
