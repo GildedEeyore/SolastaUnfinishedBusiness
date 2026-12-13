@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -57,15 +57,13 @@ internal static class SubclassEditionContext
         "MartialSpellShield",
         "MartialTactician",
         "PathOfTheSpirits",
-        "RangerGloomStalker",
-        "RangerHunter",
         "RoguishThief",
         "TraditionOpenHand"
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -740,6 +738,68 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Gloom Stalker and Hunter. Disguise Self, Rope Trick and Seeming do not exist in the game: the spells the
+    // subclass already had (Detect Evil and Good, Misty Step, Far Step) stay as the closest equivalents
+    private static void BuildRangerSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        if (subclassDb.TryGetElement("RangerGloomStalker", out var gloom))
+        {
+            var swap = GetOrCreateSwap(gloom);
+
+            void Replace(string featureNamePart, FeatureDefinition feature2024)
+            {
+                var unlock = FindUnlock(gloom, featureNamePart);
+
+                if (unlock == null)
+                {
+                    return;
+                }
+
+                swap.Only2014.Add(unlock);
+                swap.Only2024.Add(new FeatureUnlockByLevel(feature2024, unlock.Level));
+            }
+
+            Replace("DreadAmbusher", SubclassEditionRanger.BuildDreadAmbusher());
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRanger.BuildDreadfulStrike(), 3));
+            Replace("UmbralSight", SubclassEditionRanger.BuildUmbralSight());
+            Replace("IronMind", SubclassEditionRanger.BuildIronMind());
+            Replace("StalkersFlurry", SubclassEditionRanger.BuildStalkersFlurry());
+            Replace("ShadowyDodge", SubclassEditionRanger.BuildShadowyDodge());
+        }
+
+        if (subclassDb.TryGetElement("RangerHunter", out var hunter))
+        {
+            var swap = GetOrCreateSwap(hunter);
+
+            void Replace(string featureNamePart, FeatureDefinition feature2024)
+            {
+                var unlock = FindUnlock(hunter, featureNamePart);
+
+                if (unlock == null)
+                {
+                    return;
+                }
+
+                swap.Only2014.Add(unlock);
+                swap.Only2024.Add(new FeatureUnlockByLevel(feature2024, unlock.Level));
+            }
+
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRanger.BuildHuntersLore(), 3));
+            Replace("HuntersPrey",
+                SubclassEditionRanger.BuildOptionSetWithout(
+                    DatabaseRepository.GetDatabase<FeatureDefinitionFeatureSet>().GetElement("FeatureSetHunterHuntersPrey"),
+                    "FeatureSetHunterHuntersPrey2024", "GiantKiller"));
+            Replace("DefensiveTactics",
+                SubclassEditionRanger.BuildOptionSetWithout(
+                    DatabaseRepository.GetDatabase<FeatureDefinitionFeatureSet>().GetElement("FeatureSetHunterDefensiveTactics"),
+                    "FeatureSetHunterDefensiveTactics2024", "SteelWill"));
+            Replace("MultiAttack", SubclassEditionRanger.BuildSuperiorHuntersPrey());
+            Replace("SuperiorHuntersDefense", SubclassEditionRanger.BuildSuperiorHuntersDefense());
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
@@ -747,6 +807,7 @@ internal static class SubclassEditionContext
         BuildBardCollegeSwaps();
         BuildSorcererSwaps();
         BuildDruidSwaps();
+        BuildRangerSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
