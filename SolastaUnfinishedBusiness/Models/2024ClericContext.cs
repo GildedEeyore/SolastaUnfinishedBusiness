@@ -533,41 +533,34 @@ public static partial class Tabletop2024Context
         Cleric.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
     }
 
-    private static readonly CharacterSubclassDefinition[] ClericDomains = DatabaseRepository
-        .GetDatabase<CharacterSubclassDefinition>()
-        .Where(x => x.Name.StartsWith("Domain"))
-        .ToArray();
+    // built on first use, not at type initialization: this type is initialized while the first domains are being
+    // built, so a static array would miss every domain loaded after that point
+    private static CharacterSubclassDefinition[] _clericDomains;
 
-    private static readonly (CharacterSubclassDefinition, FeatureDefinition)[] ClericFeaturesGrantedAt2 =
-        ClericDomains
-            .SelectMany(y =>
-                    y.FeatureUnlocks.Where(z => z.Level == 2),
-                (subclass, feature) => (subclass, feature.FeatureDefinition))
+    private static CharacterSubclassDefinition[] ClericDomains =>
+        _clericDomains ??= DatabaseRepository
+            .GetDatabase<CharacterSubclassDefinition>()
+            .Where(x => x.Name.StartsWith("Domain"))
+            .ToArray();
+
+    // features a domain grants at level 1 or 2 in the 2014 rules, with that original level
+    private static (FeatureUnlockByLevel Unlock, int Level)[] _clericFeaturesGrantedAt1Or2;
+
+    private static (FeatureUnlockByLevel Unlock, int Level)[] ClericFeaturesGrantedAt1Or2 =>
+        _clericFeaturesGrantedAt1Or2 ??= ClericDomains
+            .SelectMany(x => x.FeatureUnlocks.Where(y => y.Level is 1 or 2))
+            .Select(x => (x, x.Level))
             .ToArray();
 
     internal static void SwitchClericDomainLearningLevel()
     {
-        var fromLevel = 3;
-        var toLevel = 1;
+        var toLevel = Main.Settings.EnableClericToLearnDomainAtLevel3 ? 3 : 1;
 
-        if (Main.Settings.EnableClericToLearnDomainAtLevel3)
+        // 2024: the domain and everything it grants at levels 1 and 2 comes at level 3.
+        // otherwise each feature goes back to the level it had before.
+        foreach (var (unlock, level) in ClericFeaturesGrantedAt1Or2)
         {
-            fromLevel = 1;
-            toLevel = 3;
-        }
-
-        foreach (var featureUnlock in ClericDomains
-                     .SelectMany(domain => domain.FeatureUnlocks
-                         .Where(featureUnlock => featureUnlock.level == fromLevel)))
-        {
-            featureUnlock.level = toLevel;
-        }
-
-        var level = Main.Settings.EnableClericToLearnDomainAtLevel3 ? 3 : 2;
-
-        foreach (var (subClass, feature) in ClericFeaturesGrantedAt2)
-        {
-            subClass.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition == feature)!.level = level;
+            unlock.level = Main.Settings.EnableClericToLearnDomainAtLevel3 ? 3 : level;
         }
 
         // change spell casting level on Cleric itself
