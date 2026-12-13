@@ -1,0 +1,16 @@
+Feature/&FeatureCollegeOfLoreCuttingWords2024Title=Cutting Words
+Feature/&FeatureCollegeOfLoreCuttingWords2024Description=When a creature that you can see within 60 feet of yourself succeeds on an ability check or attack roll, you can use your Reaction to expend one use of your Bardic Inspiration, roll the die and subtract the number rolled from the roll, potentially turning the success into a failure. Damage rolls can't be reduced.
+Feature/&FeatureCollegeOfLorePeerlessSkill2024Title=Peerless Skill
+Feature/&FeatureCollegeOfLorePeerlessSkill2024Description=When you fail an ability check or attack roll, you can roll your Bardic Inspiration die and add the number rolled to the d20, potentially turning the failure into a success. The use of Bardic Inspiration is only expended if the roll succeeds.
+Feature/&FeatureSetCollegeOfGutsBattleMagicTitle=Battle Magic
+Feature/&FeatureSetCollegeOfGutsBattleMagicDescription=After you cast a spell, you can make one weapon attack as a Bonus Action.
+Feedback/&CollegeOfLoreCuttingWordsRoll={0} uses Cutting Words and rolls a bardic die ({1}) to reduce the roll by {2}
+Feedback/&CollegeOfLorePeerlessSkillRoll={0} uses Peerless Skill and rolls a bardic die ({1}) to increase the roll by {2}
+Reaction/&CustomReactionCollegeOfLoreCuttingWordsTitle=Cutting Words
+Reaction/&CustomReactionCollegeOfLoreCuttingWordsDescription=You can use Cutting Words on {0}'s successful roll to subtract your Bardic Inspiration die from it.
+Reaction/&CustomReactionCollegeOfLoreCuttingWordsReactTitle=Cut
+Reaction/&CustomReactionCollegeOfLoreCuttingWordsReactDescription=Spend a Bardic Inspiration use to subtract the die from the roll.
+Reaction/&CustomReactionCollegeOfLorePeerlessSkillTitle=Peerless Skill
+Reaction/&CustomReactionCollegeOfLorePeerlessSkillDescription=Your roll failed. You can add your Bardic Inspiration die to it.
+Reaction/&CustomReactionCollegeOfLorePeerlessSkillReactTitle=Add die
+Reaction/&CustomReactionCollegeOfLorePeerlessSkillReactDescription=Add your Bardic Inspiration die to the roll. The use is only spent if it succeeds.

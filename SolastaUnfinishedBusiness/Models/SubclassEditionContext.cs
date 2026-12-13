@@ -54,8 +54,6 @@ internal static class SubclassEditionContext
     [
         "CircleLand",
         "CircleOfTheNight",
-        "CollegeOfGuts",
-        "CollegeOfLore",
         "MartialArcaneArcher",
         "MartialForceKnight",
         "MartialSpellShield",
@@ -71,7 +69,7 @@ internal static class SubclassEditionContext
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
+        ["CollegeOfGuts", "CollegeOfLore", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -510,10 +508,66 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Lore: Cutting Words is a Reaction that cuts an attack roll or ability check (damage rolls are not supported) and
+    // Peerless Skill adds the Bardic Inspiration die to your own failed check or attack. Valor: Battle Magic (a bonus
+    // action weapon attack after casting a spell) replaces Gut Deflection. Combat Inspiration is not supported
+    private static void BuildBardCollegeSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        if (subclassDb.TryGetElement("CollegeOfLore", out var lore))
+        {
+            var cuttingWords = lore.FeatureUnlocks.FirstOrDefault(x =>
+                x.Level == 3 && x.FeatureDefinition.Name.Contains("CuttingWords"));
+            var peerless = lore.FeatureUnlocks.Where(x => x.Level == 14).ToList();
+
+            var swap = GetOrCreateSwap(lore);
+
+            if (cuttingWords != null)
+            {
+                swap.Only2014.Add(cuttingWords);
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionBard.BuildCuttingWords(), 3));
+            }
+            else
+            {
+                Main.Error("SubclassEdition: CollegeOfLore has no Cutting Words feature.");
+            }
+
+            if (peerless.Count > 0)
+            {
+                swap.Only2014.AddRange(peerless);
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionBard.BuildPeerlessSkill(), 14));
+            }
+            else
+            {
+                Main.Error("SubclassEdition: CollegeOfLore has no level 14 feature.");
+            }
+        }
+
+        if (subclassDb.TryGetElement("CollegeOfGuts", out var valor))
+        {
+            var deflection = FindUnlock(valor, "ArcaneDeflection");
+
+            if (deflection != null)
+            {
+                var battleMagic = FeatureDefinitionFeatureSetBuilder
+                    .Create("FeatureSetCollegeOfGutsBattleMagic")
+                    .SetGuiPresentation(Category.Feature)
+                    .AddFeatureSet(Subclasses.CommonBuilders.PowerCasterFightingWarMagic)
+                    .AddToDB();
+                var swap = GetOrCreateSwap(valor);
+
+                swap.Only2014.Add(deflection);
+                swap.Only2024.Add(new FeatureUnlockByLevel(battleMagic, deflection.Level));
+            }
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
         BuildWarlockPatronSwaps();
+        BuildBardCollegeSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
