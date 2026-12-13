@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -283,9 +285,10 @@ internal static partial class SpellBuilders
                 yield break;
             }
 
+            // cleared by the special interruption at the end of the current turn, so it triggers once per turn
             rulesetDefender.InflictCondition(
                 conditionUsed.Name,
-                DurationType.Round,
+                DurationType.Hour,
                 1,
                 TurnOccurenceType.EndOfTurn,
                 AttributeDefinitions.TagEffect,
@@ -442,7 +445,7 @@ internal static partial class SpellBuilders
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
             .SetFeatures(powerRespite)
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker, new CustomBehaviorMooncloakLiberation())
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -474,6 +477,53 @@ internal static partial class SpellBuilders
             .AddToDB();
     }
 
+    // Liberation: a reaction when the caster fails a save against Frightened, Grappled or Restrained
+    private sealed class CustomBehaviorMooncloakLiberation : ITryAlterOutcomeSavingThrow
+    {
+        private static readonly string[] LiberationConditions = ["Frightened", "Grappled", "Restrained"];
+
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            if (savingThrowData.SaveOutcome != RollOutcome.Failure ||
+                helper != defender ||
+                !helper.CanReact() ||
+                savingThrowData.EffectDescription == null ||
+                !savingThrowData.EffectDescription.EffectForms.Any(x =>
+                    x.FormType == EffectForm.EffectFormType.Condition &&
+                    x.ConditionForm.Operation == ConditionForm.ConditionOperation.Add &&
+                    x.ConditionForm.ConditionDefinition != null &&
+                    LiberationConditions.Any(y => x.ConditionForm.ConditionDefinition.Name.Contains(y))))
+            {
+                yield break;
+            }
+
+            yield return helper.MyReactToDoNothing(
+                ExtraActionId.DoNothingReaction,
+                attacker ?? helper,
+                "AlustrielsMooncloakLiberation",
+                "CustomReactionAlustrielsMooncloakLiberationDescription".Formatted(Category.Reaction),
+                ReactionValidated,
+                battleManager: battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                savingThrowData.SaveOutcomeDelta = Math.Max(0, savingThrowData.SaveOutcomeDelta);
+                savingThrowData.SaveOutcome = RollOutcome.Success;
+
+                // Liberation ends the spell
+                helper.RulesetCharacter.BreakConcentration();
+            }
+        }
+    }
+
     private sealed class CustomBehaviorMooncloakRespite : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
@@ -486,7 +536,7 @@ internal static partial class SpellBuilders
     }
 
     // adds the highest spellcasting ability modifier to the first healing or damage form of the power
-    private sealed class ModifyEffectDescriptionAddSpellcastingModifier(FeatureDefinitionPower power)
+    private sealed class ModifyEffectDescriptionAddSpellcastingModifier(BaseDefinition power)
         : IModifyEffectDescription
     {
         public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
@@ -560,8 +610,9 @@ internal static partial class SpellBuilders
                         .Build())
                 .AddToDB();
 
-            // Absorb Energy: resistance to the damage type until the start of the next turn
-            var conditionAbsorb = ConditionDefinitionBuilder
+            // Absorb Energy: resistance to the damage type until the start of the next turn,
+            // applied by the reaction below
+            ConditionDefinitionBuilder
                 .Create($"Condition{NAME}Absorb{energy}")
                 .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionProtectedFromEnergyCold)
                 .SetPossessive()
@@ -569,28 +620,10 @@ internal static partial class SpellBuilders
                 .SetFeatures(resistance)
                 .AddToDB();
 
-            var powerAbsorb = FeatureDefinitionPowerBuilder
-                .Create($"Power{NAME}Absorb{energy}")
-                .SetGuiPresentation(Category.Feature, sprite)
-                // RAW a Reaction when you take the damage: Solasta can't time it, so it costs no action
-                .SetUsesFixed(ActivationTime.NoCost)
-                .SetEffectDescription(
-                    EffectDescriptionBuilder
-                        .Create()
-                        .SetDurationData(DurationType.Round, 1, TurnOccurenceType.StartOfTurn)
-                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                        .SetEffectForms(EffectFormBuilder.ConditionForm(conditionAbsorb))
-                        .SetParticleEffectParameters(ProtectionFromEnergyCold)
-                        .Build())
-                .AddToDB();
-
-            foreach (var power in new[] { powerBlast, powerAbsorb })
-            {
-                power.AddCustomSubFeatures(
-                    new ValidatorsValidatePowerUse(character => GetSpheresRemaining(character, conditionName) > 0),
-                    new CustomBehaviorEffulgentSpheres(conditionName));
-                powers.Add(power);
-            }
+            powerBlast.AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(character => GetSpheresRemaining(character, conditionName) > 0),
+                new CustomBehaviorEffulgentSpheres(conditionName));
+            powers.Add(powerBlast);
         }
 
         var condition = ConditionDefinitionBuilder
@@ -602,7 +635,9 @@ internal static partial class SpellBuilders
             // the amount counts the spheres already expended
             .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
             .SetFeatures([.. powers])
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddCustomSubFeatures(
+                AddUsablePowersFromCondition.Marker,
+                new CustomBehaviorEffulgentSpheresAbsorb(NAME, conditionName))
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -635,6 +670,115 @@ internal static partial class SpellBuilders
             AttributeDefinitions.TagEffect, conditionName, out var activeCondition)
             ? activeCondition.EffectLevel - activeCondition.Amount
             : 0;
+    }
+
+    // works like Absorb Elements: a reaction when hit by acid, cold, fire, lightning or thunder damage
+    private sealed class CustomBehaviorEffulgentSpheresAbsorb(string spellName, string conditionName) :
+        IPhysicalAttackBeforeHitConfirmedOnMe, IMagicEffectBeforeHitConfirmedOnMe
+    {
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            yield return HandleReaction(battleManager, attacker, defender, actualEffectForms);
+        }
+
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            yield return HandleReaction(battleManager, attacker, defender, actualEffectForms);
+        }
+
+        private IEnumerator HandleReaction(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            IEnumerable<EffectForm> actualEffectForms)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rulesetDefender == null ||
+                !defender.CanReact() ||
+                GetSpheresRemaining(rulesetDefender, conditionName) <= 0)
+            {
+                yield break;
+            }
+
+            var energyDamageTypes = actualEffectForms
+                .Where(x => x.FormType == EffectForm.EffectFormType.Damage)
+                .Select(x => x.DamageForm.DamageType)
+                .Distinct()
+                .Where(x => EffulgentSphereEnergies.Any(y => y.damageType == x))
+                .ToArray();
+
+            if (energyDamageTypes.Length == 0)
+            {
+                yield break;
+            }
+
+            yield return defender.MyReactToDoNothing(
+                ExtraActionId.DoNothingReaction,
+                attacker,
+                "ElminstersEffulgentSpheresAbsorb",
+                "CustomReactionElminstersEffulgentSpheresAbsorbDescription".Formatted(
+                    Category.Reaction, attacker.Name),
+                ReactionValidated,
+                battleManager: battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                // the reaction expends one sphere
+                if (rulesetDefender.TryGetConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, conditionName, out var activeCondition))
+                {
+                    activeCondition.Amount++;
+
+                    if (activeCondition.EffectLevel - activeCondition.Amount <= 0)
+                    {
+                        rulesetDefender.RemoveCondition(activeCondition);
+                    }
+                }
+
+                EffectHelpers.StartVisualEffect(defender, defender, ProtectionFromEnergyCold,
+                    EffectHelpers.EffectType.Caster);
+
+                foreach (var damageType in energyDamageTypes)
+                {
+                    var name = $"Condition{spellName}Absorb{damageType.Substring(6)}";
+
+                    rulesetDefender.InflictCondition(
+                        name,
+                        DurationType.Round,
+                        0,
+                        TurnOccurenceType.StartOfTurn,
+                        AttributeDefinitions.TagEffect,
+                        rulesetDefender.Guid,
+                        rulesetDefender.CurrentFaction.Name,
+                        1,
+                        name,
+                        0,
+                        0,
+                        0);
+                }
+            }
+        }
     }
 
     private sealed class CustomBehaviorEffulgentSpheres(string conditionName) : IPowerOrSpellFinishedByMe
@@ -828,8 +972,44 @@ internal static partial class SpellBuilders
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
             .SetFeatures([attributeModifierCover, .. powers])
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker, new CustomBehaviorHolyStarDeflect(NAME))
             .AddToDB();
+
+        // casting the spell already looses the first bolt, so it is a choice of damage type
+        SpellDefinition BuildSubSpell(string energy, string damageType)
+        {
+            var subSpell = SpellDefinitionBuilder
+                .Create($"{NAME}{energy}")
+                .SetGuiPresentation(Category.Spell, sprite)
+                .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+                .SetSpellLevel(8)
+                .SetCastingTime(ActivationTime.BonusAction)
+                .SetMaterialComponent(MaterialComponentType.None)
+                .SetVerboseComponent(true)
+                .SetSomaticComponent(true)
+                .SetRequiresConcentration(true)
+                .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.Minute, 1)
+                        // 120 feet
+                        .SetTargetingData(Side.Enemy, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                        .SetEffectForms(
+                            EffectFormBuilder.DamageForm(damageType, 4, DieType.D10),
+                            EffectFormBuilder.ConditionForm(
+                                condition, ConditionForm.ConditionOperation.Add, true, true))
+                        .SetParticleEffectParameters(GuidingBolt)
+                        .Build())
+                .AddToDB();
+
+            subSpell.AddCustomSubFeatures(new ModifyEffectDescriptionAddSpellcastingModifier(subSpell));
+
+            return subSpell;
+        }
+
+        var spellForce = BuildSubSpell("Force", DamageTypeForce);
+        var spellRadiant = BuildSubSpell("Radiant", DamageTypeRadiant);
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -841,16 +1021,71 @@ internal static partial class SpellBuilders
             .SetVerboseComponent(true)
             .SetSomaticComponent(true)
             .SetRequiresConcentration(true)
-            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            // UI Only
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
                     .SetDurationData(DurationType.Minute, 1)
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
-                    .SetParticleEffectParameters(Daylight)
+                    .SetTargetingData(Side.Enemy, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeForce, 4, DieType.D10))
+                    .SetParticleEffectParameters(GuidingBolt)
                     .Build())
+            .SetSubSpells(spellForce, spellRadiant)
             .AddToDB();
+    }
+
+    // while the mote is present, a spell of level 7 or lower that targeted only you and that you saved against
+    // can be turned back on its caster with a reaction
+    private sealed class CustomBehaviorHolyStarDeflect(string spellName) : ITryAlterOutcomeSavingThrow
+    {
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            if (savingThrowData.SaveOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                helper != defender ||
+                attacker == null ||
+                attacker == defender ||
+                savingThrowData.SourceDefinition is not SpellDefinition { SpellLevel: > 0 and <= 7 } spell ||
+                savingThrowData.EffectDescription is not { } effectDescription ||
+                effectDescription.TargetType is not (TargetType.Individuals or TargetType.IndividualsUnique
+                    or TargetType.Self) ||
+                effectDescription.TargetParameter > 1 ||
+                !helper.CanReact())
+            {
+                yield break;
+            }
+
+            var rulesetHelper = helper.RulesetCharacter;
+
+            yield return helper.MyReactToDoNothing(
+                ExtraActionId.DoNothingReaction,
+                attacker,
+                "HolyStarOfMystraDeflect",
+                "CustomReactionHolyStarOfMystraDeflectDescription".Formatted(
+                    Category.Reaction, spell.FormatTitle(), attacker.Name),
+                ReactionValidated,
+                battleManager: battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                var actionParams = new CharacterActionParams(helper, ActionDefinitions.Id.CastNoCost)
+                {
+                    ActionModifiers = { new ActionModifier() }, TargetCharacters = { attacker }
+                };
+
+                // the deflected spell is cast by the star's owner, so it uses their save DC
+                helper.MyExecuteActionCastNoCost(
+                    spell, spell.SpellLevel, actionParams, rulesetHelper.SpellRepertoires.FirstOrDefault());
+            }
+        }
     }
 
     #endregion
@@ -863,29 +1098,26 @@ internal static partial class SpellBuilders
 
         var sprite = Sprites.GetSprite(NAME, Resources.BladeOfDisaster, 128);
 
-        // later turns: the rift moves up to 60 feet and strikes again, so it can reach about 65 feet
-        var powerStrike = FeatureDefinitionPowerBuilder
-            .Create($"Power{NAME}Strike")
-            .SetGuiPresentation(Category.Feature, sprite)
-            .SetUsesFixed(ActivationTime.BonusAction)
-            .SetUseSpellAttack()
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetTargetingData(Side.Enemy, RangeType.RangeHit, 13, TargetType.Individuals, 2)
-                    .SetEffectForms(EffectFormBuilder.DamageForm(DamageTypeForce, 10, DieType.D6))
-                    .SetParticleEffectParameters(FingerOfDeath)
-                    .Build())
+        // the rift is a proxy that attacks with the caster's spell attack, 10d6 force, and moves 60 feet
+        var proxy = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyArcaneSword, $"Proxy{NAME}")
+            .SetGuiPresentation(Category.Proxy, Gui.NoLocalization, sprite)
+            .SetPortrait(sprite)
+            .SetActionId(ExtraActionId.ProxyPactWeapon, ExtraActionId.ProxyPactWeaponFree)
+            .SetAttackMethod(ProxyAttackMethod.CasterSpellAbility, DamageTypeForce, DieType.D6, 10)
+            .SetCanMove(true, true)
+            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove12)
             .AddToDB();
 
+        // critical hit on a roll of 18 or higher
         var condition = ConditionDefinitionBuilder
             .Create($"Condition{NAME}")
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            .SetFeatures(powerStrike)
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .SetFeatures()
+            .AddCustomSubFeatures(new ModifyAttackCriticalThresholdBladeOfDisaster(proxy))
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -901,16 +1133,28 @@ internal static partial class SpellBuilders
             .SetVocalSpellSameType(VocalSpellSemeType.Attack)
             .SetEffectDescription(
                 EffectDescriptionBuilder
-                    .Create()
+                    .Create(ArcaneSword.EffectDescription)
                     .SetDurationData(DurationType.Minute, 1)
-                    // 60 feet, plus the 5 feet around the rift: up to two melee spell attacks right away
-                    .SetTargetingData(Side.Enemy, RangeType.RangeHit, 13, TargetType.Individuals, 2)
                     .SetEffectForms(
-                        EffectFormBuilder.DamageForm(DamageTypeForce, 10, DieType.D6),
-                        EffectFormBuilder.ConditionForm(condition, ConditionForm.ConditionOperation.Add, true, true))
-                    .SetParticleEffectParameters(FingerOfDeath)
+                        EffectFormBuilder
+                            .Create()
+                            .SetSummonEffectProxyForm(proxy)
+                            .Build(),
+                        EffectFormBuilder.ConditionForm(
+                            condition, ConditionForm.ConditionOperation.Add, true, true))
                     .Build())
+            .AddCustomSubFeatures(SkipEffectRemovalOnLocationChange.Always)
             .AddToDB();
+    }
+
+    private sealed class ModifyAttackCriticalThresholdBladeOfDisaster(EffectProxyDefinition proxy)
+        : IModifyAttackCriticalThreshold
+    {
+        public int GetCriticalThreshold(
+            int current, RulesetCharacter me, RulesetCharacter target, BaseDefinition attackMethod)
+        {
+            return attackMethod == proxy || attackMethod?.Name == proxy.Name ? Math.Min(current, 18) : current;
+        }
     }
 
     #endregion
