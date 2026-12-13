@@ -484,7 +484,7 @@ internal static class SubclassEditionDruid
             },
             {
                 "Tropical", (S("AcidSplash"), [
-                    group(3, S("AcidSplash", "RayOfSickness", "Entangle")), group(5, S("StinkingCloud")),
+                    group(3, S("AcidSplash", "RayOfSickness", "SpellWeb")), group(5, S("StinkingCloud")),
                     group(7, S("Polymorph")), group(9, S("InsectPlague"))])
             }
         };
