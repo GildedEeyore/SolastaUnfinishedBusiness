@@ -449,7 +449,11 @@ internal static partial class SpellBuilders
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
             .SetFeatures(powerRespite)
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker, new CustomBehaviorMooncloakLiberation())
+            .AddCustomSubFeatures(
+                AddUsablePowersFromCondition.Marker,
+                new CustomBehaviorMooncloakLiberation(),
+                // Dim Light in the 20-foot Emanation, as a light that follows the caster
+                new CustomBehaviorPersonalLight(NAME, 0, 4, lightSourceForm))
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -475,13 +479,7 @@ internal static partial class SpellBuilders
                     .SetEffectForms(
                         EffectFormBuilder.ConditionForm(condition),
                         EffectFormBuilder.ConditionForm(conditionRespite, ConditionForm.ConditionOperation.Add, true,
-                            true),
-                        // Dim Light in the 20-foot Emanation
-                        EffectFormBuilder
-                            .Create()
-                            .SetLightSourceForm(LightSourceType.Basic, 0, 4, lightSourceForm.color,
-                                lightSourceForm.graphicsPrefabReference, true, true)
-                            .Build())
+                            true))
                     .SetParticleEffectParameters(ProtectionFromEnergyCold)
                     .Build())
             .AddToDB();

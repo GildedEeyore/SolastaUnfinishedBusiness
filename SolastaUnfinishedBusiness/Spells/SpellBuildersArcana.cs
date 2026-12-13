@@ -88,7 +88,8 @@ internal static partial class SpellBuilders
             .SetFeatures(FeatureDefinitionDamageAffinitys.DamageAffinityRadiantResistance, additionalDamage)
             .AddToDB();
 
-        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind, lightSourceForm));
+        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind),
+            new CustomBehaviorPersonalLight("FountOfMoonlight", 4, 8, lightSourceForm));
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -115,9 +116,12 @@ internal static partial class SpellBuilders
             .AddToDB();
     }
 
-    // immediately after you take damage from a creature you can see within 60 feet, a reaction blinds it on a failed save
-    private sealed class CustomBehaviorFountOfMoonlight(FeatureDefinitionPower powerBlind, LightSourceForm lightSourceForm)
-        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe, IOnConditionAddedOrRemoved
+    // a light that follows the character while the condition lasts (a light source form does not work on self)
+    internal sealed class CustomBehaviorPersonalLight(
+        string name,
+        int brightRange,
+        int dimRange,
+        LightSourceForm lightSourceForm) : IOnConditionAddedOrRemoved
     {
         public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
         {
@@ -131,11 +135,11 @@ internal static partial class SpellBuilders
             target.PersonalLightSource?.Unregister();
             target.PersonalLightSource = new RulesetLightSource(
                 lightSourceForm.Color,
-                4,
-                8,
+                brightRange,
+                dimRange,
                 lightSourceForm.GraphicsPrefabAssetGUID,
                 LightSourceType.Basic,
-                "FountOfMoonlight",
+                name,
                 target.Guid);
 
             target.PersonalLightSource.Register(true);
@@ -146,7 +150,7 @@ internal static partial class SpellBuilders
 
         public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
         {
-            if (target.PersonalLightSource is not { Name: "FountOfMoonlight" })
+            if (target.PersonalLightSource is not { } light || light.Name != name)
             {
                 return;
             }
@@ -162,7 +166,12 @@ internal static partial class SpellBuilders
             target.PersonalLightSource.Unregister();
             target.PersonalLightSource = null;
         }
+    }
 
+    // immediately after you take damage from a creature you can see within 60 feet, a reaction blinds it on a failed save
+    private sealed class CustomBehaviorFountOfMoonlight(FeatureDefinitionPower powerBlind)
+        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    {
         public IEnumerator OnMagicEffectFinishedOnMe(
             CharacterAction action,
             GameLocationCharacter attacker,
