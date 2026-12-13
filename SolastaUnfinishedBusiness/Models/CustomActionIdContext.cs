@@ -42,6 +42,7 @@ public static class CustomActionIdContext
         (Id)ExtraActionId.GravityWellToggle,
         (Id)ExtraActionId.HailOfBladesToggle,
         (Id)ExtraActionId.ImpishWrathToggle,
+        (Id)ExtraActionId.LunarRadianceToggle,
         (Id)ExtraActionId.MasterfulWhirlToggle,
         (Id)ExtraActionId.MindSculptToggle,
         (Id)ExtraActionId.NatureStrikesToggle,
@@ -361,6 +362,14 @@ public static class CustomActionIdContext
             .SetOrUpdateGuiPresentation(Category.Action)
             .RequiresAuthorization()
             .SetActionId(ExtraActionId.ElementalFuryToggle)
+            .OverrideClassName("Toggle")
+            .AddToDB();
+
+        ActionDefinitionBuilder
+            .Create(MetamagicToggle, "LunarRadianceToggle")
+            .SetOrUpdateGuiPresentation(Category.Action)
+            .RequiresAuthorization()
+            .SetActionId(ExtraActionId.LunarRadianceToggle)
             .OverrideClassName("Toggle")
             .AddToDB();
 

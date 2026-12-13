@@ -559,6 +559,8 @@ public class Settings : UnityModManager.ModSettings
     public bool RemoveSchoolRestrictionsFromShadowCaster { get; set; }
     public bool RemoveSchoolRestrictionsFromSpellBlade { get; set; }
     public int WildSurgeDieRollThreshold { get; set; } = 2;
+    // 0: 2014 subclasses only, 1: 2024 subclasses only, 2: 2024 subclasses plus the 2014 ones not updated
+    public int SubclassEditionMode { get; set; } = 2;
     [Tag(Type = TagType.T2024)] public bool SwapAbjurationSavant { get; set; }
     [Tag(Type = TagType.T2024)] public bool SwapEvocationSavant { get; set; }
     [Tag(Type = TagType.T2024)] public bool SwapEvocationPotentCantripAndSculptSpell { get; set; }
