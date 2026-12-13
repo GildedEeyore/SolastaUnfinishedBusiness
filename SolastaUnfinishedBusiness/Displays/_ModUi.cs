@@ -92,6 +92,7 @@ internal static class ModUi
         "CircleOfTheNight",
         "CircleOfTheWildfire",
         "ChaosBolt",
+        "CharmMonster",
         "ChillingFog",
         "CliLyre",
         "CloudOfDaggers",

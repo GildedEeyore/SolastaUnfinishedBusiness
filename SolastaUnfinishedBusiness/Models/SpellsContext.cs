@@ -399,6 +399,8 @@ internal static class SpellsContext
         RegisterSpell(BlessingOfRime, 0, SpellListBard, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildBrainBulwark(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
+        RegisterSpell(BuildCharmMonster(), 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWarlock,
+            SpellListWizard);
         RegisterSpell(BuildCompulsion(), 0, SpellListBard);
         RegisterSpell(BuildElementalBane(), 0, SpellListDruid, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
