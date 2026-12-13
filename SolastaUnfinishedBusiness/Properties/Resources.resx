@@ -3525,6 +3525,21 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="CharmMonster" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\CharmMonster.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonCelestial" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonCelestial.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonDragon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonDragon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
   <data name="ChillingFog" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Spells\ChillingFog.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a

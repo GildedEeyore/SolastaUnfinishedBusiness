@@ -2288,6 +2288,212 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Charm Monster
+
+    internal static SpellDefinition BuildCharmMonster()
+    {
+        const string NAME = "CharmMonster";
+
+        // the Charmed condition ends when the caster or one of the caster's allies damages the target
+        var featureCharmMonster = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new DamagedOnMeCharmMonster($"Condition{NAME}"))
+            .AddToDB();
+
+        var conditionCharmMonster = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionCharmed, $"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionCharmed)
+            .SetParentCondition(ConditionDefinitions.ConditionCharmed)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Detrimental)
+            .AddFeatures(featureCharmMonster)
+            .AddToDB();
+
+        // short lived marker that gives the target advantage on the save when it is already in a fight
+        var conditionAdvantage = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Advantage")
+            .SetGuiPresentation($"Condition{NAME}", Category.Condition)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(
+                FeatureDefinitionBuilder
+                    .Create($"Feature{NAME}Advantage")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(new RollSavingThrowInitiatedCharmMonster())
+                    .AddToDB())
+            .AddToDB();
+
+        conditionAdvantage.GuiPresentation.hidden = true;
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.CharmMonster, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(false)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    // 30 feet
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel,
+                        additionalTargetsPerIncrement: 1)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionCharmMonster, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build())
+                    .SetParticleEffectParameters(CharmPerson)
+                    .Build())
+            .AddToDB();
+
+        spell.AddCustomSubFeatures(new MagicEffectBeforeHitConfirmedOnEnemyCharmMonster(spell, conditionAdvantage));
+
+        return spell;
+    }
+
+    private sealed class DamagedOnMeCharmMonster(string conditionName)
+        : IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            if (damageAmount > 0)
+            {
+                BreakCharm(attacker, defender);
+            }
+
+            yield break;
+        }
+
+        public IEnumerator OnMagicEffectFinishedOnMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            List<GameLocationCharacter> targets)
+        {
+            var effectForms = (action as CharacterActionMagicEffect)?.ActionParams?.activeEffect?.EffectDescription
+                ?.EffectForms;
+
+            if (effectForms != null && effectForms.Any(x => x.FormType == EffectForm.EffectFormType.Damage))
+            {
+                BreakCharm(attacker, defender);
+            }
+
+            yield break;
+        }
+
+        private void BreakCharm(GameLocationCharacter attacker, GameLocationCharacter defender)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (attacker == null ||
+                rulesetDefender == null ||
+                !rulesetDefender.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionName, out var activeCondition) ||
+                !RulesetEntity.TryGetEntity<RulesetCharacter>(activeCondition.SourceGuid, out var rulesetCaster))
+            {
+                return;
+            }
+
+            // damage from a spell effect object like Spiritual Weapon comes from the creature controlling it
+            attacker = attacker.GetEffectControllerOrSelf();
+
+            var caster = GameLocationCharacter.GetFromActor(rulesetCaster);
+
+            // the caster and everyone on the caster's side count as "you or your allies"
+            if (caster == null || attacker == defender || attacker.Side != caster.Side)
+            {
+                return;
+            }
+
+            rulesetDefender.RemoveCondition(activeCondition);
+        }
+    }
+
+    private sealed class MagicEffectBeforeHitConfirmedOnEnemyCharmMonster(
+        SpellDefinition spell,
+        ConditionDefinition conditionAdvantage) : IMagicEffectBeforeHitConfirmedOnEnemy
+    {
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            if (rulesetEffect is not RulesetEffectSpell rulesetEffectSpell ||
+                rulesetEffectSpell.SpellDefinition != spell ||
+                Gui.Battle == null)
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetActor;
+
+            rulesetDefender.InflictCondition(
+                conditionAdvantage.Name,
+                DurationType.Round,
+                0,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                conditionAdvantage.Name,
+                0,
+                0,
+                0);
+        }
+    }
+
+    private sealed class RollSavingThrowInitiatedCharmMonster : IRollSavingThrowInitiated
+    {
+        public void OnSavingThrowInitiated(
+            RulesetActor rulesetActorCaster,
+            RulesetActor rulesetActorDefender,
+            ref int saveBonus,
+            ref string abilityScoreName,
+            BaseDefinition sourceDefinition,
+            List<TrendInfo> modifierTrends,
+            List<TrendInfo> advantageTrends,
+            ref int rollModifier,
+            ref int saveDC,
+            ref bool hasHitVisual,
+            RollOutcome outcome,
+            int outcomeDelta,
+            List<EffectForm> effectForms)
+        {
+            if (sourceDefinition is not SpellDefinition { Name: "CharmMonster" } spell)
+            {
+                return;
+            }
+
+            advantageTrends.Add(new TrendInfo(1, FeatureSourceType.Spell, spell.Name, spell));
+        }
+    }
+
+    #endregion
+
     #region Compulsion
 
     internal static SpellDefinition BuildCompulsion()

@@ -401,6 +401,8 @@ internal static class SpellsContext
         RegisterSpell(BlessingOfRime, 0, SpellListBard, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildBrainBulwark(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
+        RegisterSpell(BuildCharmMonster(), 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWarlock,
+            SpellListWizard);
         RegisterSpell(BuildCompulsion(), 0, SpellListBard);
         RegisterSpell(BuildElementalBane(), 0, SpellListDruid, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
@@ -423,6 +425,8 @@ internal static class SpellsContext
         RegisterSpell(BanishingSmite, 0, SpellListPaladin);
         RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin);
         RegisterSpell(BuildDawn(), 0, SpellListCleric, SpellListWizard);
+        RegisterSpell(BuildSummonCelestial(), 0, SpellListCleric, SpellListPaladin);
+        RegisterSpell(BuildSummonDragon(), 0, SpellListWizard);
         RegisterSpell(DivineWrath, 0, SpellListPaladin);
         RegisterSpell(BuildEmpoweredKnowledge(), 0, SpellListBard, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
