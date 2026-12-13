@@ -2111,6 +2111,7 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Condition, ConditionBlessed)
             .SetPossessive()
             .SetSilent(Silent.WhenAddedOrRemoved)
+            .CopyParticleReferences(ConditionDefinitions.ConditionSpiritGuardiansSelf)
             .AddCustomSubFeatures(behavior)
             .AddToDB();
 
@@ -2147,7 +2148,7 @@ internal static partial class SpellBuilders
 
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
-            if (action is not CharacterActionCastSpell actionCastSpell || action.Countered || action.ExecutionFailed)
+            if (action is not CharacterActionCastSpell actionCastSpell)
             {
                 yield break;
             }
