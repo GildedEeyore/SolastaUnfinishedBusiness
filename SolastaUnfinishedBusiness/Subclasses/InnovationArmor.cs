@@ -126,6 +126,8 @@ public sealed class InnovationArmor : AbstractSubclass
                     .AddToDB())
             .AddToDB();
 
+        var dreadnaughtMarker = SubclassEditionArmorer.BuildDreadnaughtMarker();
+
         var guardianMode = FeatureDefinitionPowerSharedPoolBuilder
             .Create("PowerInnovationArmorSwitchModeGuardian")
             .SetGuiPresentation(Category.Feature,
@@ -144,6 +146,7 @@ public sealed class InnovationArmor : AbstractSubclass
                     .SetDurationData(DurationType.Permanent)
                     .SetEffectForms(
                         EffectFormBuilder.ConditionForm(infiltratorMarker, ConditionOperation.Remove),
+                        EffectFormBuilder.ConditionForm(dreadnaughtMarker, ConditionOperation.Remove),
                         EffectFormBuilder.ConditionForm(guardianMarker))
                     .Build())
             .AddToDB();
@@ -166,9 +169,39 @@ public sealed class InnovationArmor : AbstractSubclass
                     .SetDurationData(DurationType.Permanent)
                     .SetEffectForms(
                         EffectFormBuilder.ConditionForm(guardianMarker, ConditionOperation.Remove),
+                        EffectFormBuilder.ConditionForm(dreadnaughtMarker, ConditionOperation.Remove),
                         EffectFormBuilder.ConditionForm(infiltratorMarker))
                     .Build())
             .AddToDB();
+
+        // 2024: Dreadnaught model
+        var dreadnaughtMode = FeatureDefinitionPowerSharedPoolBuilder
+            .Create("PowerInnovationArmorSwitchModeDreadnaught")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerGuardianMode", Resources.PowerGuardianMode, 256, 128))
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c => !SubclassEditionArmorer.InDreadnaughtMode(c)),
+                ValidatorsValidatePowerUse.NotInCombat,
+                new AddDemolisherAttack(),
+                RestrictEffectToNotTerminateWhileUnconscious.Marker,
+                SkipEffectRemovalOnLocationChange.Always,
+                // required as in a feature set
+                ClassHolder.Inventor)
+            .SetSharedPool(ActivationTime.BonusAction, pool)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetDurationData(DurationType.Permanent)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(guardianMarker, ConditionOperation.Remove),
+                        EffectFormBuilder.ConditionForm(infiltratorMarker, ConditionOperation.Remove),
+                        EffectFormBuilder.ConditionForm(dreadnaughtMarker))
+                    .Build())
+            .AddToDB();
+
+        SubclassEditionArmorer.Features2024.Add(dreadnaughtMode);
+        SubclassEditionArmorer.Features2024.Add(SubclassEditionArmorer.BuildGiantStature());
 
         var defensiveField = FeatureDefinitionPowerBuilder
             .Create("PowerInnovationArmorDefensiveField")
@@ -176,6 +209,9 @@ public sealed class InnovationArmor : AbstractSubclass
                 Sprites.GetSprite("PowerDefensiveField", Resources.PowerDefensiveField, 256, 128))
             .AddCustomSubFeatures(
                 new ValidatorsValidatePowerUse(InGuardianMode),
+                // 2024: only while Bloodied
+                new ValidatorsValidatePowerUse(c =>
+                    !SubclassEditionContext.Uses2024 || SubclassEditionInventor.IsBloodied(c)),
                 // required as in a feature set
                 ClassHolder.Inventor,
                 RestrictRecurrentEffectsOnSelfTurnOnly.Mark)
@@ -323,7 +359,10 @@ public sealed class InnovationArmor : AbstractSubclass
     {
         var item = mode?.sourceDefinition as ItemDefinition;
 
-        return item == CustomWeaponsContext.ThunderGauntlet || item == CustomWeaponsContext.LightningLauncher;
+        return item == CustomWeaponsContext.ThunderGauntlet ||
+               item == CustomWeaponsContext.LightningLauncher ||
+               item == CustomWeaponsContext.ForceDemolisherPush ||
+               item == CustomWeaponsContext.ForceDemolisherPull;
     }
 
     private static void AddArmorBonusesToBuiltinAttack(RulesetCharacter hero, RulesetAttackMode attackMode)
@@ -357,6 +396,42 @@ public sealed class InnovationArmor : AbstractSubclass
         if (magical)
         {
             attackMode.AddAttackTagAsNeeded(TagsDefinitions.MagicalWeapon);
+        }
+
+        // 2024: Improved Arsenal (level 9) +1 to attack and damage rolls with the special weapon, and Perfected
+        // Armor (level 15) Thunder Pulse 1d10 and Lightning Launcher 2d6
+        if (SubclassEditionContext.Uses2024)
+        {
+            var level = hero.GetSubclassLevel(InventorClass.Class, "InnovationArmor");
+
+            if (level >= 9)
+            {
+                hitBonus += 1;
+                damageBonus += 1;
+            }
+
+            if (level >= 15)
+            {
+                var improvedDamage = attackMode.EffectDescription?.FindFirstDamageForm();
+
+                if (improvedDamage != null)
+                {
+                    if (attackMode.sourceDefinition == CustomWeaponsContext.ThunderGauntlet)
+                    {
+                        improvedDamage.dieType = DieType.D10;
+                    }
+                    else if (attackMode.sourceDefinition == CustomWeaponsContext.LightningLauncher)
+                    {
+                        improvedDamage.diceNumber += 1;
+                    }
+                    else if (attackMode.sourceDefinition == CustomWeaponsContext.ForceDemolisherPush ||
+                             attackMode.sourceDefinition == CustomWeaponsContext.ForceDemolisherPull)
+                    {
+                        improvedDamage.dieType = DieType.D6;
+                        improvedDamage.diceNumber = 2;
+                    }
+                }
+            }
         }
 
         TrendInfo trendInfo;
@@ -461,6 +536,49 @@ public sealed class InnovationArmor : AbstractSubclass
             return character is RulesetCharacterHero hero && hero.HasEmptyMainHand()
                 ? AttackModeOrder.Start
                 : base.GetOrder(character);
+        }
+    }
+
+    private class AddDemolisherAttack()
+        : AddExtraAttackBase(ActionDefinitions.ActionType.Main, SubclassEditionArmorer.InDreadnaughtMode)
+    {
+        protected override List<RulesetAttackMode> GetAttackModes(RulesetCharacter character)
+        {
+            if (character is not RulesetCharacterHero hero)
+            {
+                return null;
+            }
+
+            var modes = new List<RulesetAttackMode>();
+
+            foreach (var strikeDefinition in new[]
+                     {
+                         CustomWeaponsContext.ForceDemolisherPush, CustomWeaponsContext.ForceDemolisherPull
+                     })
+            {
+                var attackMode = hero.RefreshAttackMode(
+                    ActionType,
+                    strikeDefinition,
+                    strikeDefinition.WeaponDescription,
+                    ValidatorsCharacter.IsFreeOffhandVanilla(hero),
+                    true,
+                    EquipmentDefinitions.SlotTypeMainHand,
+                    hero.attackModifiers,
+                    hero.FeaturesOrigin);
+
+                AddArmorBonusesToBuiltinAttack(hero, attackMode);
+                modes.Add(attackMode);
+            }
+
+            // opportunity attacks push
+            var reaction = RulesetAttackMode.AttackModesPool.Get();
+
+            reaction.Copy(modes[0]);
+            reaction.attacksNumber = 1;
+            reaction.ActionType = ActionDefinitions.ActionType.Reaction;
+            modes.Add(reaction);
+
+            return modes;
         }
     }
 

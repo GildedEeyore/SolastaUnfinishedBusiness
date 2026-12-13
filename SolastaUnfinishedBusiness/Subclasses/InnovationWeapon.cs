@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -31,12 +33,20 @@ public sealed class InnovationWeapon : AbstractSubclass
         var steelDefenderFeatureSet =
             BuildSteelDefenderFeatureSet(out var steelDefenderPower, out var steelDefenderMonster);
 
+        var arcaneJolt = BuildArcaneJolt();
+        var restorativeEnergy = BuildRestorativeEnergy(arcaneJolt);
+        var rendCommand = BuildForgoAttackCommand();
+
+        // the Steel Defender can also trigger Arcane Jolt when it hits
+        steelDefenderMonster.Features.Add(BuildDefenderJolt(arcaneJolt, false));
+        steelDefenderMonster.Features.Add(BuildDefenderJolt(arcaneJolt, true));
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create("InnovationWeapon")
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite("InventorWeapon", Resources.InventorWeapon, 256))
             .AddFeaturesAtLevel(3, BuildBattleReady(), BuildAutoPreparedSpells(), steelDefenderFeatureSet)
-            .AddFeaturesAtLevel(5, AttributeModifierCasterFightingExtraAttack)
-            .AddFeaturesAtLevel(9, BuildArcaneJolt())
+            .AddFeaturesAtLevel(5, AttributeModifierCasterFightingExtraAttack, rendCommand)
+            .AddFeaturesAtLevel(9, arcaneJolt, restorativeEnergy)
             .AddFeaturesAtLevel(15, BuildImprovedDefenderFeatureSet(steelDefenderPower, steelDefenderMonster))
             .AddToDB();
     }
@@ -370,6 +380,7 @@ public sealed class InnovationWeapon : AbstractSubclass
                                         HealingCap.MaximumHitPoints)
                                     .Build())
                             .Build())
+                    .AddCustomSubFeatures(new ModifyEffectDescriptionRepair())
                     .AddToDB(),
                 FeatureDefinitionConditionAffinityBuilder
                     .Create("ConditionAffinityInnovationWeaponSteelDefenderInitiative")
@@ -484,10 +495,313 @@ public sealed class InnovationWeapon : AbstractSubclass
                     .Build())
             .AddCustomSubFeatures(
                 CountPowerUseInSpecialFeatures.Marker,
-                ValidatorsValidatePowerUse.UsedLessTimesThan(1),
+                new ValidatorsValidatePowerUse(c => !JoltUsedThisTurn(c)),
                 ModifyPowerVisibility.Default)
             .SetShowCasting(false)
             .AddToDB();
+    }
+
+    // 2024 Repair: 2d8 + Intelligence modifier, on the defender or another Construct within 5 feet
+    private sealed class ModifyEffectDescriptionRepair : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return SubclassEditionContext.Uses2024 && definition.Name == "PowerInnovationWeaponSteelDefenderRepair";
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.rangeType = RangeType.Distance;
+            effectDescription.rangeParameter = 1;
+            effectDescription.targetType = TargetType.IndividualsUnique;
+            effectDescription.targetParameter = 1;
+            effectDescription.restrictedCreatureFamilies = [InventorClass.InventorConstructFamily];
+
+            var summoner = character.GetMySummoner()?.RulesetCharacter;
+
+            if (summoner == null)
+            {
+                return effectDescription;
+            }
+
+            var intelligence = summoner.TryGetAttributeValue(AttributeDefinitions.Intelligence);
+            var bonus = AttributeDefinitions.ComputeAbilityScoreModifier(intelligence);
+
+            foreach (var form in effectDescription.EffectForms.Where(x =>
+                         x.FormType == EffectForm.EffectFormType.Healing))
+            {
+                form.HealingForm.BonusHealing = bonus;
+            }
+
+            return effectDescription;
+        }
+    }
+
+    private static readonly string[] JoltNames =
+    [
+        "PowerInnovationWeaponArcaneJolt", "PowerInnovationWeaponArcaneJoltRestorative"
+    ];
+
+    // Arcane Jolt can be used no more than once per turn, whoever triggers it (Artificer or Steel Defender)
+    private static bool JoltUsedThisTurn(RulesetCharacter character)
+    {
+        var user = GameLocationCharacter.GetFromActor(character);
+
+        return user == null ||
+               JoltNames.Any(x => user.UsedSpecialFeatures.TryGetValue(x, out var uses) && uses > 0);
+    }
+
+    private static FeatureDefinitionPower BuildRestorativeEnergy(FeatureDefinitionPower arcaneJolt)
+    {
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create("PowerInnovationWeaponArcaneJoltRestorative")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("InventorArcaneJolt", Resources.InventorArcaneJolt, 256, 128))
+            .SetSharedPool(ActivationTime.OnAttackHit, arcaneJolt)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    // RAW the recipient is within 30 feet of the target; here it is within 30 feet of the user
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetHealingForm(HealingComputation.Dice, 0, DieType.D6, 2, false,
+                                HealingCap.MaximumHitPoints)
+                            .Build())
+                    .Build())
+            .AddCustomSubFeatures(
+                CountPowerUseInSpecialFeatures.Marker,
+                new ValidatorsValidatePowerUse(c => !JoltUsedThisTurn(c)),
+                new ModifyEffectDescriptionJoltHealing(),
+                ModifyPowerVisibility.Default)
+            .SetShowCasting(false)
+            .AddToDB();
+    }
+
+    // powers granted to the Steel Defender: they spend the Artificer's Arcane Jolt uses
+    private static FeatureDefinitionPower BuildDefenderJolt(FeatureDefinitionPower arcaneJolt, bool restorative)
+    {
+        var name = restorative ? "PowerInnovationWeaponArcaneJoltRestorative" : "PowerInnovationWeaponArcaneJolt";
+
+        return FeatureDefinitionPowerBuilder
+            .Create($"{name}SteelDefender")
+            .SetGuiPresentation(name, Category.Feature,
+                Sprites.GetSprite("InventorArcaneJolt", Resources.InventorArcaneJolt, 256, 128))
+            .SetUsesFixed(ActivationTime.OnAttackHit)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(
+                        restorative ? Side.Ally : Side.Enemy,
+                        RangeType.Distance,
+                        restorative ? 6 : 1,
+                        TargetType.IndividualsUnique)
+                    .SetEffectForms(
+                        restorative
+                            ? EffectFormBuilder
+                                .Create()
+                                .SetHealingForm(HealingComputation.Dice, 0, DieType.D6, 2, false,
+                                    HealingCap.MaximumHitPoints)
+                                .Build()
+                            : EffectFormBuilder
+                                .Create()
+                                .SetDamageForm(DamageTypeForce, 2, DieType.D6)
+                                .Build())
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c =>
+                {
+                    var summoner = c.GetMySummoner()?.RulesetCharacter;
+
+                    return summoner != null &&
+                           summoner.GetSubclassLevel(InventorClass.Class, "InnovationWeapon") >= 9 &&
+                           !JoltUsedThisTurn(summoner) &&
+                           summoner.GetRemainingUsesOfPower(PowerProvider.Get(arcaneJolt, summoner)) > 0;
+                }),
+                new ModifyEffectDescriptionJoltDefender(restorative),
+                new PowerOrSpellFinishedByMeJoltDefender(arcaneJolt, name),
+                ModifyPowerVisibility.Default)
+            .SetShowCasting(false)
+            .AddToDB();
+    }
+
+    private static int SummonerLevel(RulesetCharacter character)
+    {
+        var summoner = character.GetMySummoner()?.RulesetCharacter ?? character;
+
+        return summoner.GetClassLevel(InventorClass.Class);
+    }
+
+    // Improved Jolt: 4d6 at level 15
+    private sealed class ModifyEffectDescriptionJoltHealing : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition.Name == "PowerInnovationWeaponArcaneJoltRestorative";
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            foreach (var form in effectDescription.EffectForms.Where(x =>
+                         x.FormType == EffectForm.EffectFormType.Healing))
+            {
+                form.HealingForm.DiceNumber = SummonerLevel(character) >= 15 ? 4 : 2;
+            }
+
+            return effectDescription;
+        }
+    }
+
+    private sealed class ModifyEffectDescriptionJoltDefender(bool restorative) : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition.Name ==
+                   (restorative
+                       ? "PowerInnovationWeaponArcaneJoltRestorativeSteelDefender"
+                       : "PowerInnovationWeaponArcaneJoltSteelDefender");
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            var dice = SummonerLevel(character) >= 15 ? 4 : 2;
+
+            foreach (var form in effectDescription.EffectForms)
+            {
+                switch (form.FormType)
+                {
+                    case EffectForm.EffectFormType.Healing:
+                        form.HealingForm.DiceNumber = dice;
+                        break;
+                    case EffectForm.EffectFormType.Damage:
+                        form.DamageForm.DiceNumber = dice;
+                        break;
+                }
+            }
+
+            return effectDescription;
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeJoltDefender(FeatureDefinitionPower arcaneJolt, string name)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var summoner = action.ActingCharacter.RulesetCharacter.GetMySummoner();
+
+            if (summoner == null)
+            {
+                yield break;
+            }
+
+            var rulesetSummoner = summoner.RulesetCharacter;
+
+            rulesetSummoner.UsePower(PowerProvider.Get(arcaneJolt, rulesetSummoner));
+            summoner.UsedSpecialFeatures.TryGetValue(name, out var uses);
+            summoner.UsedSpecialFeatures[name] = uses + 1;
+        }
+    }
+
+    //
+    // Extra Attack: you can forgo one of your attacks when you take the Attack action to command your Steel Defender
+    // to take the Force-Empowered Rend action
+    //
+
+    private static FeatureDefinitionPower BuildForgoAttackCommand()
+    {
+        var condition = ConditionDefinitionBuilder
+            .Create("ConditionInnovationWeaponForgoAttackCommand")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        return FeatureDefinitionPowerBuilder
+            .Create("PowerInnovationWeaponForgoAttackCommand")
+            .SetGuiPresentation(Category.Feature, Command)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.StartOfTurn)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(
+                                DatabaseRepository.GetDatabase<ConditionDefinition>()
+                                    .GetElement(CommandSteelDefenderCondition),
+                                ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .Build())
+            .AddCustomSubFeatures(
+                ClassHolder.Inventor,
+                new ValidatorsValidatePowerUse(c =>
+                {
+                    var user = GameLocationCharacter.GetFromActor(c);
+
+                    return Gui.Battle != null &&
+                           user != null &&
+                           user.UsedMainAttacks > 0 &&
+                           user.UsedMainAttacks < user.GetAllowedMainAttacksForRank(
+                               user.currentActionRankByType[ActionType.Main] - 1) &&
+                           !c.HasConditionOfType(condition.Name);
+                }),
+                new PowerOrSpellFinishedByMeForgoAttack(condition))
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeForgoAttack(ConditionDefinition marker) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var character = action.ActingCharacter;
+
+            // the forgone attack counts as made
+            character.UsedMainAttacks++;
+
+            var rank = character.currentActionRankByType[ActionType.Main] - 1;
+            var maxAttacks = character.GetAllowedMainAttacksForRank(rank);
+
+            if (character.UsedMainAttacks < maxAttacks)
+            {
+                character.currentActionRankByType[ActionType.Main]--;
+            }
+            else
+            {
+                character.UsedMainAttacks = 0;
+            }
+
+            character.RulesetCharacter.InflictCondition(
+                marker.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                character.RulesetCharacter.guid,
+                character.RulesetCharacter.CurrentFaction.Name,
+                1,
+                marker.Name,
+                0,
+                0,
+                0);
+
+            yield break;
+        }
     }
 
     private static FeatureDefinitionFeatureSet BuildImprovedDefenderFeatureSet(

@@ -100,6 +100,7 @@ internal enum ExtraActionId
     NickMasteryAttack,
     WrapsOfUnarmedPowerToggle,
     LunarRadianceToggle,
+    GuardianPullToggle,
     PrioritizeAction = 10000
 }
 

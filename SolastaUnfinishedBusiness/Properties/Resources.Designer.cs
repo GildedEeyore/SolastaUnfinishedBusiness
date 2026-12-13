@@ -2542,6 +2542,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] InnovationAlchemist {
+            get {
+                object obj = ResourceManager.GetObject("InnovationAlchemist", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] InnovationCartographer {
+            get {
+                object obj = ResourceManager.GetObject("InnovationCartographer", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] InventorArmor {
             get {
                 object obj = ResourceManager.GetObject("InventorArmor", resourceCulture);
@@ -4838,6 +4858,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] ReverseGravity {
             get {
                 object obj = ResourceManager.GetObject("ReverseGravity", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] TashasBubblingCauldron {
+            get {
+                object obj = ResourceManager.GetObject("TashasBubblingCauldron", resourceCulture);
                 return ((byte[])(obj));
             }
         }

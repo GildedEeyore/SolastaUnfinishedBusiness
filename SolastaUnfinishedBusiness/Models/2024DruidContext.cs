@@ -400,6 +400,41 @@ public static partial class Tabletop2024Context
             Main.Settings.EnableDruidWeaponProficiency2024
                 ? [WeaponCategoryDefinitions.SimpleWeaponCategory.Name]
                 : DruidWeaponsCategories;
+
+        SwitchDruidStartingWeapon();
+    }
+
+    // 2024 druids are only proficient with simple weapons, so the starting scimitar is replaced by a Livewood staff
+    private static readonly List<(CharacterClassDefinition.HeroEquipmentOption Option, ItemDefinition Original)>
+        ReplacedStartingWeapons = [];
+
+    private static void SwitchDruidStartingWeapon()
+    {
+        var staff = ItemCraftingMerchantContext.LivewoodStaffItem;
+
+        if (Main.Settings.EnableDruidWeaponProficiency2024)
+        {
+            foreach (var option in Druid.EquipmentRows
+                         .SelectMany(x => x.EquipmentColumns)
+                         .SelectMany(x => x.EquipmentOptions)
+                         .Where(x => x.itemReference && x.itemReference.Name.Contains("Scimitar") &&
+                                     ReplacedStartingWeapons.All(y => y.Option != x)))
+            {
+                ReplacedStartingWeapons.Add((option, option.itemReference));
+                option.itemReference = staff;
+                option.defaultChoice = staff.Name;
+            }
+        }
+        else
+        {
+            foreach (var (option, original) in ReplacedStartingWeapons)
+            {
+                option.itemReference = original;
+                option.defaultChoice = original.Name;
+            }
+
+            ReplacedStartingWeapons.Clear();
+        }
     }
 
     internal static void SwitchDruidWildResurgence()

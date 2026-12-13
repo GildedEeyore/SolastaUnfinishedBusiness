@@ -39,6 +39,8 @@ internal static class CustomWeaponsContext
     private static ItemDefinition KatanaPlus1, KatanaPlus3;
 
     internal static ItemDefinition LightningLauncher, ProducedFlameDart, ThunderGauntlet;
+
+    internal static ItemDefinition ForceDemolisherPush, ForceDemolisherPull;
     private static ItemDefinition HandwrapsOfForce, HandwrapsOfPulling;
 
     internal static ItemDefinition Halberd, HalberdPrimed, HalberdPlus2;
@@ -67,6 +69,7 @@ internal static class CustomWeaponsContext
         BuildHandXbow();
         WeaponizeProducedFlame();
         BuildThunderGauntlet();
+        BuildForceDemolisher();
         BuildLightningLauncher();
         BuildUnarmedStrikeClaws();
         LoadMonkHandwrapsOnGauntletSlot();
@@ -698,6 +701,64 @@ internal static class CustomWeaponsContext
             properties: [ThunderImpactVFX]
         );
         ThunderGauntlet.inDungeonEditor = false;
+    }
+
+    #endregion
+
+    #region Force Demolisher
+
+    // Dreadnaught armor model: Simple Melee weapon with Reach that deals 1d10 Force damage and pushes (or pulls) the
+    // target up to 10 feet. The push and the pull are two weapons as the choice is made when attacking
+    private static void BuildForceDemolisher()
+    {
+        var weaponType = WeaponTypeDefinitionBuilder
+            .Create(UnarmedStrikeType, "CEForceDemolisherType")
+            .SetGuiPresentation("Item/&CEForceDemolisherTitle", GuiPresentationBuilder.EmptyString)
+            .SetWeaponCategory(WeaponCategoryDefinitions.SimpleWeaponCategory)
+            .SetAnimationTag("Mace")
+            .AddToDB();
+
+        ForceDemolisherPush = BuildForceDemolisherItem("CEForceDemolisherPush", weaponType, MotionForm.MotionType.PushFromOrigin);
+        ForceDemolisherPull = BuildForceDemolisherItem("CEForceDemolisherPull", weaponType, MotionForm.MotionType.DragToOrigin);
+    }
+
+    private static ItemDefinition BuildForceDemolisherItem(
+        string name, WeaponTypeDefinition weaponType, MotionForm.MotionType motionType)
+    {
+        var baseItem = ItemDefinitions.UnarmedStrikeBase;
+        var baseDescription = new WeaponDescription(baseItem.WeaponDescription)
+        {
+            reachRange = 2, weaponType = weaponType.Name, weaponTags = [TagsDefinitions.WeaponTagReach]
+        };
+        var damageForm = baseDescription.EffectDescription
+            .GetFirstFormOfType(EffectForm.EffectFormType.Damage).DamageForm;
+
+        damageForm.dieType = DieType.D10;
+        damageForm.diceNumber = 1;
+        damageForm.damageType = DamageTypeForce;
+
+        baseDescription.EffectDescription.EffectForms.Add(
+            EffectFormBuilder
+                .Create()
+                .SetMotionForm(motionType, 2)
+                .Build());
+
+        var effectParticleParameters = new EffectParticleParameters();
+
+        effectParticleParameters.Copy(SpellDefinitions.Shatter.EffectDescription.EffectParticleParameters);
+        effectParticleParameters.casterParticleReference = new AssetReference();
+        baseDescription.EffectDescription.effectParticleParameters = effectParticleParameters;
+
+        var item = BuildWeapon(name, baseItem, CustomModels.GetBlenderModel("ThunderGauntlet"), 0, true, Common, null,
+            baseDescription,
+            Sprites.GetSprite("ItemThunderGauntlet", Resources.ItemThunderGauntlet, 128),
+            scale: 0.30f,
+            properties: [ThunderImpactVFX]
+        );
+
+        item.inDungeonEditor = false;
+
+        return item;
     }
 
     #endregion

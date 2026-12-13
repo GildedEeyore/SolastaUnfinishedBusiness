@@ -370,6 +370,8 @@ internal static class ItemCraftingMerchantContext
         }
     }
 
+    internal static ItemDefinition LivewoodStaffItem => FocusDefinitionBuilder.LivewoodStaff;
+
     private sealed class FocusDefinitionBuilder : ItemDefinitionBuilder
     {
         internal static readonly HashSet<StockUnitDescription> StockFocus = [];
