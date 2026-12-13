@@ -678,7 +678,7 @@ internal static class SubclassEditionContext
 
             foreach (var (level, spells) in new[]
                      {
-                         (3, Spells(["CureWounds"], ["Moonbeam"], ["StarryWisp"])),
+                         (3, Spells(["CureWounds"], ["Moonbeam", "MoonBeam"], ["StarryWisp"])),
                          (5, Spells(["ConjureAnimals"])),
                          (7, Spells(["FountOfMoonlight"])),
                          (9, Spells(["MassCureWounds"]))

@@ -470,7 +470,7 @@ internal static class SubclassEditionDruid
             {
                 "Arid", (S("FireBolt"), [
                     group(3, S("FireBolt", "Blur", "BurningHands")), group(5, S("Fireball")), group(7, S("Blight")),
-                    group(9, S("WallOfStone"))])
+                    group(9, S("WallOfFire"))])
             },
             {
                 "Polar", (S("RayOfFrost"), [
@@ -480,11 +480,11 @@ internal static class SubclassEditionDruid
             {
                 "Temperate", (S("ShockingGrasp"), [
                     group(3, S("ShockingGrasp", "MistyStep", "Sleep")), group(5, S("LightningBolt")),
-                    group(7, S("FreedomOfMovement")), group(9, S("TreeStride"))])
+                    group(7, S("FreedomOfMovement")), group(9, S("MassCureWounds"))])
             },
             {
                 "Tropical", (S("AcidSplash"), [
-                    group(3, S("AcidSplash", "RayOfSickness", "Web")), group(5, S("StinkingCloud")),
+                    group(3, S("AcidSplash", "RayOfSickness", "Entangle")), group(5, S("StinkingCloud")),
                     group(7, S("Polymorph")), group(9, S("InsectPlague"))])
             }
         };
