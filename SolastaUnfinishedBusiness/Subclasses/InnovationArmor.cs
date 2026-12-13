@@ -176,6 +176,9 @@ public sealed class InnovationArmor : AbstractSubclass
                 Sprites.GetSprite("PowerDefensiveField", Resources.PowerDefensiveField, 256, 128))
             .AddCustomSubFeatures(
                 new ValidatorsValidatePowerUse(InGuardianMode),
+                // 2024: only while Bloodied
+                new ValidatorsValidatePowerUse(c =>
+                    !SubclassEditionContext.Uses2024 || SubclassEditionInventor.IsBloodied(c)),
                 // required as in a feature set
                 ClassHolder.Inventor,
                 RestrictRecurrentEffectsOnSelfTurnOnly.Mark)
@@ -357,6 +360,36 @@ public sealed class InnovationArmor : AbstractSubclass
         if (magical)
         {
             attackMode.AddAttackTagAsNeeded(TagsDefinitions.MagicalWeapon);
+        }
+
+        // 2024: Improved Arsenal (level 9) +1 to attack and damage rolls with the special weapon, and Perfected
+        // Armor (level 15) Thunder Pulse 1d10 and Lightning Launcher 2d6
+        if (SubclassEditionContext.Uses2024)
+        {
+            var level = hero.GetSubclassLevel(InventorClass.Class, "InnovationArmor");
+
+            if (level >= 9)
+            {
+                hitBonus += 1;
+                damageBonus += 1;
+            }
+
+            if (level >= 15)
+            {
+                var improvedDamage = attackMode.EffectDescription?.FindFirstDamageForm();
+
+                if (improvedDamage != null)
+                {
+                    if (attackMode.sourceDefinition == CustomWeaponsContext.ThunderGauntlet)
+                    {
+                        improvedDamage.dieType = DieType.D10;
+                    }
+                    else if (attackMode.sourceDefinition == CustomWeaponsContext.LightningLauncher)
+                    {
+                        improvedDamage.diceNumber += 1;
+                    }
+                }
+            }
         }
 
         TrendInfo trendInfo;

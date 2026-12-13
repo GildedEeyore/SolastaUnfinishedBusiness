@@ -6,6 +6,7 @@ using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Api;
+using SolastaUnfinishedBusiness.Subclasses;
 using static FeatureDefinitionAutoPreparedSpells;
 using static RuleDefinitions;
 
@@ -63,7 +64,7 @@ internal static class SubclassEditionContext
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -800,6 +801,139 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Armorer, Artillerist and Battle Smith (Eberron: Forge of the Artificer). Passwall, Shining Smite, Conjure
+    // Barrage do not exist in the game: Far Step, Branding Smite and Lightning Arrow are the closest equivalents
+    private static void BuildInventorSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        AddAutoPreparedSpellsSwap(
+            "InnovationArmor",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["MagicMissile"], ["Thunderwave"])),
+            SpellGroup(5, Spells(["MirrorImage"], ["Shatter"])),
+            SpellGroup(9, Spells(["HypnoticPattern"], ["LightningBolt"])),
+            SpellGroup(13, Spells(["FireShield"], ["GreaterInvisibility"])),
+            SpellGroup(17, Spells(["Passwall", "FarStep"], ["WallOfForce"])));
+
+        AddAutoPreparedSpellsSwap(
+            "InnovationArtillerist",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["Shield"], ["Thunderwave"])),
+            SpellGroup(5, Spells(["ScorchingRay"], ["Shatter"])),
+            SpellGroup(9, Spells(["Fireball"], ["WindWall"])),
+            SpellGroup(13, Spells(["IceStorm"], ["WallOfFire"])),
+            SpellGroup(17, Spells(["ConeOfCold"], ["WallOfForce"])));
+
+        AddAutoPreparedSpellsSwap(
+            "InnovationWeapon",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["Heroism"], ["Shield"])),
+            SpellGroup(5, Spells(["ShiningSmite", "BrandingSmite"], ["WardingBond"])),
+            SpellGroup(9, Spells(["AuraOfVitality"], ["ConjureBarrage", "LightningArrow"])),
+            SpellGroup(13, Spells(["AuraOfPurity", "AuraOfPerseverance"], ["FireShield"])),
+            SpellGroup(17, Spells(["BanishingSmite"], ["MassCureWounds"])));
+
+        // Armorer
+        if (subclassDb.TryGetElement("InnovationArmor", out var armorer))
+        {
+            var swap = GetOrCreateSwap(armorer);
+            var perfected = FindUnlock(armorer, "PerfectedArmor");
+
+            if (perfected != null)
+            {
+                swap.Only2014.Add(perfected);
+                swap.Only2024.Add(new FeatureUnlockByLevel(
+                    SubclassEditionInventor.BuildPerfectedArmor(InnovationArmor.InInfiltratorMode), perfected.Level));
+            }
+
+            var previous = swap.Extra;
+
+            swap.Extra = is2024 =>
+            {
+                previous?.Invoke(is2024);
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionFeatureSet>("FeatureSetInnovationArmorModes"),
+                    is2024);
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationArmorDefensiveField"),
+                    is2024);
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionPowerUseModifier>(
+                        "PowerUseModifierInventorInfusionPoolArmorModification"),
+                    is2024);
+            };
+        }
+
+        // Artillerist
+        if (subclassDb.TryGetElement("InnovationArtillerist", out var artillerist))
+        {
+            var swap = GetOrCreateSwap(artillerist);
+            var previous = swap.Extra;
+
+            swap.Extra = is2024 =>
+            {
+                previous?.Invoke(is2024);
+                SubclassEditionInventor.ApplyArtilleristNumbers(is2024);
+
+                foreach (var name in new[]
+                         {
+                             "FeatureSetInnovationArtilleristArcaneFirearm",
+                             "FeatureSetInnovationArtilleristExplosiveCannon",
+                             "FeatureSetInnovationArtilleristFortifiedPosition"
+                         })
+                {
+                    SubclassEditionInventor.SwapDescription(
+                        SubclassEditionInventor.Find<FeatureDefinitionFeatureSet>(name), is2024);
+                }
+
+                SubclassEditionInventor.SwapDescription(
+                    SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerInnovationArtilleristEldritchCannonDetonate"),
+                    is2024);
+            };
+        }
+
+        // Battle Smith
+        if (subclassDb.TryGetElement("InnovationWeapon", out var battleSmith))
+        {
+            var swap = GetOrCreateSwap(battleSmith);
+            var improved = FindUnlock(battleSmith, "ImprovedDefender");
+
+            if (improved != null)
+            {
+                swap.Only2014.Add(improved);
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionInventor.BuildImprovedDefender(), improved.Level));
+            }
+
+            var armorClass = SubclassEditionInventor.BuildSteelDefenderArmorClass();
+            var deflection = SubclassEditionInventor.BuildImprovedDeflection();
+            var previous = swap.Extra;
+
+            swap.Extra = is2024 =>
+            {
+                previous?.Invoke(is2024);
+
+                var affinity = SubclassEditionInventor.Find<FeatureDefinitionSummoningAffinity>(
+                    "SummoningAffinityInnovationWeaponSummonSteelDefender");
+
+                if (!affinity)
+                {
+                    return;
+                }
+
+                foreach (var condition in new[] { armorClass, deflection })
+                {
+                    affinity.AddedConditions.Remove(condition);
+
+                    if (is2024)
+                    {
+                        affinity.AddedConditions.Add(condition);
+                    }
+                }
+            };
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
@@ -808,6 +942,7 @@ internal static class SubclassEditionContext
         BuildSorcererSwaps();
         BuildDruidSwaps();
         BuildRangerSwaps();
+        BuildInventorSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
