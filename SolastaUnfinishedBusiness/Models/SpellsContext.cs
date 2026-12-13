@@ -369,6 +369,8 @@ internal static class SpellsContext
             spellListInventorClass);
         RegisterSpell(AuraOfVitality, 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BlindingSmite, 0, SpellListPaladin);
+        RegisterSpell(BuildAstralFlood(), 0, SpellListBard, SpellListCleric, SpellListSorcerer, SpellListWarlock,
+            SpellListWizard);
         RegisterSpell(BuildBleedingDarkness(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildBoomingStep(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCacophonicShield(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
@@ -484,6 +486,27 @@ internal static class SpellsContext
         RegisterSpell(BuildTimeStop(), 0, SpellListWizard, SpellListSorcerer);
         RegisterSpell(BuildShapechange(), 0, SpellListDruid, SpellListWizard);
         RegisterSpell(BuildWeird(), 0, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildWish(), 0, SpellListSorcerer, SpellListWizard);
+
+        // Forgotten Realms: Heroes of Faerun and D&D Beyond Drops
+        RegisterSpell(BuildSpellfireFlare(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildBuzzingBee(), 0, SpellListDruid, SpellListRanger, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildInsidiousRhythm(), 0, SpellListBard);
+        RegisterSpell(BuildDeathArmor(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildConjureTools(), 0, SpellListBard, SpellListRanger, SpellListWizard, InventorClass.SpellList);
+        RegisterSpell(BuildAlustrielsMooncloak(), 0, SpellListBard, SpellListDruid, SpellListRanger, SpellListWizard);
+        RegisterSpell(BuildElminstersEffulgentSpheres(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildSimbulsSynostodweomer(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildHolyStarOfMystra(), 0, SpellListCleric, SpellListWizard);
+        RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+
+        // Arcana Unleashed and Player's Handbook
+        RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);
+        RegisterSpell(BuildEntrancingMirrors(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildLightningRing(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildWavesOfExhaustion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildIronBody(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildAuraOfEvasion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
 
         Spells = [.. Spells.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle())];
 

@@ -88,6 +88,7 @@ public static class CustomActionIdContext
 
     internal static readonly List<Id> ExtraActionIdProxies =
     [
+        (Id)ExtraActionId.ProxyBladeOfDisaster,
         (Id)ExtraActionId.ProxyDarkness,
         (Id)ExtraActionId.ProxyDawn,
         (Id)ExtraActionId.ProxyHoundWeapon,
@@ -138,6 +139,12 @@ public static class CustomActionIdContext
         ActionDefinitionBuilder
             .Create(ProxyFlamingSphere, "ActionProxyPetalStorm")
             .SetActionId(ExtraActionId.ProxyPetalStorm)
+            .AddToDB();
+
+        ActionDefinitionBuilder
+            .Create(ProxySpiritualWeapon, "ActionProxyBladeOfDisaster")
+            .SetActionId(ExtraActionId.ProxyBladeOfDisaster)
+            .SetActionType(ActionType.NoCost)
             .AddToDB();
 
         ActionDefinitionBuilder
@@ -654,6 +661,15 @@ public static class CustomActionIdContext
             case (Id)ExtraActionId.CrystalDefenseOff:
             {
                 result = character.HasConditionOfType(RaceWyrmkinBuilder.ConditionCrystalDefenseName)
+                    ? ActionStatus.Available
+                    : ActionStatus.Unavailable;
+                return;
+            }
+            case (Id)ExtraActionId.ProxyBladeOfDisaster:
+            {
+                // two attacks each turn
+                result = character.ControlledEffectProxies.Any(x =>
+                    x.EffectProxyDefinition.Name == "ProxyBladeOfDisaster" && x.ExecutedAttacks < 2)
                     ? ActionStatus.Available
                     : ActionStatus.Unavailable;
                 return;

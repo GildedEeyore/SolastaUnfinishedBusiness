@@ -2957,4 +2957,117 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Astral Flood
+
+    internal static SpellDefinition BuildAstralFlood()
+    {
+        const string NAME = "AstralFlood";
+
+        var sprite = Sprites.GetSprite(NAME, Resources.AstralFlood, 128);
+
+        // Cold: Disadvantage on the next D20 Test (attack, saving throw or ability check)
+        var conditionCold = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Cold")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionProtectedFromEnergyCold)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetPossessive()
+            .SetSpecialInterruptions(
+                ConditionInterruption.Attacks,
+                ConditionInterruption.SavingThrow,
+                ConditionInterruption.AbilityCheck)
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{NAME}Cold")
+                    .SetGuiPresentation($"Condition{NAME}Cold", Category.Condition, Gui.NoLocalization)
+                    .SetMyAttackAdvantage(AdvantageType.Disadvantage)
+                    .AddToDB(),
+                FeatureDefinitionSavingThrowAffinityBuilder
+                    .Create($"SavingThrowAffinity{NAME}Cold")
+                    .SetGuiPresentation($"Condition{NAME}Cold", Category.Condition, Gui.NoLocalization)
+                    .SetAffinities(CharacterSavingThrowAffinity.Disadvantage, false,
+                        AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB(),
+                FeatureDefinitionAbilityCheckAffinityBuilder
+                    .Create($"AbilityCheckAffinity{NAME}Cold")
+                    .SetGuiPresentation($"Condition{NAME}Cold", Category.Condition, Gui.NoLocalization)
+                    .BuildAndSetAffinityGroups(
+                        CharacterAbilityCheckAffinity.Disadvantage, AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB())
+            .AddToDB();
+
+        // Radiant: Blinded until the end of the caster's next turn
+        var conditionRadiant = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionBlinded, $"Condition{NAME}Radiant")
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionBlinded)
+            .SetFeatures()
+            .AddToDB();
+
+        conditionRadiant.GuiPresentation.description = "Rules/&ConditionBlindedDescription";
+
+        EffectDescription BuildEffect(string damageType, ConditionDefinition condition)
+        {
+            return EffectDescriptionBuilder
+                .Create()
+                .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
+                // 30-foot Cone
+                .SetTargetingData(Side.All, RangeType.Self, 0, TargetType.Cone, 6)
+                .ExcludeCaster()
+                .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                .SetSavingThrowData(false, AttributeDefinitions.Dexterity, false,
+                    EffectDifficultyClassComputation.SpellCastingFeature)
+                .SetEffectForms(
+                    EffectFormBuilder
+                        .Create()
+                        .SetDamageForm(damageType, dieType: DieType.D10, diceNumber: 4)
+                        .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                        .Build(),
+                    EffectFormBuilder
+                        .Create()
+                        .SetConditionForm(condition, ConditionForm.ConditionOperation.Add)
+                        .HasSavingThrow(EffectSavingThrowType.Negates)
+                        .Build())
+                .SetParticleEffectParameters(ConeOfCold)
+                .Build();
+        }
+
+        SpellDefinition BuildSubSpell(string suffix, string damageType, ConditionDefinition condition)
+        {
+            return SpellDefinitionBuilder
+                .Create($"{NAME}{suffix}")
+                .SetGuiPresentation(Category.Spell, sprite)
+                .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+                .SetSpellLevel(3)
+                .SetCastingTime(ActivationTime.Action)
+                .SetMaterialComponent(MaterialComponentType.Mundane)
+                .SetSomaticComponent(true)
+                .SetVerboseComponent(true)
+                .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+                .SetEffectDescription(BuildEffect(damageType, condition))
+                .AddToDB();
+        }
+
+        var spellCold = BuildSubSpell("Cold", DamageTypeCold, conditionCold);
+        var spellRadiant = BuildSubSpell("Radiant", DamageTypeRadiant, conditionRadiant);
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            // UI Only
+            .SetEffectDescription(BuildEffect(DamageTypeCold, conditionCold))
+            .SetSubSpells(spellCold, spellRadiant)
+            .AddToDB();
+
+        return spell;
+    }
+
+    #endregion
 }
