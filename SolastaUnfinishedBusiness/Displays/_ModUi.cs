@@ -562,6 +562,7 @@ internal static class ModUi
         "VoyagerStaff",
         "WallOfForce",
         "WallOfIce",
+        "WallOfStone",
         "WandOfBinding",
         "Wardaway",
         "WardingBond",

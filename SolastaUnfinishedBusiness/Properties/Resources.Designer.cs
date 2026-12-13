@@ -6432,6 +6432,13 @@ namespace SolastaUnfinishedBusiness.Properties {
             }
         }
         
+        public static byte[] WallOfStone {
+            get {
+                object obj = ResourceManager.GetObject("WallOfStone", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
