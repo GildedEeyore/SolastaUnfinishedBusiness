@@ -360,6 +360,7 @@ internal static class SpellsContext
         RegisterSpell(BuildMindSpikeSpell(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildShadowBlade(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildSnillocSnowballStorm(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildSummonBeast(), 0, SpellListDruid, SpellListRanger);
         RegisterSpell(Web, 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildWitherAndBloom(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
 
@@ -445,6 +446,7 @@ internal static class SpellsContext
         RegisterSpell(BuildYolandesRegalPresence(), 0, SpellListBard, SpellListWizard);
 
         // 6th level
+        RegisterSpell(BuildDirge(), 0, SpellListBard, SpellListCleric);
         RegisterSpell(BuildFlashFreeze(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock);
         RegisterSpell(GravityFissure, 0, SpellListWizard);
         RegisterSpell(BuildGreaterPsionicBlast(), 0, SpellListWizard);

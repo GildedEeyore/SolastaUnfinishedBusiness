@@ -39,6 +39,7 @@ Spell/&WishConjureCelestialKutkartalTitle=Wish: Conjure Celestial: Kutkartal
 Spell/&WishConjureCelestialMelekTitle=Wish: Conjure Celestial: Melek
 Spell/&WishCrownOfStarsTitle=Wish: Crown of Stars
 Spell/&WishDescription=Wish is the mightiest spell a mortal can cast. By simply speaking aloud, you can alter reality itself.\nThe basic use of this spell is to duplicate any other spell of level 8 or lower. If you use it this way, you don't need to meet any requirements to cast that spell, including costly components. The spell simply takes effect. Choose the spell to duplicate from the list.
+Spell/&WishDirgeTitle=Wish: Dirge
 Spell/&WishDisintegrateTitle=Wish: Disintegrate
 Spell/&WishDraconicTransformationTitle=Wish: Draconic Transformation
 Spell/&WishFracturedAwarenessTitle=Wish: Fractured Awareness

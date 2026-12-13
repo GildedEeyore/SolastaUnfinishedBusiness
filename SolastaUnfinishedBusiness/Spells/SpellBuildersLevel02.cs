@@ -2370,4 +2370,135 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Summon Beast
+
+    private const string SummonBeastName = "SummonBeast";
+
+    internal static SpellDefinition BuildSummonBeast()
+    {
+        const string NAME = SummonBeastName;
+
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonBeast, 128);
+        var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
+
+        var commonFeatures = new[]
+        {
+            BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove6,
+            FeatureDefinitionSenses.SenseNormalVision, FeatureDefinitionSenses.SenseDarkvision12
+        };
+
+        // Solasta has no swim speed and no underwater, so the Water spirit is a snake that walks and has no
+        // Water Breathing; Air flies 60 ft. and has Flyby, Land climbs 30 ft. and, like Water, has Pack Tactics
+        var forms = new (string Form, MonsterDefinition Monster, FeatureDefinition[] Features, int BaseHitPoints,
+            float Scale)[]
+            {
+                ("Air", MonsterDefinitions.Giant_Eagle,
+                    [FeatureDefinitionMoveModes.MoveModeFly12, FeatureDefinitionCombatAffinitys.CombatAffinityFlyby],
+                    20, 0.5f),
+                ("Land", MonsterDefinitions.Wolf,
+                    [
+                        GetDefinition<FeatureDefinitionMoveMode>("MoveModeClimb6"),
+                        FeatureDefinitionCombatAffinitys.CombatAffinityPackTactics
+                    ], 30, 0.8f),
+                ("Water", GetDefinition<MonsterDefinition>("Poisonous_Snake"),
+                    [FeatureDefinitionCombatAffinitys.CombatAffinityPackTactics], 30, 1f)
+            };
+
+        var subSpells = new List<SpellDefinition>();
+
+        // RAW the spell's level sets the spirit's stats, so build one spirit per form and slot level
+        for (var level = 2; level <= 9; level++)
+        {
+            foreach (var (form, monster, features, baseHitPoints, scale) in forms)
+            {
+                var attack = BuildSummonSpiritAttack(
+                    monster.AttackIterations[0].MonsterAttackDefinition, $"Attack{NAME}{form}{level}",
+                    $"Attack{NAME}Rend",
+                    EffectFormBuilder.DamageForm(DamageTypePiercing, 1, DieType.D8, 4 + level));
+
+                var spirit = MonsterDefinitionBuilder
+                    .Create(monster, $"{NAME}{form}Spirit{level}")
+                    .SetOrUpdateGuiPresentation($"{NAME}{form}Spirit", Category.Monster)
+                    .SetFeatures([.. commonFeatures, .. features])
+                    // Multiattack: Rend attacks equal to half the spell's level (round down)
+                    .SetAttackIterations(new MonsterAttackIteration(attack, level / 2))
+                    .SetArmorClass(11 + level)
+                    .SetAbilityScores(18, 11, 16, 4, 14, 5)
+                    .SetSavingThrowScores()
+                    .SetSkillScores()
+                    .SetStandardHitPoints(baseHitPoints + (5 * (level - 2)))
+                    .SetSizeDefinition(CharacterSizeDefinitions.Small)
+                    .SetAlignment(MonsterDefinitionBuilder.NeutralAlignment)
+                    .SetCharacterFamily("Beast")
+                    .SetCreatureTags(NAME)
+                    .SetChallengeRating(0)
+                    .NoExperienceGain()
+                    .SetDroppedLootDefinition(null)
+                    .SetFullyControlledWhenAllied(true)
+                    .SetDefaultFaction(FactionDefinitions.Party)
+                    .SetBestiaryEntry(BestiaryDefinitions.BestiaryEntry.None)
+                    .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
+                    .AddToDB();
+
+                // the base animals are bigger than a Small creature
+                spirit.MonsterPresentation.maleModelScale *= scale;
+                spirit.MonsterPresentation.femaleModelScale *= scale;
+
+                var subSpell = SpellDefinitionBuilder
+                    .Create($"{NAME}{form}{level}")
+                    .SetGuiPresentation($"{NAME}{form}", Category.Spell, sprite)
+                    .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+                    .SetSpellLevel(2)
+                    .SetCastingTime(ActivationTime.Action)
+                    // RAW requires a gilded acorn worth 200+ GP; no buyable item matches, so a pouch or focus is enough
+                    .SetMaterialComponent(MaterialComponentType.Mundane)
+                    .SetSomaticComponent(true)
+                    .SetVerboseComponent(true)
+                    .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+                    .SetRequiresConcentration(true)
+                    .SetEffectDescription(
+                        EffectDescriptionBuilder
+                            .Create()
+                            .SetDurationData(DurationType.Hour, 1)
+                            .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                            .SetEffectForms(
+                                EffectFormBuilder
+                                    .Create()
+                                    .SetSummonCreatureForm(1, spirit.Name)
+                                    .Build())
+                            .SetParticleEffectParameters(ConjureAnimals)
+                            .Build())
+                    .AddCustomSubFeatures(new PowerOrSpellFinishedByMeSummonSpirit(conditionAttackRoll))
+                    .AddToDB();
+
+                UpcastConjureElementalAndFey.RegisterSlotLevelSubspell(subSpell, level);
+
+                subSpells.Add(subSpell);
+            }
+        }
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+    }
+
+    #endregion
 }

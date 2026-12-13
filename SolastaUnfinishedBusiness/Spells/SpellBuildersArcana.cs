@@ -427,10 +427,10 @@ internal static partial class SpellBuilders
     }
 
     // each instance of the condition is one Exhaustion level: -2 to attack rolls, ability checks and saving throws
-    private sealed class CustomBehaviorWavesExhaustion(ConditionDefinition conditionExhausted)
+    // shared with Dirge, which allows more levels
+    private sealed class CustomBehaviorWavesExhaustion(ConditionDefinition conditionExhausted, int maxLevel = 4)
         : IModifyAttackActionModifier, IRollSavingThrowInitiated, IModifyAbilityCheck, IOnConditionAddedOrRemoved
     {
-        private const int MaxLevel = 4;
 
         public void MinRoll(
             RulesetCharacter character,
@@ -459,8 +459,8 @@ internal static partial class SpellBuilders
 
         public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
         {
-            // the spell can't increase the Exhaustion level above 4
-            if (target.AllConditions.Count(x => x.ConditionDefinition == conditionExhausted) > MaxLevel)
+            // the spell can't increase the Exhaustion level above its maximum
+            if (target.AllConditions.Count(x => x.ConditionDefinition == conditionExhausted) > maxLevel)
             {
                 target.RemoveCondition(rulesetCondition);
             }
