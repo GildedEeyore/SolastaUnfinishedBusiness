@@ -213,6 +213,29 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         .AddCustomSubFeatures(new CustomBehaviorMaxDamageRolls())
         .AddToDB();
 
+    // 2024 table: spectral shield (+2 AC, immunity to Magic Missile)
+    private static readonly ConditionDefinition ConditionSpectralShield = ConditionDefinitionBuilder
+        .Create($"Condition{Name}SpectralShield")
+        .SetGuiPresentation("PowerSorcerousWildMagic2024D13", Category.Feature, ConditionShielded)
+        .SetPossessive()
+        .SetFeatures(
+            FeatureDefinitionMagicAffinitys.MagicAffinityConditionShielded,
+            FeatureDefinitionAttributeModifierBuilder
+                .Create($"AttributeModifier{Name}SpectralShield")
+                .SetGuiPresentationNoContent(true)
+                .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
+                    AttributeDefinitions.ArmorClass, 2)
+                .AddToDB())
+        .AddToDB();
+
+    // 2024 table: row (1..25) to the effect code used by ApplyWildSurge. Effects 1..20 are the effects of the 2014
+    // table; 101 regenerate, 102 spectral shield, 103 blind a random creature, 104 harmless flavor, 105 random spell
+    // (Fireball, Grease or Mirror Image), 106 final row
+    private static readonly int[] EffectByRow2024 =
+    [
+        1, 13, 101, 12, 104, 16, 7, 10, 18, 17, 5, 15, 102, 16, 105, 104, 3, 6, 5, 8, 103, 14, 19, 17, 106
+    ];
+
     public SorcerousWildMagic()
     {
         // LEVEL 01
@@ -280,7 +303,7 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
         // these powers should not be added to progression as they get added dynamically
         // before reaction modal and get removed right after
-        for (var i = 1; i <= 20; i++)
+        for (var i = 1; i <= 25; i++)
         {
             WildSurgePowers.Add(
                 FeatureDefinitionPowerSharedPoolBuilder
@@ -396,10 +419,38 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             return;
         }
 
+        for (var i = 0; i < WildSurgePowers.Count; i++)
+        {
+            var key = is2024 ? $"PowerSorcerousWildMagic2024D{i + 1:D02}" : $"PowerSorcerousWildMagicD{i + 1:D02}";
+
+            WildSurgePowers[i].GuiPresentation.title = $"Feature/&{key}Title";
+            WildSurgePowers[i].GuiPresentation.description = $"Feature/&{key}Description";
+        }
+
         _powerBendLuck.costPerUse = is2024 ? 1 : 2;
         _powerBendLuck.GuiPresentation.description = is2024
             ? "Feature/&PowerSorcerousWildMagicBendLuck2024Description"
             : "Feature/&PowerSorcerousWildMagicBendLuckDescription";
+    }
+
+    // d100 roll, ignoring the result of the first row (Chaos) when it must not repeat
+    private static int RollSurge2024(bool avoidOnes)
+    {
+        int roll;
+
+        do
+        {
+            // 1d100 as two d10: tens (0-9) and units (1-10 where 10 is 0)
+            roll = (RollDie(DieType.D10, AdvantageType.None, out _, out _) - 1) * 10 +
+                   RollDie(DieType.D10, AdvantageType.None, out _, out _);
+        } while (avoidOnes && RowOf(roll) == 1);
+
+        return roll;
+    }
+
+    private static int RowOf(int roll100)
+    {
+        return (roll100 - 1) / 4 + 1;
     }
 
     private static IEnumerator HandleWildSurge(GameLocationCharacter attacker, bool avoidOnes = false)
@@ -410,6 +461,18 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         if (levels >= 14)
         {
             yield return HandleControlledChaos(attacker, avoidOnes);
+            yield break;
+        }
+
+        if (_use2024)
+        {
+            var roll100 = RollSurge2024(avoidOnes);
+            var row = RowOf(roll100);
+
+            rulesetAttacker.ShowDieRoll(DieType.D20, RowOf(roll100), title: PowerWildMagicSurge.GuiPresentation.Title);
+            ApplyWildSurge(attacker, roll100, PowerWildMagicSurge, WildSurgePowers[row - 1],
+                "Feedback/&WidSurgeDieRoll", EffectByRow2024[row - 1]);
+
             yield break;
         }
 
@@ -437,17 +500,29 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         var threshold = avoidOnes ? 2 : 1;
 
         var wildSurgeDie1 = 0;
-
-        while (wildSurgeDie1 < threshold)
-        {
-            wildSurgeDie1 = RollDie(DieType.D20, AdvantageType.None, out _, out _);
-        }
-
         var wildSurgeDie2 = 0;
 
-        while (wildSurgeDie2 < threshold || wildSurgeDie2 == wildSurgeDie1)
+        if (_use2024)
         {
-            wildSurgeDie2 = RollDie(DieType.D20, AdvantageType.None, out _, out _);
+            // the dice are the table rows
+            wildSurgeDie1 = RowOf(RollSurge2024(avoidOnes));
+
+            do
+            {
+                wildSurgeDie2 = RowOf(RollSurge2024(avoidOnes));
+            } while (wildSurgeDie2 == wildSurgeDie1);
+        }
+        else
+        {
+            while (wildSurgeDie1 < threshold)
+            {
+                wildSurgeDie1 = RollDie(DieType.D20, AdvantageType.None, out _, out _);
+            }
+
+            while (wildSurgeDie2 < threshold || wildSurgeDie2 == wildSurgeDie1)
+            {
+                wildSurgeDie2 = RollDie(DieType.D20, AdvantageType.None, out _, out _);
+            }
         }
 
         if (wildSurgeDie1 > wildSurgeDie2)
@@ -496,7 +571,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             var selectedPower = WildSurgePowers.ElementAt(reactionRequest.SelectedSubOption);
 
             ApplyWildSurge(
-                attacker, selectedRoll, PowerControlledChaos, selectedPower, "Feedback/&ControlledChaosDieChoice");
+                attacker, selectedRoll, PowerControlledChaos, selectedPower, "Feedback/&ControlledChaosDieChoice",
+                _use2024 ? EffectByRow2024[selectedRoll - 1] : 0);
         }
 
         void ReactionNotValidated(ReactionRequestSpendBundlePower reactionRequest)
@@ -506,7 +582,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             var selectedPower = WildSurgePowers.ElementAt(selectedRoll - 1);
 
             ApplyWildSurge(
-                attacker, selectedRoll, PowerControlledChaos, selectedPower, "Feedback/&ControlledChaosDieChoice");
+                attacker, selectedRoll, PowerControlledChaos, selectedPower, "Feedback/&ControlledChaosDieChoice",
+                _use2024 ? EffectByRow2024[selectedRoll - 1] : 0);
         }
     }
 
@@ -1223,7 +1300,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         int roll,
         FeatureDefinitionPower sourcePower,
         FeatureDefinitionPower selectedPower,
-        string feedback)
+        string feedback,
+        int effectRoll = 0)
     {
 #if DEBUG
         if (Main.Settings.WildSurgeEffectDie > 0)
@@ -1246,8 +1324,48 @@ public sealed class SorcerousWildMagic : AbstractSubclass
                     "PowerDefinition")
             ]);
 
-        switch (roll)
+        var effect = effectRoll > 0 ? effectRoll : roll;
+        var random2024 = new PcgRandom((ulong)DateTime.Now.Ticks);
+
+        // 2024 final row: roll 1d6, there are no allies to heal so these become self effects
+        if (effect == 106)
         {
+            effect = new[] { 3, 3, 9, 9, 20, 3 }[random2024.Next(6)];
+        }
+        // 2024 random spell row: Fireball, Grease or Mirror Image
+        else if (effect == 105)
+        {
+            effect = new[] { 2, 12, 13 }[random2024.Next(3)];
+        }
+
+        switch (effect)
+        {
+            // 2024: regain 5 hit points at the start of each of your turns for one minute
+            case 101:
+                EffectHelpers.StartVisualEffect(
+                    caster, caster, CureWounds, EffectHelpers.EffectType.Effect);
+                InflictConditionOnCreaturesWithinRange(caster, "ConditionRegenerating", DurationType.Minute);
+                break;
+
+            // 2024: spectral shield
+            case 102:
+                EffectHelpers.StartVisualEffect(
+                    caster, caster, PowerOathOfTirmarGoldenSpeech, EffectHelpers.EffectType.Caster);
+                InflictConditionOnCreaturesWithinRange(caster, ConditionSpectralShield.Name, DurationType.Minute);
+                break;
+
+            // 2024: a random creature within 60 feet of you has the blinded condition until the end of its next turn
+            case 103:
+                InflictConditionOnRandomCreatureWithinRange(
+                    caster, RuleDefinitions.ConditionBlinded, DurationType.Round, 1, TurnOccurenceType.EndOfTurn,
+                    PowerDomainOblivionMarkOfFate, 12);
+                break;
+
+            // 2024: effects without any mechanical impact in the game
+            case 104:
+                rulesetCaster.LogCharacterActivatesAbility(string.Empty, "Feedback/&WildSurgeFlavor2024");
+                break;
+
             // trigger a random Wild Surge effect (except this one) at the start of each of your turns for one minute
             case 1:
                 EffectHelpers.StartVisualEffect(
@@ -1401,7 +1519,7 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
         List<int> wildPowers = [2, 5, 12, 14];
 
-        if (!wildPowers.Contains(roll))
+        if (!wildPowers.Contains(effect))
         {
             RepayTidesOfChaosIfRequired(rulesetCaster);
         }

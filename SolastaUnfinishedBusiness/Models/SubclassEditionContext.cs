@@ -605,8 +605,8 @@ internal static class SubclassEditionContext
         }
     }
 
-    // Draconic Sorcery: the 2024 spell list (Alter Self, Arcane Eye, Charm Monster, Legend Lore and Summon Dragon do
-    // not exist in the game; Enlarge/Reduce, See Invisibility and Charm Person stand in for the first three, the other
+    // Draconic Sorcery: the 2024 spell list (Arcane Eye, Charm Monster, Legend Lore and Summon Dragon do
+    // not exist in the game; See Invisibility and Charm Person stand in for the first two, the other
     // two are skipped), Charisma in the armor class and no Draconic Presence (Dragon Companion needs Summon Dragon)
     private static void BuildSorcererSwaps()
     {
