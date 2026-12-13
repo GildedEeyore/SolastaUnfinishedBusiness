@@ -334,6 +334,9 @@ internal static partial class SpellBuilders
             .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
             .AddToDB();
 
+        // the recurring emanation effects ignore ExcludeCaster, so keep the caster out of them
+        conditionLine.AddCustomSubFeatures(new FilterRulesetEffectTargetsLightningRing(conditionLine));
+
         return SpellDefinitionBuilder
             .Create(NAME)
             .SetGuiPresentation(Category.Spell, sprite)
@@ -379,6 +382,19 @@ internal static partial class SpellBuilders
                     .SetParticleEffectParameters(LightningBolt)
                     .Build())
             .AddToDB();
+    }
+
+    private sealed class FilterRulesetEffectTargetsLightningRing(ConditionDefinition conditionLine)
+        : IFilterRulesetEffectTargets
+    {
+        public bool CanAffectTarget(RulesetEffect rulesetEffect, GameLocationCharacter caster,
+            GameLocationCharacter target)
+        {
+            return rulesetEffect.SourceDefinition is not SpellDefinition { Name: "LightningRing" } ||
+                   caster != target ||
+                   !caster.RulesetCharacter.HasConditionOfCategoryAndType(
+                       AttributeDefinitions.TagEffect, conditionLine.Name);
+        }
     }
 
     #endregion
