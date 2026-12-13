@@ -328,6 +328,8 @@ internal static partial class SpellBuilders
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
+            // shows the emanation around the caster, the same way Spirit Guardians does
+            .CopyParticleReferences(ConditionDefinitions.ConditionSpiritGuardiansSelf)
             .SetFeatures(powerLine)
             .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
             .AddToDB();
