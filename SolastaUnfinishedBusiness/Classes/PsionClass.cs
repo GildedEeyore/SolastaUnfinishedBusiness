@@ -268,6 +268,41 @@ internal static class PsionClass
         }
 
         feature.AutoPreparedSpellsGroups.Sort((a, b) => a.ClassLevel.CompareTo(b.ClassLevel));
+
+        // list the expanded spells by spell level
+        foreach (var group in feature.AutoPreparedSpellsGroups)
+        {
+            group.SpellsList = group.SpellsList.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle()).ToList();
+        }
+    }
+
+    // a power that casts the spell without a spell slot by expending Psionic Energy Dice
+    internal static FeatureDefinitionPowerSharedPool BuildSpellPower(
+        string name, SpellDefinition spell, int dice, int durationMinutes, int radiusCells = 0)
+    {
+        var builder = EffectDescriptionBuilder.Create(spell.EffectDescription);
+
+        builder.SetDurationData(DurationType.Minute, durationMinutes);
+
+        var effect = builder.Build();
+
+        if (radiusCells > 0)
+        {
+            effect.targetParameter = radiusCells;
+        }
+
+        if (effect.HasSavingThrow)
+        {
+            effect.difficultyClassComputation = EffectDifficultyClassComputation.AbilityScoreAndProficiency;
+            effect.savingThrowDifficultyAbility = AttributeDefinitions.Intelligence;
+        }
+
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create(name)
+            .SetGuiPresentation(Category.Feature, spell)
+            .SetSharedPool(ActivationTime.Action, PowerPsionicEnergyDice, dice)
+            .SetEffectDescription(effect)
+            .AddToDB();
     }
 
     internal static DieType GetDieType(RulesetCharacter character)
@@ -513,7 +548,7 @@ internal static class PsionClass
 
         var powerRegainDie = FeatureDefinitionPowerBuilder
             .Create(POWER_NAME)
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionRecovery", Resources.PsionRecovery, 128))
             .SetUsesFixed(ActivationTime.Rest, RechargeRate.ShortRest)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -543,7 +578,7 @@ internal static class PsionClass
     {
         var powerRestoration = FeatureDefinitionPowerBuilder
             .Create("PowerPsionPsionicRestoration")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionRestoration", Resources.PsionRestoration, 128))
             .SetUsesFixed(ActivationTime.Action, RechargeRate.LongRest)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -654,13 +689,17 @@ internal static class PsionClass
             .UseQuickAnimations()
             .Build();
 
+        var propelSprite = pull
+            ? Sprites.GetSprite("PsionPropelPull", Resources.PsionPropelPull, 128)
+            : Sprites.GetSprite("PsionPropelPush", Resources.PsionPropelPush, 128);
+
         FeatureDefinitionPower power;
 
         if (useDie)
         {
             power = FeatureDefinitionPowerSharedPoolBuilder
                 .Create(name)
-                .SetGuiPresentation(Category.Feature)
+                .SetGuiPresentation(Category.Feature, propelSprite)
                 .SetSharedPool(ActivationTime.BonusAction, PowerPsionicEnergyDice)
                 .SetEffectDescription(effect)
                 .AddToDB();
@@ -671,7 +710,7 @@ internal static class PsionClass
         {
             power = FeatureDefinitionPowerBuilder
                 .Create(name)
-                .SetGuiPresentation(Category.Feature)
+                .SetGuiPresentation(Category.Feature, propelSprite)
                 .SetUsesFixed(ActivationTime.BonusAction)
                 .SetEffectDescription(effect)
                 .AddToDB();

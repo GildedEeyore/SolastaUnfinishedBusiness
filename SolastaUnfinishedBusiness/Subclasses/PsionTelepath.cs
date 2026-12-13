@@ -20,8 +20,11 @@ public sealed class PsionTelepath : AbstractSubclass
 {
     private const string Name = "PsionTelepath";
 
-    // range of the telepathy of a Psion: 30 feet
-    private const int TelepathyRange = 6;
+    // range of the telepathy of a Psion: 30 feet, 60 feet with Potent Thoughts
+    private static int GetTelepathyRange(RulesetCharacter character)
+    {
+        return character.GetSubclassLevel(PsionClass.Class, Name) >= 6 ? 12 : 6;
+    }
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
 
@@ -68,7 +71,7 @@ public sealed class PsionTelepath : AbstractSubclass
 
         var powerBulwarkMind = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}BulwarkMind")
-            .SetGuiPresentation(Category.Feature)
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PsionBulwarkMind", Resources.PsionBulwarkMind, 128))
             .SetSharedPool(ActivationTime.NoCost, PsionClass.PowerPsionicEnergyDice)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -90,12 +93,28 @@ public sealed class PsionTelepath : AbstractSubclass
         featureTelepathicBolstering.AddCustomSubFeatures(
             new TryAlterOutcomeAttackTelepathicBolstering(featureTelepathicBolstering));
 
+        // Potent Thoughts (level 6): telepathy 60 feet and your Intelligence modifier added to Psion cantrip damage
+
+        var featurePotentThoughts = FeatureDefinitionBuilder
+            .Create($"Feature{Name}PotentThoughts")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        featurePotentThoughts.AddCustomSubFeatures(
+            new Feats.ClassFeats.CustomBehaviorFeatPotentSpellcaster(featurePotentThoughts, PsionClass.Class));
+
+        // Scramble Minds (level 14): Confusion for four Psionic Energy Dice
+
+        var powerScrambleMinds = PsionClass.BuildSpellPower(
+            $"Power{Name}ScrambleMinds", SpellDefinitions.Confusion, 4, 1, 6);
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionTelepath, 256))
             .AddFeaturesAtLevel(3, _autoPreparedSpells, featureTelepathicDistraction)
-            .AddFeaturesAtLevel(6, powerBulwarkMind)
+            .AddFeaturesAtLevel(6, powerBulwarkMind, featurePotentThoughts)
             .AddFeaturesAtLevel(10, featureTelepathicBolstering)
+            .AddFeaturesAtLevel(14, powerScrambleMinds)
             .AddToDB();
     }
 
@@ -142,7 +161,7 @@ public sealed class PsionTelepath : AbstractSubclass
                 !helper.IsOppositeSide(attacker.Side) ||
                 !helper.CanReact() ||
                 !helper.CanPerceiveTarget(attacker) ||
-                !helper.IsWithinRange(attacker, TelepathyRange))
+                !helper.IsWithinRange(attacker, GetTelepathyRange(rulesetHelper)))
             {
                 yield break;
             }
@@ -253,7 +272,7 @@ public sealed class PsionTelepath : AbstractSubclass
                 (helper != attacker &&
                  (!helper.CanReact() ||
                   !helper.CanPerceiveTarget(attacker) ||
-                  !helper.IsWithinRange(attacker, TelepathyRange))) ||
+                  !helper.IsWithinRange(attacker, GetTelepathyRange(rulesetHelper)))) ||
                 action.AttackSuccessDelta + DiceMaxValue[(int)PsionClass.GetDieType(rulesetHelper)] < 0)
             {
                 yield break;

@@ -26,3 +26,14 @@ Use the name of the definition the mod manager lists, which is not always the it
 - Feats with ability or damage choices are listed by their group: `FeatGroup<Name>`, not `Feat<Name>Int`.
 - Subclasses use the name passed to `CharacterSubclassDefinitionBuilder.Create(...)`. For Theurgy that is the settings toggle `WizardTheurgy`.
 - Changes to vanilla races or spells (Dragonborn, High Elf, Spare the Dying) have no mod manager entry, so they need nothing.
+
+## Feature selection screens: check the text before shipping
+
+Raw keys such as `UI/&CustomFeatureSelectionTooltipTypePsionicDiscipline` have appeared on the feature selection screen. For any new custom invocation pool (`InvocationPoolTypeCustom.Register("<Pool>")`) or other selection feature, make sure the English translations contain every key the screen builds from the pool name:
+
+- `Screen/&InvocationPool<Pool>Header`
+- `UI/&CustomFeatureSelectionTooltipType<Pool>` (the tooltip sub-title; this one was missed for Psion disciplines)
+- `Feature/&InvocationPool<Pool>Learn{Title,Description}`, the `Learn1`/`Learn2`/... variants for each level where picks are granted, and the `Unlearn` pair if the pool has one
+- `Title` and `Description` for every selectable `CustomInvocation<Name>` and for the feature it grants
+
+Search the translations for each key before building, and mention this check in the report.
