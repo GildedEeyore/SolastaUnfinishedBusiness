@@ -59,7 +59,6 @@ internal static class SubclassEditionContext
         "MartialForceKnight",
         "MartialSpellShield",
         "MartialTactician",
-        "OathOfAncients",
         "PathOfTheSpirits",
         "PatronArchfey",
         "PatronCelestial",
@@ -73,7 +72,7 @@ internal static class SubclassEditionContext
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
-    private static readonly HashSet<string> SubclassesWithFeatureSwap = ["DomainLife", "OathOfDevotion", "PathBerserker"];
+    private static readonly HashSet<string> SubclassesWithFeatureSwap = ["DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -389,6 +388,8 @@ internal static class SubclassEditionContext
 
     private static void BuildFeatureSwaps()
     {
+        BuildAncientsSwap();
+
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
         // Berserker: Retaliation comes at level 10 and Intimidating Presence at level 14 (swapped in 2014)
@@ -463,6 +464,44 @@ internal static class SubclassEditionContext
                     GetOrCreateSwap(devotion).Only2014.Add(unlock);
                 }
             }
+        }
+    }
+
+    // Oath of the Ancients: no Turn the Faithless, and an Aura of Warding with Necrotic, Psychic and Radiant
+    // Resistance. Nature's Wrath (single target) and Elder Champion are still the 2014 versions
+    private static void BuildAncientsSwap()
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>().TryGetElement("OathOfAncients", out var ancients))
+        {
+            return;
+        }
+
+        var swap = GetOrCreateSwap(ancients);
+
+        foreach (var (feature2014, feature2024) in new[]
+                 {
+                     (Subclasses.OathOfAncients.PowerAuraWardingFeature, Subclasses.OathOfAncients.PowerAuraWarding2024),
+                     (Subclasses.OathOfAncients.PowerAuraWarding18Feature,
+                         Subclasses.OathOfAncients.PowerAuraWarding182024)
+                 })
+        {
+            var unlock = ancients.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition == feature2014);
+
+            if (unlock == null)
+            {
+                continue;
+            }
+
+            swap.Only2014.Add(unlock);
+            swap.Only2024.Add(new FeatureUnlockByLevel(feature2024, unlock.Level));
+        }
+
+        var turnFaithless = ancients.FeatureUnlocks
+            .FirstOrDefault(x => x.FeatureDefinition == Subclasses.OathOfAncients.PowerTurnFaithlessFeature);
+
+        if (turnFaithless != null)
+        {
+            swap.Only2014.Add(turnFaithless);
         }
     }
 

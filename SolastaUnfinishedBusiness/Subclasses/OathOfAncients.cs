@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -22,6 +22,13 @@ namespace SolastaUnfinishedBusiness.Subclasses;
 public sealed class OathOfAncients : AbstractSubclass
 {
     private const string Name = "OathOfAncients";
+
+    // used by the 2014 / 2024 subclass edition swap
+    internal static FeatureDefinitionPower PowerAuraWarding2024 { get; private set; }
+    internal static FeatureDefinitionPower PowerAuraWarding182024 { get; private set; }
+    internal static FeatureDefinitionPower PowerTurnFaithlessFeature { get; private set; }
+    internal static FeatureDefinitionPower PowerAuraWardingFeature { get; private set; }
+    internal static FeatureDefinitionPower PowerAuraWarding18Feature { get; private set; }
 
     internal const string ConditionElderChampionName = $"Condition{Name}ElderChampion";
 
@@ -180,6 +187,39 @@ public sealed class OathOfAncients : AbstractSubclass
             .SetConditionForm(conditionAuraWarding, ConditionForm.ConditionOperation.Add)
             .Build();
 
+        // 2024 version: Resistance to Necrotic, Psychic and Radiant damage while in the aura
+        var conditionAuraWarding2024 = ConditionDefinitionBuilder
+            .Create($"Condition{Name}AuraWarding2024")
+            .SetGuiPresentation($"Power{Name}AuraWarding2024", Category.Feature, ConditionDefinitions.ConditionBlessed)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(
+                DamageAffinityNecroticResistance,
+                DamageAffinityPsychicResistance,
+                DamageAffinityRadiantResistance)
+            .AddToDB();
+
+        PowerAuraWarding2024 = FeatureDefinitionPowerBuilder
+            .Create(PowerPaladinAuraOfProtection, $"Power{Name}AuraWarding2024")
+            .SetGuiPresentation(Category.Feature, PowerOathOfDevotionAuraDevotion)
+            .AddToDB();
+
+        PowerAuraWarding2024.EffectDescription.EffectForms[0] = EffectFormBuilder
+            .Create()
+            .SetConditionForm(conditionAuraWarding2024, ConditionForm.ConditionOperation.Add)
+            .Build();
+
+        PowerAuraWarding182024 = FeatureDefinitionPowerBuilder
+            .Create(PowerAuraWarding2024, $"Power{Name}AuraWarding182024")
+            .SetGuiPresentation($"Power{Name}AuraWarding18", Category.Feature)
+            .SetOverriddenPower(PowerAuraWarding2024)
+            .AddToDB();
+
+        PowerAuraWarding182024.EffectDescription.targetParameter = 13;
+
+        PowerTurnFaithlessFeature = powerTurnFaithless;
+        PowerAuraWardingFeature = powerAuraWarding;
+        PowerAuraWarding18Feature = null;
+
         //
         // Level 15
         //
@@ -200,6 +240,7 @@ public sealed class OathOfAncients : AbstractSubclass
             .AddToDB();
 
         powerAuraWarding18.EffectDescription.targetParameter = 13;
+        PowerAuraWarding18Feature = powerAuraWarding18;
 
         //
         // Level 20
