@@ -41,6 +41,7 @@ internal static class ModUi
         "AnstruthHarp",
         "ArcaneVigor",
         "AshardalonStride",
+        "AstralFlood",
         "AuraOfLife",
         "AuraOfPerseverance",
         "AuraOfVitality",

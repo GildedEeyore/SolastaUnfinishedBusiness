@@ -6799,5 +6799,15 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] AstralFlood {
+            get {
+                object obj = ResourceManager.GetObject("AstralFlood", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
     }
 }

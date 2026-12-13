@@ -369,6 +369,8 @@ internal static class SpellsContext
             spellListInventorClass);
         RegisterSpell(AuraOfVitality, 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BlindingSmite, 0, SpellListPaladin);
+        RegisterSpell(BuildAstralFlood(), 0, SpellListBard, SpellListCleric, SpellListSorcerer, SpellListWarlock,
+            SpellListWizard);
         RegisterSpell(BuildBleedingDarkness(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildBoomingStep(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCacophonicShield(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
