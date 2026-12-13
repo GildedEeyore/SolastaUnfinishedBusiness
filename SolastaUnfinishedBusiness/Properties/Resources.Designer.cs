@@ -6809,5 +6809,25 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SummonCelestial {
+            get {
+                object obj = ResourceManager.GetObject("SummonCelestial", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SummonDragon {
+            get {
+                object obj = ResourceManager.GetObject("SummonDragon", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
     }
 }

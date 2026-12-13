@@ -1155,6 +1155,516 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Summon Celestial
+
+    private const string SummonCelestialName = "SummonCelestial";
+
+    internal static SpellDefinition BuildSummonCelestial()
+    {
+        const string NAME = SummonCelestialName;
+
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonCelestial, 128);
+        var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
+
+        var featureRadiantMace = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}RadiantMace")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        featureRadiantMace.AddCustomSubFeatures(new PhysicalAttackFinishedByMeRadiantMace());
+
+        var commonFeatures = new[]
+        {
+            BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove6,
+            FeatureDefinitionMoveModes.MoveModeFly8, FeatureDefinitionSenses.SenseNormalVision,
+            FeatureDefinitionSenses.SenseDarkvision12, FeatureDefinitionDamageAffinitys.DamageAffinityRadiantResistance,
+            FeatureDefinitionConditionAffinitys.ConditionAffinityCharmImmunity,
+            FeatureDefinitionConditionAffinitys.ConditionAffinityFrightenedImmunity
+        };
+
+        var attackBowBase = GetSummonSpiritBaseAttack(MonsterDefinitions.Skeleton_Archer, "Attack_Skeleton_ShortBow");
+        var attackMaceBase = GetSummonSpiritBaseAttack(MonsterDefinitions.Ghoul, "Attack_Ghoul_Claw");
+        var sizeLarge = GetDefinition<CharacterSizeDefinition>("Large");
+
+        var subSpells = new List<SpellDefinition>();
+
+        // RAW the spell's level sets the spirit's stats, so build one spirit per form and slot level
+        for (var level = 5; level <= 9; level++)
+        {
+            var powerHealingTouch = FeatureDefinitionPowerBuilder
+                .Create($"Power{NAME}HealingTouch{level}")
+                .SetGuiPresentation($"Power{NAME}HealingTouch", Category.Feature, sprite)
+                .SetUsesFixed(ActivationTime.Action, RechargeRate.LongRest)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetTargetingData(Side.Ally, RangeType.Touch, 1, TargetType.IndividualsUnique)
+                        .ExcludeCaster()
+                        .SetParticleEffectParameters(CureWounds)
+                        .SetEffectForms(
+                            EffectFormBuilder
+                                .Create()
+                                .SetHealingForm(HealingComputation.Dice, level, DieType.D8, 2, false,
+                                    HealingCap.MaximumHitPoints)
+                                .Build())
+                        .Build())
+                .AddToDB();
+
+            foreach (var form in new[] { "Avenger", "Defender" })
+            {
+                var avenger = form == "Avenger";
+                MonsterAttackDefinition attack;
+
+                if (avenger)
+                {
+                    attack = BuildSummonSpiritAttack(
+                        attackBowBase, $"Attack{NAME}RadiantBow{level}", $"Attack{NAME}RadiantBow",
+                        EffectFormBuilder.DamageForm(DamageTypeRadiant, 2, DieType.D6, 2 + level));
+
+                    // range 600 ft
+                    attack.closeRange = 120;
+                    attack.maxRange = 120;
+                }
+                else
+                {
+                    attack = BuildSummonSpiritAttack(
+                        attackMaceBase, $"Attack{NAME}RadiantMace{level}", $"Attack{NAME}RadiantMace",
+                        EffectFormBuilder.DamageForm(DamageTypeRadiant, 1, DieType.D10, 3 + level));
+                }
+
+                FeatureDefinition[] features = avenger
+                    ? [.. commonFeatures, powerHealingTouch]
+                    : [.. commonFeatures, powerHealingTouch, featureRadiantMace];
+
+                var spirit = MonsterDefinitionBuilder
+                    .Create(MonsterDefinitions.Divine_Avatar, $"{NAME}{form}Spirit{level}")
+                    .SetOrUpdateGuiPresentation($"{NAME}{form}Spirit", Category.Monster)
+                    .SetFeatures(features)
+                    .SetAttackIterations(new MonsterAttackIteration(attack, level / 2))
+                    .SetArmorClass(11 + level + (avenger ? 0 : 2))
+                    .SetAbilityScores(16, 14, 16, 10, 14, 16)
+                    .SetSavingThrowScores()
+                    .SetSkillScores()
+                    .SetStandardHitPoints(40 + (10 * (level - 5)))
+                    .SetAlignment(MonsterDefinitionBuilder.NeutralAlignment)
+                    .SetCharacterFamily("Celestial")
+                    .SetCreatureTags(NAME)
+                    .SetChallengeRating(0)
+                    .NoExperienceGain()
+                    .SetDroppedLootDefinition(null)
+                    .SetFullyControlledWhenAllied(true)
+                    .SetDefaultFaction(FactionDefinitions.Party)
+                    .SetBestiaryEntry(BestiaryDefinitions.BestiaryEntry.None)
+                    .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
+                    .AddToDB();
+
+                if (sizeLarge)
+                {
+                    spirit.SizeDefinition = sizeLarge;
+                }
+
+                var subSpell = SpellDefinitionBuilder
+                    .Create($"{NAME}{form}{level}")
+                    .SetGuiPresentation($"{NAME}{form}", Category.Spell, sprite)
+                    .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+                    .SetSpellLevel(5)
+                    .SetCastingTime(ActivationTime.Action)
+                    .SetMaterialComponent(MaterialComponentType.Mundane)
+                    .SetSomaticComponent(true)
+                    .SetVerboseComponent(true)
+                    .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+                    .SetRequiresConcentration(true)
+                    .SetEffectDescription(
+                        EffectDescriptionBuilder
+                            .Create()
+                            .SetDurationData(DurationType.Hour, 1)
+                            // 90 feet
+                            .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                            .SetEffectForms(
+                                EffectFormBuilder
+                                    .Create()
+                                    .SetSummonCreatureForm(1, spirit.Name)
+                                    .Build())
+                            .SetParticleEffectParameters(ConjureElemental)
+                            .Build())
+                    .AddCustomSubFeatures(new PowerOrSpellFinishedByMeSummonSpirit(conditionAttackRoll))
+                    .AddToDB();
+
+                UpcastConjureElementalAndFey.RegisterSlotLevelSubspell(subSpell, level);
+
+                subSpells.Add(subSpell);
+            }
+        }
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(5)
+            .SetCastingTime(ActivationTime.Action)
+            // RAW requires a reliquary worth 500+ GP; no buyable item matches, so a pouch or focus is enough
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+
+        return spell;
+    }
+
+    // Radiant Mace: the chosen creature gains 1d10 temporary hit points
+    private sealed class PhysicalAttackFinishedByMeRadiantMace : IPhysicalAttackFinishedByMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                attackMode?.SourceDefinition is not MonsterAttackDefinition monsterAttack ||
+                !monsterAttack.Name.StartsWith($"Attack{SummonCelestialName}RadiantMace"))
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            // the spirit or another creature it can see within 10 feet of the target: the one in most need
+            var candidates = (Gui.Battle?.AllContenders ?? [attacker])
+                .Where(x =>
+                    x.Side == attacker.Side &&
+                    x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                    (x == attacker || (x.IsWithinRange(defender, 2) && attacker.CanPerceiveTarget(x))))
+                .OrderBy(x => x.RulesetCharacter.CurrentHitPoints)
+                .ToList();
+
+            var chosen = candidates.FirstOrDefault() ?? attacker;
+            var roll = rulesetAttacker.RollDie(DieType.D10, RollContext.None, false, AdvantageType.None, out _, out _);
+
+            chosen.RulesetCharacter.ReceiveTemporaryHitPoints(
+                roll, DurationType.UntilLongRest, 0, TurnOccurenceType.StartOfTurn, rulesetAttacker.Guid);
+        }
+    }
+
+    #endregion
+
+    #region Summon Dragon
+
+    private const string SummonDragonName = "SummonDragon";
+    private const string ConditionSummonDragonSaveDCName = $"Condition{SummonDragonName}SaveDC";
+
+    internal static SpellDefinition BuildSummonDragon()
+    {
+        const string NAME = SummonDragonName;
+
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonDragon, 128);
+        var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
+
+        // amount is the caster's spell save DC, used by Breath Weapon
+        var conditionSaveDC = ConditionDefinitionBuilder
+            .Create(ConditionSummonDragonSaveDCName)
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        var commonFeatures = new[]
+        {
+            BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove6,
+            FeatureDefinitionMoveModes.MoveModeFly12, FeatureDefinitionSenses.SenseDarkvision12,
+            FeatureDefinitionSenses.SenseBlindSight6,
+            FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
+            FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
+            FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
+            FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
+            FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+            FeatureDefinitionConditionAffinitys.ConditionAffinityCharmImmunity,
+            FeatureDefinitionConditionAffinitys.ConditionAffinityFrightenedImmunity,
+            FeatureDefinitionConditionAffinitys.ConditionAffinityPoisonImmunity
+        };
+
+        // Solasta has no swim speed, and the base dragons are the closest models to each type
+        var types = new (string Type, string DamageType, FeatureDefinitionDamageAffinity Resistance,
+            string BaseMonster, SpellDefinition Particle)[]
+            {
+                ("Acid", DamageTypeAcid, FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
+                    "Young_BlackDragon", AcidArrow),
+                ("Cold", DamageTypeCold, FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
+                    "WhiteDragon_MonsterDefinition", ConeOfCold),
+                ("Fire", DamageTypeFire, FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
+                    "FeralDragon_Red", BurningHands),
+                ("Lightning", DamageTypeLightning,
+                    FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance, "Young_GreenDragon",
+                    LightningBolt),
+                ("Poison", DamageTypePoison, FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+                    "FeralDragon_Green", PoisonSpray)
+            };
+
+        var sizeLarge = GetDefinition<CharacterSizeDefinition>("Large");
+        var subSpells = new List<SpellDefinition>();
+
+        foreach (var (type, damageType, resistance, baseMonsterName, particle) in types)
+        {
+            var baseMonster = GetDefinition<MonsterDefinition>(baseMonsterName);
+
+            var powerBreathWeapon = FeatureDefinitionPowerBuilder
+                .Create($"Power{NAME}BreathWeapon{type}")
+                .SetGuiPresentation($"Power{NAME}BreathWeapon{type}", Category.Feature, sprite)
+                .SetUsesFixed(ActivationTime.Action)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        // 30 foot cone
+                        .SetTargetingData(Side.All, RangeType.Self, 0, TargetType.Cone, 6)
+                        .ExcludeCaster()
+                        .SetSavingThrowData(
+                            false, AttributeDefinitions.Dexterity, false, EffectDifficultyClassComputation.FixedValue)
+                        .SetParticleEffectParameters(particle)
+                        .SetEffectForms(
+                            EffectFormBuilder
+                                .Create()
+                                .SetDamageForm(damageType, 2, DieType.D6)
+                                .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                                .Build())
+                        .Build())
+                .AddToDB();
+
+            powerBreathWeapon.AddCustomSubFeatures(new ModifyEffectDescriptionBreathWeapon(powerBreathWeapon));
+
+            var conditionSharedResistance = ConditionDefinitionBuilder
+                .Create($"Condition{NAME}SharedResistance{type}")
+                .SetGuiPresentation(Category.Condition)
+                .SetPossessive()
+                .SetFeatures(resistance)
+                .AddToDB();
+
+            var rendBase = baseMonster.AttackIterations[0].MonsterAttackDefinition;
+
+            for (var level = 5; level <= 9; level++)
+            {
+                var attack = BuildSummonSpiritAttack(
+                    rendBase, $"Attack{NAME}Rend{type}{level}", $"Attack{NAME}Rend",
+                    EffectFormBuilder.DamageForm(DamageTypePiercing, 1, DieType.D6, 4 + level));
+
+                // reach 10 ft
+                attack.reachRange = 2;
+
+                var spirit = MonsterDefinitionBuilder
+                    .Create(baseMonster, $"{NAME}{type}Spirit{level}")
+                    .SetOrUpdateGuiPresentation($"{NAME}{type}Spirit", Category.Monster)
+                    .SetFeatures([.. commonFeatures, powerBreathWeapon])
+                    .SetAttackIterations(new MonsterAttackIteration(attack, level / 2))
+                    .SetArmorClass(14 + level)
+                    .SetAbilityScores(19, 14, 17, 10, 14, 14)
+                    .SetSavingThrowScores()
+                    .SetSkillScores()
+                    .SetStandardHitPoints(50 + (10 * (level - 5)))
+                    .SetAlignment(MonsterDefinitionBuilder.NeutralAlignment)
+                    .SetCharacterFamily(CharacterFamilyDefinitions.Dragon.Name)
+                    .SetCreatureTags(NAME)
+                    .SetChallengeRating(0)
+                    .NoExperienceGain()
+                    .SetDroppedLootDefinition(null)
+                    .SetFullyControlledWhenAllied(true)
+                    .SetDefaultFaction(FactionDefinitions.Party)
+                    .SetBestiaryEntry(BestiaryDefinitions.BestiaryEntry.None)
+                    .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
+                    .AddToDB();
+
+                if (sizeLarge)
+                {
+                    spirit.SizeDefinition = sizeLarge;
+                }
+
+                var subSpell = SpellDefinitionBuilder
+                    .Create($"{NAME}{type}{level}")
+                    .SetGuiPresentation($"{NAME}{type}", Category.Spell, sprite)
+                    .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+                    .SetSpellLevel(5)
+                    .SetCastingTime(ActivationTime.Action)
+                    .SetMaterialComponent(MaterialComponentType.Mundane)
+                    .SetSomaticComponent(true)
+                    .SetVerboseComponent(true)
+                    .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+                    .SetRequiresConcentration(true)
+                    .SetEffectDescription(
+                        EffectDescriptionBuilder
+                            .Create()
+                            .SetDurationData(DurationType.Hour, 1)
+                            // 60 feet
+                            .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.Position)
+                            .SetEffectForms(
+                                EffectFormBuilder
+                                    .Create()
+                                    .SetSummonCreatureForm(1, spirit.Name)
+                                    .Build())
+                            .SetParticleEffectParameters(ConjureElemental)
+                            .Build())
+                    .AddCustomSubFeatures(
+                        new PowerOrSpellFinishedByMeSummonDragon(
+                            conditionAttackRoll, conditionSaveDC, conditionSharedResistance))
+                    .AddToDB();
+
+                UpcastConjureElementalAndFey.RegisterSlotLevelSubspell(subSpell, level);
+
+                subSpells.Add(subSpell);
+            }
+        }
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(5)
+            .SetCastingTime(ActivationTime.Action)
+            // RAW requires an engraved object worth 500+ GP; no buyable item matches, so a pouch or focus is enough
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.Position)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+
+        return spell;
+    }
+
+    private sealed class ModifyEffectDescriptionBreathWeapon(FeatureDefinitionPower powerBreathWeapon)
+        : IModifyEffectDescription, IPowerOrSpellInitiatedByMe
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition == powerBreathWeapon;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.fixedSavingThrowDifficultyClass = GetDC(character);
+
+            return effectDescription;
+        }
+
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.ActionParams.activeEffect is RulesetEffectPower rulesetEffectPower)
+            {
+                rulesetEffectPower.usablePower.saveDC = GetDC(action.ActingCharacter.RulesetCharacter);
+            }
+
+            yield break;
+        }
+
+        private static int GetDC(RulesetCharacter character)
+        {
+            // the caster's spell save DC is stored on the spirit when it is summoned
+            return character.TryGetConditionOfCategoryAndType(
+                AttributeDefinitions.TagEffect, ConditionSummonDragonSaveDCName, out var activeCondition)
+                ? activeCondition.Amount
+                : 13;
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeSummonDragon(
+        // ReSharper disable once SuggestBaseTypeForParameterInConstructor
+        ConditionDefinition conditionAttackRoll,
+        // ReSharper disable once SuggestBaseTypeForParameterInConstructor
+        ConditionDefinition conditionSaveDC,
+        // ReSharper disable once SuggestBaseTypeForParameterInConstructor
+        ConditionDefinition conditionSharedResistance) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action is not CharacterActionCastSpell actionCastSpell || action.Countered || action.ExecutionFailed)
+            {
+                yield break;
+            }
+
+            var activeSpell = actionCastSpell.ActiveSpell;
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+            var saveDC = activeSpell.SpellRepertoire?.SaveDC ??
+                         rulesetCaster.SpellRepertoires.Select(x => x.SaveDC).DefaultIfEmpty(10).Max();
+
+            foreach (var rulesetSpirit in EffectHelpers.GetSummonedCreatures(activeSpell))
+            {
+                rulesetSpirit.InflictCondition(
+                    conditionAttackRoll.Name,
+                    DurationType.Permanent,
+                    0,
+                    TurnOccurenceType.EndOfTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name,
+                    1,
+                    conditionAttackRoll.Name,
+                    activeSpell.MagicAttackBonus,
+                    0,
+                    0);
+
+                rulesetSpirit.InflictCondition(
+                    conditionSaveDC.Name,
+                    DurationType.Permanent,
+                    0,
+                    TurnOccurenceType.EndOfTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name,
+                    1,
+                    conditionSaveDC.Name,
+                    saveDC,
+                    0,
+                    0);
+            }
+
+            // Shared Resistances: the caster resists the chosen damage type until the spell ends
+            rulesetCaster.InflictCondition(
+                conditionSharedResistance.Name,
+                DurationType.Hour,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCaster.Guid,
+                rulesetCaster.CurrentFaction.Name,
+                1,
+                conditionSharedResistance.Name,
+                0,
+                0,
+                0);
+
+            if (rulesetCaster.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionSharedResistance.Name, out var activeCondition))
+            {
+                activeSpell.TrackCondition(
+                    rulesetCaster, rulesetCaster.Guid, rulesetCaster, rulesetCaster.Guid, activeCondition,
+                    AttributeDefinitions.TagEffect);
+            }
+        }
+    }
+
+    #endregion
+
     #region Telekinesis
 
     internal const string ConditionTelekinesisRestrainedName = "ConditionTelekinesisRestrained";

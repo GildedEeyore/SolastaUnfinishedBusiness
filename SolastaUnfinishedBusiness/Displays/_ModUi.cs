@@ -495,6 +495,8 @@ internal static class ModUi
         "SteelWhirlwind",
         "StormwalkersCloak",
         "StrikeWithTheWind",
+        "SummonCelestial",
+        "SummonDragon",
         "SummonElemental",
         "SummonUndead",
         "SunBlade",
