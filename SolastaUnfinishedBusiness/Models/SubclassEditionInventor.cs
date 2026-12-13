@@ -38,9 +38,19 @@ internal static class SubclassEditionInventor
 
     internal static T Find<T>(string name) where T : BaseDefinition
     {
-        if (DatabaseRepository.GetDatabase<T>().TryGetElement(name, out var definition))
+        // some definition types (e.g. FeatureDefinitionPowerUseModifier) have no database of their own
+        var database = DatabaseRepository.GetDatabase<T>();
+
+        if (database != null && database.TryGetElement(name, out var definition))
         {
             return definition;
+        }
+
+        if (typeof(FeatureDefinition).IsAssignableFrom(typeof(T)) &&
+            DatabaseRepository.GetDatabase<FeatureDefinition>().TryGetElement(name, out var feature) &&
+            feature is T typed)
+        {
+            return typed;
         }
 
         Main.Error($"SubclassEditionInventor: {typeof(T).Name} {name} not found.");
