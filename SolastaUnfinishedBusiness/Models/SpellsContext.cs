@@ -486,7 +486,6 @@ internal static class SpellsContext
         RegisterSpell(BuildTimeStop(), 0, SpellListWizard, SpellListSorcerer);
         RegisterSpell(BuildShapechange(), 0, SpellListDruid, SpellListWizard);
         RegisterSpell(BuildWeird(), 0, SpellListWarlock, SpellListWizard);
-        RegisterSpell(BuildWish(), 0, SpellListSorcerer, SpellListWizard);
 
         // Forgotten Realms: Heroes of Faerun and D&D Beyond Drops
         RegisterSpell(BuildSpellfireFlare(), 0, SpellListSorcerer, SpellListWizard);
@@ -507,6 +506,9 @@ internal static class SpellsContext
         RegisterSpell(BuildWavesOfExhaustion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildIronBody(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildAuraOfEvasion(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+
+        // Wish copies other spells, so it is built after them
+        RegisterSpell(BuildWish(), 0, SpellListSorcerer, SpellListWizard);
 
         Spells = [.. Spells.OrderBy(x => x.SpellLevel).ThenBy(x => x.FormatTitle())];
 

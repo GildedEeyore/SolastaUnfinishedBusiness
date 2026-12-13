@@ -638,37 +638,37 @@ internal static partial class SpellBuilders
 
     #region Wish
 
-    // vanilla spells of level 8 or lower that Wish can duplicate
+    // the spells that Wish can duplicate, in the order chosen for the mod. Names that don't exist are skipped
     private static readonly string[] WishDuplicableSpells =
     [
-        "Banishment",
-            "Blight",
-            "CircleOfDeath",
-            "ChainLightning",
-            "ConeOfCold",
-            "DelayedBlastFireball",
-            "Disintegrate",
-            "DominatePerson",
-            "Earthquake",
-            "Feeblemind",
-            "FingerOfDeath",
-            "FireStorm",
-            "Fireball",
-            "GlobeOfInvulnerability",
-            "GreaterRestoration",
-            "Haste",
-            "Heal",
-            "HoldMonster",
-            "IncendiaryCloud",
-            "MassCureWounds",
-            "Maze",
-            "PowerWordStun",
-            "PrismaticSpray",
-            "Regenerate",
-            "Resurrection",
-            "Stoneskin",
-            "Sunburst",
-            "WallOfForce"
+        "Maze",
+        "Forcecage",
+        "WallOfForce",
+        "FracturedAwareness",
+        "ReverseGravity",
+        "MassSuggestion",
+        "OttosIrresistibleDance",
+        "Befuddlement",
+        "SynapticStatic",
+        "HolyAura",
+        "HolyStarOfMystra",
+        "AuraOfEvasion",
+        "IronBody",
+        "Heal",
+        "MassCureWounds",
+        "GreaterRestoration",
+        "MindBlank",
+        "GlobeOfInvulnerability",
+        "DraconicTransformation",
+        "Dirge",
+        "IncendiaryCloud",
+        "Sunburst",
+        "ConjureCelestial",
+        "CrownOfStars",
+        "LightningRing",
+        "WavesOfExhaustion",
+        "Disintegrate",
+        "PowerWordStun"
     ];
 
     internal static SpellDefinition BuildWish()
@@ -680,32 +680,36 @@ internal static partial class SpellBuilders
 
         foreach (var spellName in WishDuplicableSpells)
         {
-            if (!spellDatabase.TryGetElement(spellName, out var source) ||
-                source.SpellLevel is < 1 or > 8 ||
-                source.SubspellsList.Count > 0)
+            if (!spellDatabase.TryGetElement(spellName, out var parent) || parent.SpellLevel is < 1 or > 8)
             {
                 continue;
             }
 
-            // the duplicated spell takes effect as if cast at its own level: no upcasting from the 9th level slot
-            var effectDescription = EffectDescriptionBuilder
-                .Create(source.EffectDescription)
-                .SetEffectAdvancement(EffectIncrementMethod.None)
-                .Build();
+            // a spell with sub-spells (Holy Star of Mystra, Conjure Celestial) is offered as one copy per sub-spell
+            var sources = parent.SubspellsList.Count > 0 ? parent.SubspellsList.ToArray() : [parent];
 
-            var subSpell = SpellDefinitionBuilder
-                .Create(source, $"{NAME}{spellName}")
-                .SetGuiPresentation(Category.Spell, source.GuiPresentation.SpriteReference)
-                .SetCastingTime(ActivationTime.Action)
-                // no requirements to cast the duplicated spell, including costly components
-                .SetMaterialComponent(MaterialComponentType.None)
-                .SetSomaticComponent(false)
-                .SetVerboseComponent(true)
-                .SetEffectDescription(effectDescription)
-                .AddToDB();
+            foreach (var source in sources)
+            {
+                // the duplicated spell takes effect as if cast at its own level: no upcasting from the 9th level slot
+                var effectDescription = EffectDescriptionBuilder
+                    .Create(source.EffectDescription)
+                    .SetEffectAdvancement(EffectIncrementMethod.None)
+                    .Build();
 
-            subSpell.GuiPresentation.description = source.GuiPresentation.Description;
-            subSpells.Add(subSpell);
+                var subSpell = SpellDefinitionBuilder
+                    .Create(source, $"{NAME}{source.Name}")
+                    .SetGuiPresentation(Category.Spell, source.GuiPresentation.SpriteReference)
+                    .SetCastingTime(ActivationTime.Action)
+                    // no requirements to cast the duplicated spell, including costly components
+                    .SetMaterialComponent(MaterialComponentType.None)
+                    .SetSomaticComponent(false)
+                    .SetVerboseComponent(true)
+                    .SetEffectDescription(effectDescription)
+                    .AddToDB();
+
+                subSpell.GuiPresentation.description = source.GuiPresentation.Description;
+                subSpells.Add(subSpell);
+            }
         }
 
         var spell = SpellDefinitionBuilder
