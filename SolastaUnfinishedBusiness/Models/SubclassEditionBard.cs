@@ -28,6 +28,35 @@ internal static class SubclassEditionBard
                0;
     }
 
+    private static void AddAttackRollModifier(
+        ActionModifier actionModifier, FeatureDefinition feature, int value, RuleDefinitions.DieType dieType)
+    {
+        actionModifier.AttackRollModifier += value;
+        actionModifier.AttacktoHitTrends.Add(
+            new RuleDefinitions.TrendInfo(value, RuleDefinitions.FeatureSourceType.CharacterFeature, feature.Name, feature)
+            {
+                dieType = dieType, dieFlag = RuleDefinitions.TrendInfoDieFlag.None
+            });
+    }
+
+    private static void AddAbilityCheckModifier(
+        AbilityCheckData abilityCheckData, FeatureDefinition feature, int value, RuleDefinitions.DieType dieType)
+    {
+        var modifier = abilityCheckData.AbilityCheckActionModifier;
+
+        if (modifier == null)
+        {
+            return;
+        }
+
+        modifier.AbilityCheckModifier += value;
+        modifier.AbilityCheckModifierTrends.Add(
+            new RuleDefinitions.TrendInfo(value, RuleDefinitions.FeatureSourceType.CharacterFeature, feature.Name, feature)
+            {
+                dieType = dieType, dieFlag = RuleDefinitions.TrendInfoDieFlag.None
+            });
+    }
+
     private static void SpendBardicInspiration(GameLocationCharacter helper)
     {
         var rulesetHelper = helper.RulesetCharacter;
@@ -111,6 +140,9 @@ internal static class SubclassEditionBard
 
                 action.AttackSuccessDelta -= dieRoll;
 
+                // the attack flow rolls the outcome again from the modifier, so the die must be part of it
+                AddAttackRollModifier(actionModifier, Feature, -dieRoll, dieType);
+
                 if (action.AttackSuccessDelta < 0)
                 {
                     action.AttackRollOutcome = RollOutcome.Failure;
@@ -169,6 +201,7 @@ internal static class SubclassEditionBard
                 var dieRoll = RollDie(dieType, AdvantageType.None, out _, out _);
 
                 abilityCheckData.AbilityCheckSuccessDelta -= dieRoll;
+                AddAbilityCheckModifier(abilityCheckData, Feature, -dieRoll, dieType);
                 abilityCheckData.AbilityCheckRollOutcome = abilityCheckData.AbilityCheckSuccessDelta >= 0
                     ? RollOutcome.Success
                     : RollOutcome.Failure;
@@ -251,6 +284,7 @@ internal static class SubclassEditionBard
                 var dieRoll = RollDie(dieType, AdvantageType.None, out _, out _);
 
                 action.AttackSuccessDelta += dieRoll;
+                AddAttackRollModifier(actionModifier, Feature, dieRoll, dieType);
 
                 var success = action.AttackSuccessDelta >= 0;
 
@@ -310,6 +344,7 @@ internal static class SubclassEditionBard
                 var dieRoll = RollDie(dieType, AdvantageType.None, out _, out _);
 
                 abilityCheckData.AbilityCheckSuccessDelta += dieRoll;
+                AddAbilityCheckModifier(abilityCheckData, Feature, dieRoll, dieType);
 
                 var success = abilityCheckData.AbilityCheckSuccessDelta >= 0;
 

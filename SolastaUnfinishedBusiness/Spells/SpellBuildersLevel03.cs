@@ -2860,13 +2860,6 @@ internal static partial class SpellBuilders
 
         var sprite = Sprites.GetSprite(NAME, Resources.ChillingFog, 128);
 
-        var damageAffinityFireResistance = FeatureDefinitionDamageAffinityBuilder
-            .Create($"DamageAffinity{NAME}FireResistance")
-            .SetGuiPresentationNoContent(true)
-            .SetDamageAffinityType(DamageAffinityType.Resistance)
-            .SetDamageType(DamageTypeFire)
-            .AddToDB();
-
         // creatures that can't see through the fog get the vanilla Heavily Obscured features
         var conditionObscured = ConditionDefinitionBuilder
             .Create(ConditionDefinitions.ConditionHeavilyObscured, $"Condition{NAME}Obscured")
@@ -2880,7 +2873,7 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionProtectedFromEnergyCold)
             .SetConditionType(ConditionType.Neutral)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            .SetFeatures(damageAffinityFireResistance)
+            .SetFeatures(FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance)
             .AddToDB();
 
         conditionChillingFog.AddCustomSubFeatures(new CustomBehaviorChillingFog(conditionObscured));
