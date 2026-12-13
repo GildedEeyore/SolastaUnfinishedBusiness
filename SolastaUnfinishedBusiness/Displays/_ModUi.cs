@@ -534,6 +534,7 @@ internal static class ModUi
         "SwordStorm",
         "SylunesViper",
         "SynapticStatic",
+        "TashasBubblingCauldron",
         "Telekinesis",
         "TelekineticCrush",
         "TelekineticFling",

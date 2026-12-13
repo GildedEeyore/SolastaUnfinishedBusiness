@@ -4,6 +4,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Validators;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
@@ -31,6 +32,16 @@ public sealed class InnovationAlchemist : AbstractSubclass
 
     private static FeatureDefinitionPower _powerElixirPool;
 
+    // an Artificer spell is on the Artificer spell list or granted by the Alchemist
+    private static bool IsArtificerSpell(SpellDefinition spell)
+    {
+        return InventorClass.SpellList.ContainsSpell(spell) ||
+               (_autoPreparedSpells != null &&
+                _autoPreparedSpells.AutoPreparedSpellsGroups.Any(x => x.SpellsList.Contains(spell)));
+    }
+
+    private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
+
     public InnovationAlchemist()
     {
         //
@@ -50,6 +61,8 @@ public sealed class InnovationAlchemist : AbstractSubclass
             .AddPreparedSpellGroup(13, DeathWard, SpellsContext.VitriolicSphere)
             .AddPreparedSpellGroup(17, CloudKill, RaiseDead)
             .AddToDB();
+
+        _autoPreparedSpells = autoPreparedSpells;
 
         // Tools of the Trade (Alchemist's Supplies do not exist in the game: only the Herbalism Kit)
 
@@ -100,7 +113,16 @@ public sealed class InnovationAlchemist : AbstractSubclass
         // LEVEL 15
         //
 
-        // Chemical Mastery (Tasha's Bubbling Cauldron does not exist in the game: skipped)
+        // Chemical Mastery: Conjured Cauldron casts Tasha's Bubbling Cauldron without a slot, once per long rest
+        var powerConjuredCauldron = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}ConjuredCauldron")
+            .SetGuiPresentation(Category.Feature, SpellsContext.TashasBubblingCauldron)
+            .SetUsesFixed(ActivationTime.Action, RechargeRate.LongRest)
+            .SetEffectDescription(EffectDescriptionBuilder.Create(SpellsContext.TashasBubblingCauldron).Build())
+            .AddCustomSubFeatures(
+                // required as in a feature set
+                ClassHolder.Inventor)
+            .AddToDB();
 
         var featureAlchemicalEruption = FeatureDefinitionBuilder
             .Create($"Feature{Name}AlchemicalEruption")
@@ -115,6 +137,7 @@ public sealed class InnovationAlchemist : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
                 featureAlchemicalEruption,
+                powerConjuredCauldron,
                 FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
                 FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
                 FeatureDefinitionConditionAffinitys.ConditionAffinityPoisonImmunity)
@@ -164,15 +187,26 @@ public sealed class InnovationAlchemist : AbstractSubclass
 
     private static FeatureDefinitionFeatureSet BuildExperimentalElixir()
     {
+        // each use creates an elixir whose effect is rolled on the Experimental Elixir table (1d6), choosing the
+        // effect on a 6, and gives it to the creature touched
         _powerElixirPool = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}ExperimentalElixir")
             .SetGuiPresentation(Category.Feature, Heal)
             .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest, 1, 0)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Touch, 0, TargetType.IndividualsUnique)
+                    .Build())
             .AddToDB();
 
         _powerElixirPool.AddCustomSubFeatures(
+            // required as in a feature set
+            ClassHolder.Inventor,
             HasModifiedUses.Marker,
-            new ElixirPoolAmount(_powerElixirPool));
+            new ElixirPoolAmount(_powerElixirPool),
+            new PowerOrSpellFinishedByMeElixir(true));
 
         var sprite = Heal;
 
@@ -247,48 +281,44 @@ public sealed class InnovationAlchemist : AbstractSubclass
         powerBoldness.AddCustomSubFeatures(new ModifyEffectDescriptionElixir("Boldness", null));
         powerFlight.AddCustomSubFeatures(new ModifyEffectDescriptionElixir("Flight", flight));
 
-        var subPowers = new List<FeatureDefinitionPower>
-        {
-            powerHealing, powerSwiftness, powerResilience, powerBoldness, powerFlight
-        };
+        _elixirPowers = [powerHealing, powerSwiftness, powerResilience, powerBoldness, powerFlight];
 
-        PowerBundle.RegisterPowerBundle(_powerElixirPool, false, subPowers);
-
-        // Creating Additional Elixirs: expend a spell slot to regain one use
+        // Creating Additional Elixirs: expend a spell slot to create another elixir, choosing its effect
         var powerAdditionalElixir = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}AdditionalElixir")
             .SetGuiPresentation(Category.Feature, Heal)
             .SetUsesFixed(ActivationTime.Action)
+            .SetShowCasting(false)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetTargetingData(Side.Ally, RangeType.Touch, 0, TargetType.IndividualsUnique)
                     .Build())
             .AddCustomSubFeatures(
                 // required as in a feature set
                 ClassHolder.Inventor,
-                new ValidatorsValidatePowerUse(c =>
-                    LowestSlot(c) > 0 &&
-                    c.GetRemainingUsesOfPower(PowerProvider.Get(_powerElixirPool, c)) <
-                    c.GetMaxUsesOfPower(PowerProvider.Get(_powerElixirPool, c))),
-                new PowerOrSpellFinishedByMeAdditionalElixir())
+                new ValidatorsValidatePowerUse(c => LowestSlot(c) > 0),
+                new PowerOrSpellFinishedByMeElixir(false))
             .AddToDB();
 
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ExperimentalElixir")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(_powerElixirPool, powerAdditionalElixir)
-            .AddFeatureSet(subPowers.Cast<FeatureDefinition>().ToArray())
             .AddToDB();
     }
 
-    private static FeatureDefinitionPowerSharedPool BuildElixirPower(
+    private static FeatureDefinitionPower[] _elixirPowers;
+
+    // the effect of an elixir, applied to the creature that drinks it
+    private static FeatureDefinitionPower BuildElixirPower(
         string effect, BaseDefinition icon, EffectForm form)
     {
-        return FeatureDefinitionPowerSharedPoolBuilder
+        return FeatureDefinitionPowerBuilder
             .Create($"Power{Name}Elixir{effect}")
-            .SetGuiPresentation(Category.Feature, icon)
-            .SetSharedPool(ActivationTime.BonusAction, _powerElixirPool)
+            .SetGuiPresentation(Category.Feature, icon, hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
@@ -296,8 +326,6 @@ public sealed class InnovationAlchemist : AbstractSubclass
                     .SetTargetingData(Side.Ally, RangeType.Touch, 0, TargetType.IndividualsUnique)
                     .SetEffectForms(form)
                     .Build())
-            // required as in a feature set
-            .AddCustomSubFeatures(ClassHolder.Inventor)
             .AddToDB();
     }
 
@@ -364,21 +392,65 @@ public sealed class InnovationAlchemist : AbstractSubclass
         }
     }
 
-    private sealed class PowerOrSpellFinishedByMeAdditionalElixir : IPowerOrSpellFinishedByMe
+    private sealed class PowerOrSpellFinishedByMeElixir(bool random) : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
-            var character = action.ActingCharacter.RulesetCharacter;
-            var repertoire = character.GetClassSpellRepertoire(InventorClass.Class);
-            var level = LowestSlot(character);
+            var caster = action.ActingCharacter;
+            var rulesetCaster = caster.RulesetCharacter;
+            var target = action.ActionParams.TargetCharacters.FirstOrDefault() ?? caster;
 
-            if (repertoire == null || level == 0)
+            if (!random)
             {
-                yield break;
+                // the extra elixir costs a spell slot
+                var repertoire = rulesetCaster.GetClassSpellRepertoire(InventorClass.Class);
+                var level = LowestSlot(rulesetCaster);
+
+                if (repertoire == null || level == 0)
+                {
+                    yield break;
+                }
+
+                repertoire.SpendSpellSlot(level);
             }
 
-            repertoire.SpendSpellSlot(level);
-            character.UpdateUsageForPower(PowerProvider.Get(_powerElixirPool, character), -1);
+            // Experimental Elixir table: 1d6, a 6 lets you choose the effect
+            var index = -1;
+
+            if (random)
+            {
+                var roll = rulesetCaster.RollDie(DieType.D6, RollContext.None, false, AdvantageType.None, out _, out _);
+
+                if (roll < 6)
+                {
+                    index = roll - 1;
+                }
+            }
+
+            if (index < 0)
+            {
+                var chosen = -1;
+                var labels = new[] { "Healing", "Swiftness", "Resilience", "Boldness", "Flight" };
+
+                yield return caster.MyReactToSelectOption(
+                    caster,
+                    "AlchemistElixir",
+                    "CustomReactionAlchemistElixirDescription".Localized(Category.Reaction),
+                    labels.Select(x => (Gui.Localize($"Feature/&Power{Name}Elixir{x}Title"), true)).ToList(),
+                    option => chosen = option);
+
+                if (chosen < 0)
+                {
+                    // the elixir is not wasted: Healing is the default
+                    chosen = 0;
+                }
+
+                index = chosen;
+            }
+
+            var power = _elixirPowers[index];
+
+            caster.MyExecuteActionPowerNoCost(PowerProvider.Get(power, rulesetCaster), target);
         }
     }
 
@@ -399,17 +471,6 @@ public sealed class InnovationAlchemist : AbstractSubclass
         {
             var level = InventorLevel(character);
             var tier = level >= 15 ? 2 : level >= 9 ? 1 : 0;
-
-            // Restorative Reagents: the elixir also grants 2d6 + Intelligence modifier temporary hit points
-            if (level >= 9 &&
-                effectDescription.EffectForms.All(x => x.FormType != EffectForm.EffectFormType.TemporaryHitPoints))
-            {
-                effectDescription.EffectForms.Add(
-                    EffectFormBuilder
-                        .Create()
-                        .SetTempHpForm(IntelligenceModifier(character), DieType.D6, 2)
-                        .Build());
-            }
 
             switch (effect)
             {
@@ -465,7 +526,8 @@ public sealed class InnovationAlchemist : AbstractSubclass
     {
         public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
         {
-            return definition is SpellDefinition &&
+            return definition is SpellDefinition spell &&
+                   IsArtificerSpell(spell) &&
                    character?.GetOriginalHero() is { } hero &&
                    hero.GetSubclassLevel(InventorClass.Class, Name) >= 5;
         }
@@ -526,6 +588,7 @@ public sealed class InnovationAlchemist : AbstractSubclass
         {
             if (rulesetEffect is not RulesetEffectSpell spell ||
                 spell.SpellRepertoire?.SpellCastingClass != InventorClass.Class ||
+                !IsArtificerSpell(spell.SpellDefinition) ||
                 !attacker.OncePerTurnIsValid(feature.Name) ||
                 !actualEffectForms.Any(x =>
                     x.FormType == EffectForm.EffectFormType.Damage &&

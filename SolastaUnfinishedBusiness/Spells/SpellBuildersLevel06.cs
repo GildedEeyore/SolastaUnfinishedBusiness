@@ -1281,6 +1281,131 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    #region Tasha's Bubbling Cauldron
+
+    // The cauldron itself can't be placed in the world, so its effect is a condition on the caster that grants the
+    // potion withdrawals (bonus action, shared pool of uses equal to the spellcasting ability modifier, minimum 1).
+    // The cauldron disappears (the condition ends) when the last potion is withdrawn
+    internal static SpellDefinition BuildTashasBubblingCauldron()
+    {
+        const string NAME = "TashasBubblingCauldron";
+
+        var sprite = Sprites.GetSprite(NAME, Resources.TashasBubblingCauldron, 128);
+
+        var pool = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}Pool")
+            .SetGuiPresentation($"Power{NAME}", Category.Feature, sprite, hidden: true)
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest, 1, 0)
+            .AddToDB();
+
+        var features = new List<FeatureDefinition> { pool };
+
+        // Common and Uncommon potions available in the game
+        var powerDb = DatabaseRepository.GetDatabase<FeatureDefinitionPower>();
+        var potions = new[]
+        {
+            ("Healing", powerDb.GetElement("PowerFunctionPotionOfHealing")),
+            ("GreaterHealing", powerDb.GetElement("PowerFunctionPotionOfGreaterHealing")),
+            ("Climbing", powerDb.GetElement("PowerFunctionPotionOfClimbing")),
+            ("GiantStrength", powerDb.GetElement("PowerFunctionPotionOfGiantStrengthHill")),
+            ("ComprehendLanguages", powerDb.GetElement("PowerFunctionPotionOfComprehendLanguages"))
+        };
+
+        var conditionCauldron = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation($"Power{NAME}", Category.Feature, ConditionGuided)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
+            .AddToDB();
+
+        conditionCauldron.GuiPresentation.description = Gui.EmptyContent;
+
+        var finished = new PowerOrSpellFinishedByMeCauldron(pool, conditionCauldron);
+
+        foreach (var (potion, vanilla) in potions)
+        {
+            var power = FeatureDefinitionPowerSharedPoolBuilder
+                .Create($"Power{NAME}{potion}")
+                .SetGuiPresentation(Category.Feature, vanilla)
+                .SetSharedPool(ActivationTime.BonusAction, pool)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create(vanilla.EffectDescription)
+                        // you or an ally can reach into the cauldron: the potion is given to a creature within reach
+                        .SetTargetingData(Side.Ally, RangeType.Distance, 1, TargetType.IndividualsUnique)
+                        .Build())
+                .AddToDB();
+
+            power.AddCustomSubFeatures(finished);
+            features.Add(power);
+        }
+
+        conditionCauldron.Features.SetRange(features);
+        pool.AddCustomSubFeatures(new CauldronPotionsPool(pool));
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(6)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 10)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(
+                        // casting again makes the previous potions disappear
+                        EffectFormBuilder.ConditionForm(conditionCauldron, ConditionForm.ConditionOperation.Remove),
+                        EffectFormBuilder.ConditionForm(conditionCauldron))
+                    .SetParticleEffectParameters(HypnoticPattern)
+                    .Build())
+            .AddToDB();
+    }
+
+    private sealed class CauldronPotionsPool(FeatureDefinitionPower pool) : IModifyPowerPoolAmount
+    {
+        public FeatureDefinitionPower PowerPool => pool;
+
+        public int PoolChangeAmount(RulesetCharacter character)
+        {
+            var modifier = character.SpellRepertoires
+                .Select(x => AttributeDefinitions.ComputeAbilityScoreModifier(
+                    character.TryGetAttributeValue(x.SpellCastingAbility)))
+                .DefaultIfEmpty(0)
+                .Max();
+
+            return Math.Max(1, modifier);
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeCauldron(
+        FeatureDefinitionPower pool, ConditionDefinition conditionCauldron) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+
+            // when the last potion is withdrawn the cauldron disappears and the spell ends
+            if (rulesetCharacter.GetRemainingUsesOfPower(PowerProvider.Get(pool, rulesetCharacter)) <= 0 &&
+                rulesetCharacter.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionCauldron.Name, out var activeCondition))
+            {
+                rulesetCharacter.RemoveCondition(activeCondition);
+            }
+
+            yield break;
+        }
+    }
+
+    #endregion
+
     #region Scatter
 
     internal static SpellDefinition BuildScatter()

@@ -95,6 +95,8 @@ internal static class SpellsContext
     internal static readonly SpellDefinition ThornyVines = BuildThornyVines();
     internal static readonly SpellDefinition ThunderousSmite = BuildThunderousSmite();
     internal static readonly SpellDefinition VitriolicSphere = BuildVitriolicSphere();
+
+    internal static readonly SpellDefinition TashasBubblingCauldron = BuildTashasBubblingCauldron();
     internal static readonly SpellDefinition WallOfIce = BuildWallOfIce();
     internal static readonly SpellDefinition Web = BuildWeb();
     internal static readonly SpellDefinition Wrack = BuildWrack();
@@ -460,6 +462,7 @@ internal static class SpellsContext
         RegisterSpell(BuildPoisonWave(), 0, SpellListWizard);
         RegisterSpell(BuildFizbanPlatinumShield(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildRingOfBlades(), 0, SpellListWizard);
+        RegisterSpell(TashasBubblingCauldron, 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildScatter(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildShelterFromEnergy(), 0, SpellListCleric, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(WallOfIce, 0, SpellListWizard);
