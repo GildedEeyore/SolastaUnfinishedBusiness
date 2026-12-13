@@ -1,0 +1,488 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Builders.Features;
+using SolastaUnfinishedBusiness.Api;
+using static FeatureDefinitionAutoPreparedSpells;
+
+namespace SolastaUnfinishedBusiness.Models;
+
+// Subclass edition modes: 2014 only, 2024 only, or 2024 plus the 2014 subclasses that have no 2024 version.
+//
+// Every subclass falls in one of three groups:
+//  - 2024 only: no 2014 counterpart (new in the 2024 rules or already matching the 2024 text)
+//  - swappable: one definition whose features are switched between the 2014 and the 2024 text by the mode
+//  - 2014: everything else (not updated), hidden in 2024 only mode
+internal static class SubclassEditionContext
+{
+    internal const int Mode2014 = 0;
+    internal const int Mode2024 = 1;
+    internal const int ModeMixed = 2;
+
+    // subclasses that only exist as 2024 (matching the 2024 text, or with no 2014 counterpart)
+    private static readonly HashSet<string> Subclasses2024 =
+    [
+        "CircleOfTheCosmos",
+        "CollegeOfDance",
+        "CollegeOfGlamour",
+        "DomainArcana",
+        "DomainDiscipline",
+        "DomainWar",
+        "MartialSorrowKnight",
+        "OathOfTheHoly",
+        "OathOfTheNobleGenies",
+        "PsionMetamorph",
+        "PsionPsykinetic",
+        "PsionTelepath",
+        "RangerFeyWanderer",
+        "RangerWinterWalker",
+        "SorcerousSpellfire",
+        "WayOfTheMysticArts",
+        "WayOfTheShadow",
+        "WizardConjurer",
+        "WizardDiviner",
+        "WizardTransmuter"
+    ];
+
+    // subclasses that have a 2024 entry in the compendium but whose 2024 features are not built yet: they stay
+    // available in every mode with their 2014 features instead of vanishing from the 2024 modes
+    private static readonly HashSet<string> SubclassesPending2024 =
+    [
+        "CircleLand",
+        "CircleOfTheNight",
+        "CollegeOfGuts",
+        "CollegeOfLore",
+        "MartialArcaneArcher",
+        "MartialForceKnight",
+        "MartialSpellShield",
+        "MartialTactician",
+        "OathOfAncients",
+        "PathOfTheSpirits",
+        "PatronArchfey",
+        "PatronCelestial",
+        "PatronFiend",
+        "RangerGloomStalker",
+        "RangerHunter",
+        "RoguishThief",
+        "SorcerousDraconicBloodline",
+        "SorcerousWildMagic",
+        "TraditionOpenHand"
+    ];
+
+    // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
+    private static readonly HashSet<string> SubclassesWithFeatureSwap = ["DomainLife", "OathOfDevotion", "PathBerserker"];
+
+    // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
+    // the registered action is called with true to apply the 2024 features and false for the 2014 ones
+    private static readonly Dictionary<string, Action<bool>> SwappableSubclasses = new()
+    {
+        { "MartialChampion", Apply2024Champion },
+        { "WizardAbjuration", Apply2024Abjurer },
+        { "WizardEvocation", Apply2024Evoker }
+    };
+
+    private static bool _initialized;
+
+    // vanilla subclass name -> every list (subclass choice features and deities) that offers it
+    private static readonly Dictionary<string, List<List<string>>> VanillaContainers = [];
+
+    // vanilla subclass name -> class that offers it
+    private static readonly Dictionary<string, CharacterClassDefinition> VanillaClasses = [];
+
+    // names of the vanilla subclasses offered by a list before the mod added or removed anything
+    private static readonly List<(List<string> List, string[] Names)> Snapshot = [];
+
+    internal static int Mode => Main.Settings.SubclassEditionMode;
+
+    internal static bool Uses2024 => Mode != Mode2014;
+
+    internal static void RegisterSwappableSubclass(string subclassName, Action<bool> apply)
+    {
+        SwappableSubclasses[subclassName] = apply;
+    }
+
+    internal static bool IsAvailable(string subclassName)
+    {
+        if (SwappableSubclasses.ContainsKey(subclassName) ||
+            SubclassesWithFeatureSwap.Contains(subclassName) ||
+            SubclassesPending2024.Contains(subclassName))
+        {
+            return true;
+        }
+
+        if (Subclasses2024.Contains(subclassName))
+        {
+            return Mode != Mode2014;
+        }
+
+        // not in the 2024 compendium: treated as 2014
+        return Mode != Mode2024;
+    }
+
+    // called before the mod registers its own subclasses so the vanilla lists are still untouched
+    internal static void TakeSnapshot()
+    {
+        foreach (var choice in DatabaseRepository.GetDatabase<FeatureDefinitionSubclassChoice>())
+        {
+            Snapshot.Add((choice.Subclasses, choice.Subclasses.ToArray()));
+        }
+
+        foreach (var deity in DatabaseRepository.GetDatabase<DeityDefinition>())
+        {
+            Snapshot.Add((deity.Subclasses, deity.Subclasses.ToArray()));
+        }
+    }
+
+    // called once every mod subclass is registered
+    internal static void Initialize()
+    {
+        var modSubclasses = SubclassesContext.KlassListContextTab.Values
+            .SelectMany(x => x.AllSubClasses)
+            .Select(x => x.Name)
+            .ToHashSet();
+
+        foreach (var (list, names) in Snapshot)
+        {
+            foreach (var name in names.Where(x => !modSubclasses.Contains(x)))
+            {
+                if (!VanillaContainers.TryGetValue(name, out var containers))
+                {
+                    containers = [];
+                    VanillaContainers.Add(name, containers);
+                }
+
+                containers.Add(list);
+            }
+        }
+
+        foreach (var klass in DatabaseRepository.GetDatabase<CharacterClassDefinition>())
+        {
+            foreach (var choice in klass.FeatureUnlocks
+                         .Select(x => x.FeatureDefinition)
+                         .OfType<FeatureDefinitionSubclassChoice>())
+            {
+                foreach (var name in Snapshot
+                             .Where(x => x.List == choice.Subclasses)
+                             .SelectMany(x => x.Names)
+                             .Where(VanillaContainers.ContainsKey))
+                {
+                    VanillaClasses.TryAdd(name, klass);
+                }
+            }
+        }
+
+        // domains offered only through deities
+        foreach (var name in VanillaContainers.Keys.Where(x => x.StartsWith("Domain") && !VanillaClasses.ContainsKey(x)))
+        {
+            VanillaClasses.Add(name, DatabaseHelper.CharacterClassDefinitions.Cleric);
+        }
+
+        _initialized = true;
+    }
+
+    // applies the current mode: swappable features, vanilla subclass lists, mod subclass lists and hidden classes
+    internal static void Refresh()
+    {
+        if (!_swapsBuilt)
+        {
+            _swapsBuilt = true;
+            BuildFeatureSwaps();
+        }
+
+        foreach (var swap in SwappableSubclasses.Values)
+        {
+            swap(Uses2024);
+        }
+
+        foreach (var swap in FeatureSwaps)
+        {
+            swap.Apply(Uses2024);
+        }
+
+        foreach (var context in SubclassesContext.KlassListContextTab.Values)
+        {
+            context.RefreshVisibility();
+        }
+
+        if (!_initialized)
+        {
+            return;
+        }
+
+        foreach (var kvp in VanillaContainers)
+        {
+            var name = kvp.Key;
+            var containers = kvp.Value;
+            var available = IsAvailable(name);
+
+            foreach (var list in containers)
+            {
+                if (available)
+                {
+                    if (!list.Contains(name))
+                    {
+                        list.Add(name);
+                    }
+                }
+                else
+                {
+                    list.Remove(name);
+                }
+            }
+        }
+
+        UpdateClassVisibility();
+    }
+
+    // a class with no subclass left to offer is hidden
+    internal static void UpdateClassVisibility()
+    {
+        if (!_initialized)
+        {
+            return;
+        }
+
+        foreach (var klass in DatabaseRepository.GetDatabase<CharacterClassDefinition>())
+        {
+            // classes without subclasses at all (e.g. custom classes with a single path) are left alone
+            if (!SubclassesContext.KlassListContextTab.TryGetValue(klass, out var context))
+            {
+                continue;
+            }
+
+            var enabled = Main.Settings.KlassListSubclassEnabled[klass.Name];
+            var hasModSubclass = context.AllSubClasses.Any(x => enabled.Contains(x.Name) && IsAvailable(x.Name));
+            var hasVanillaSubclass = VanillaClasses.Any(x => x.Value == klass && IsAvailable(x.Key));
+
+            if (!context.AllSubClasses.Any() && !VanillaClasses.ContainsValue(klass))
+            {
+                continue;
+            }
+
+            klass.GuiPresentation.hidden = !hasModSubclass && !hasVanillaSubclass;
+        }
+    }
+
+    //
+    // feature swaps: the 2014 and 2024 features of one subclass definition, switched by the mode
+    //
+
+    private static bool _swapsBuilt;
+
+    private static readonly List<FeatureSwap> FeatureSwaps = [];
+
+    private sealed class FeatureSwap(CharacterSubclassDefinition subclass)
+    {
+        internal CharacterSubclassDefinition Subclass => subclass;
+
+        // unlocks that exist only in the 2014 version (the original instances, so level shifts made by other
+        // settings keep applying to them)
+        internal readonly List<FeatureUnlockByLevel> Only2014 = [];
+
+        // unlocks that exist only in the 2024 version
+        internal readonly List<FeatureUnlockByLevel> Only2024 = [];
+
+        // unlocks that exist in both versions at a different level
+        internal readonly List<(FeatureUnlockByLevel Unlock, int Level2014, int Level2024)> Relevel = [];
+
+        internal void Apply(bool is2024)
+        {
+            subclass.FeatureUnlocks.RemoveAll(x => Only2014.Contains(x) || Only2024.Contains(x));
+            subclass.FeatureUnlocks.AddRange(is2024 ? Only2024 : Only2014);
+
+            foreach (var (unlock, level2014, level2024) in Relevel)
+            {
+                unlock.level = is2024 ? level2024 : level2014;
+            }
+
+            subclass.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
+        }
+    }
+
+    private static FeatureUnlockByLevel FindUnlock(CharacterSubclassDefinition subclass, string featureNamePart)
+    {
+        var unlock = subclass.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition.Name.Contains(featureNamePart));
+
+        if (unlock == null)
+        {
+            Main.Error($"SubclassEdition: {subclass.Name} has no feature containing '{featureNamePart}'.");
+        }
+
+        return unlock;
+    }
+
+    // first spell found among the given names: the first one is the 2024 spell, the next ones are substitutes
+    private static SpellDefinition FindSpell(params string[] names)
+    {
+        var db = DatabaseRepository.GetDatabase<SpellDefinition>();
+
+        foreach (var name in names)
+        {
+            if (db.TryGetElement(name, out var spell))
+            {
+                return spell;
+            }
+        }
+
+        Main.Error($"SubclassEdition: none of the spells {string.Join(", ", names)} exist.");
+
+        return null;
+    }
+
+    private static AutoPreparedSpellsGroup SpellGroup(int classLevel, SpellDefinition[] spells)
+    {
+        return new AutoPreparedSpellsGroup { ClassLevel = classLevel, SpellsList = [.. spells] };
+    }
+
+    private static SpellDefinition[] Spells(params string[][] nameOptions)
+    {
+        return nameOptions.Select(x => FindSpell(x)).Where(x => x).ToArray();
+    }
+
+    // replaces the feature that grants the always prepared spells by a 2024 copy with the 2024 spell groups
+    private static void AddAutoPreparedSpellsSwap(
+        string subclassName,
+        string featureNamePart,
+        params AutoPreparedSpellsGroup[] groups)
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>().TryGetElement(subclassName, out var subclass))
+        {
+            return;
+        }
+
+        var unlock2014 = FindUnlock(subclass, featureNamePart);
+
+        if (unlock2014 == null)
+        {
+            return;
+        }
+
+        var feature2014 = (FeatureDefinitionAutoPreparedSpells)unlock2014.FeatureDefinition;
+        var feature2024 = FeatureDefinitionAutoPreparedSpellsBuilder
+            .Create(feature2014, $"{feature2014.Name}2024")
+            .SetPreparedSpellGroups(groups)
+            .AddToDB();
+
+        var swap = GetOrCreateSwap(subclass);
+
+        swap.Only2014.Add(unlock2014);
+        swap.Only2024.Add(new FeatureUnlockByLevel(feature2024, unlock2014.Level));
+    }
+
+    private static FeatureSwap GetOrCreateSwap(CharacterSubclassDefinition subclass)
+    {
+        var swap = FeatureSwaps.FirstOrDefault(x => x.Subclass == subclass);
+
+        if (swap != null)
+        {
+            return swap;
+        }
+
+        swap = new FeatureSwap(subclass);
+        FeatureSwaps.Add(swap);
+
+        return swap;
+    }
+
+    private static void BuildFeatureSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        // Berserker: Retaliation comes at level 10 and Intimidating Presence at level 14 (swapped in 2014)
+        if (subclassDb.TryGetElement("PathBerserker", out var berserker))
+        {
+            var intimidatingPresence = berserker.FeatureUnlocks
+                .Where(x => x.FeatureDefinition.Name.Contains("IntimidatingPresence")).ToArray();
+            var retaliation = berserker.FeatureUnlocks
+                .Where(x => x.FeatureDefinition.Name.Contains("Retaliation")).ToArray();
+
+            if (intimidatingPresence.Length > 0 && retaliation.Length > 0)
+            {
+                var swap = GetOrCreateSwap(berserker);
+                var levelRetaliation = retaliation[0].Level;
+                var levelIntimidatingPresence = intimidatingPresence[0].Level;
+
+                foreach (var unlock in retaliation)
+                {
+                    swap.Relevel.Add((unlock, levelRetaliation, levelIntimidatingPresence));
+                }
+
+                foreach (var unlock in intimidatingPresence)
+                {
+                    swap.Relevel.Add((unlock, levelIntimidatingPresence, levelRetaliation));
+                }
+            }
+            else
+            {
+                Main.Error("SubclassEdition: PathBerserker Retaliation / Intimidating Presence not found.");
+            }
+        }
+
+        // Life Domain: 2024 domain spells, and no bonus Heavy Armor proficiency
+        if (subclassDb.TryGetElement("DomainLife", out var life))
+        {
+            AddAutoPreparedSpellsSwap(
+                "DomainLife",
+                "AutoPreparedSpells",
+                SpellGroup(3, Spells(["Aid"], ["Bless"], ["CureWounds"], ["LesserRestoration"])),
+                SpellGroup(5, Spells(["MassHealingWord"], ["Revivify"])),
+                SpellGroup(7, Spells(["AuraOfLife"], ["DeathWard"])),
+                SpellGroup(9, Spells(["GreaterRestoration"], ["MassCureWounds"])));
+
+            var armor = FindUnlock(life, "ProficiencyDomainLifeArmor");
+
+            if (armor != null)
+            {
+                GetOrCreateSwap(life).Only2014.Add(armor);
+            }
+        }
+
+        // Oath of Devotion: 2024 oath spells (Zone of Truth and Commune do not exist in the game: Lesser
+        // Restoration replaces Zone of Truth and the level 17 Commune is skipped), no Turn the Unholy and no
+        // Purity of Spirit
+        if (subclassDb.TryGetElement("OathOfDevotion", out var devotion))
+        {
+            AddAutoPreparedSpellsSwap(
+                "OathOfDevotion",
+                "AutoPreparedSpells",
+                SpellGroup(3, Spells(["ProtectionFromEvilGood"], ["ShieldOfFaith"])),
+                SpellGroup(5, Spells(["Aid"], ["ZoneOfTruth", "LesserRestoration"])),
+                SpellGroup(9, Spells(["BeaconOfHope"], ["DispelMagic"])),
+                SpellGroup(13, Spells(["FreedomOfMovement"], ["GuardianOfFaith"])),
+                SpellGroup(17, Spells(["FlameStrike"])));
+
+            foreach (var part in new[] { "TurnUnholy", "PurityOfSpirit" })
+            {
+                var unlock = FindUnlock(devotion, part);
+
+                if (unlock != null)
+                {
+                    GetOrCreateSwap(devotion).Only2014.Add(unlock);
+                }
+            }
+        }
+    }
+
+    private static void Apply2024Champion(bool is2024)
+    {
+        Main.Settings.EnableMartialChampion2024 = is2024;
+        Tabletop2024Context.SwitchMartialChampion();
+    }
+
+    private static void Apply2024Abjurer(bool is2024)
+    {
+        Main.Settings.SwapAbjurationSavant = is2024;
+        Subclasses.WizardAbjuration.SwapSavantAndSavant2024();
+    }
+
+    private static void Apply2024Evoker(bool is2024)
+    {
+        Main.Settings.SwapEvocationSavant = is2024;
+        Main.Settings.SwapEvocationPotentCantripAndSculptSpell = is2024;
+        Subclasses.WizardEvocation.SwapSavantAndSavant2024();
+        Subclasses.WizardEvocation.SwapEvocationPotentCantripAndSculptSpell();
+    }
+}
