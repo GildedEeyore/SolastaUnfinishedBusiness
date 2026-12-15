@@ -1506,12 +1506,12 @@ internal static partial class SpellBuilders
             .AddToDB();
 
         // a Disintegrate spell that targets the wall destroys it, standing in for breaking through the ice
-        Disintegrate.AddCustomSubFeatures(new PowerOrSpellFinishedByMeDisintegrateWall(spell));
+        Disintegrate.AddCustomSubFeatures(new PowerOrSpellFinishedByMeDisintegrateWallOfIce(spell));
 
         return spell;
     }
 
-    private sealed class PowerOrSpellFinishedByMeDisintegrateWall(SpellDefinition spellWallOfIce)
+    private sealed class PowerOrSpellFinishedByMeDisintegrateWallOfIce(SpellDefinition spellWallOfIce)
         : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)

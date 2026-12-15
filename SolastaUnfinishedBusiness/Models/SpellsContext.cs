@@ -98,7 +98,6 @@ internal static class SpellsContext
 
     internal static readonly SpellDefinition TashasBubblingCauldron = BuildTashasBubblingCauldron();
     internal static readonly SpellDefinition WallOfIce = BuildWallOfIce();
-    internal static readonly SpellDefinition WallOfStone = BuildWallOfStone();
     internal static readonly SpellDefinition Web = BuildWeb();
     internal static readonly SpellDefinition Wrack = BuildWrack();
     internal static readonly SpellDefinition WrathfulSmite = BuildWrathfulSmite();
@@ -467,7 +466,6 @@ internal static class SpellsContext
         RegisterSpell(BuildScatter(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildShelterFromEnergy(), 0, SpellListCleric, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(WallOfIce, 0, SpellListWizard);
-        RegisterSpell(WallOfStone, 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
 
         // 7th level
         RegisterSpell(BuildCrownOfStars(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
