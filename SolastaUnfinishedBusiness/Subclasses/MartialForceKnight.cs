@@ -586,6 +586,18 @@ public sealed class MartialForceKnight : AbstractSubclass
     {
         var level = character.GetSubclassLevel(CharacterClassDefinitions.Fighter, Name);
 
+        // 2024: d6, d8 at 5, d10 at 11 and d12 at 17
+        if (SubclassEditionContext.Uses2024)
+        {
+            return level switch
+            {
+                >= 17 => DieType.D12,
+                >= 11 => DieType.D10,
+                >= 5 => DieType.D8,
+                _ => DieType.D6
+            };
+        }
+
         return level switch
         {
             >= 18 => DieType.D12,

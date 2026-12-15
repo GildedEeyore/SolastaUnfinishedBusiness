@@ -18,7 +18,7 @@ namespace SolastaUnfinishedBusiness.Models;
 //  - 2024 only: no 2014 counterpart (new in the 2024 rules or already matching the 2024 text)
 //  - swappable: one definition whose features are switched between the 2014 and the 2024 text by the mode
 //  - 2014: everything else (not updated), hidden in 2024 only mode
-internal static class SubclassEditionContext
+internal static partial class SubclassEditionContext
 {
     internal const int Mode2014 = 0;
     internal const int Mode2024 = 1;
@@ -56,18 +56,12 @@ internal static class SubclassEditionContext
     // available in every mode with their 2014 features instead of vanishing from the 2024 modes
     private static readonly HashSet<string> SubclassesPending2024 =
     [
-        "MartialArcaneArcher",
-        "MartialForceKnight",
-        "MartialSpellShield",
-        "MartialTactician",
-        "PathOfTheSpirits",
-        "RoguishThief",
-        "TraditionOpenHand"
+        "MartialArcaneArcher"
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -982,6 +976,7 @@ internal static class SubclassEditionContext
         BuildDruidSwaps();
         BuildRangerSwaps();
         BuildInventorSwaps();
+        BuildMartialSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 
