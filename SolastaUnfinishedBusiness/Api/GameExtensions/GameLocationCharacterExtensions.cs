@@ -876,7 +876,7 @@ public static class GameLocationCharacterExtensions
         instance.MyExecuteActionSpendPower(usablePower, instance);
     }
 
-    private static int GetAllowedMainAttacks(this GameLocationCharacter instance)
+    internal static int GetAllowedMainAttacks(this GameLocationCharacter instance)
     {
         return instance.GetAllowedMainAttacksForRank(instance.currentActionRankByType[ActionType.Main]);
     }

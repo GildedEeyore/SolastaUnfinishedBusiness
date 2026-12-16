@@ -19,10 +19,8 @@ namespace SolastaUnfinishedBusiness.Models;
 // 2024 Battle Master, Eldritch Knight and Psi Warrior features that the 2014 versions don't have
 //
 // Deviations: Relentless refunds the Superiority Die of the first maneuver each turn that uses the shared pool
-// (the game can't roll a d8 instead), Know Your Enemy cannot be restored with a Superiority Die, Student of
-// War grants no Artisan's Tools (the game has no tool proficiencies to pick), War Bond is not built (nothing in
-// the game disarms a hero or summons an item) and Improved War Magic gives a bonus attack after any spell instead
-// of replacing two attacks with a level 1 or 2 spell.
+// (the game can't roll a d8 instead) and War Bond is not built (nothing in the game disarms a hero or summons
+// an item).
 internal static class SubclassEditionFighter
 {
     //
@@ -39,6 +37,19 @@ internal static class SubclassEditionFighter
                     .Create("PointPoolTacticianStudentOfWarSkill")
                     .SetGuiPresentationNoContent(true)
                     .SetPool(HeroDefinitions.PointsPoolType.Skill, 1)
+                    .AddToDB(),
+                FeatureDefinitionPointPoolBuilder
+                    .Create("PointPoolTacticianStudentOfWarTool")
+                    .SetGuiPresentationNoContent(true)
+                    .SetPool(HeroDefinitions.PointsPoolType.Tool, 1)
+                    .RestrictChoices(
+                        ToolTypeDefinitions.ArtisanToolSmithToolsType.Name,
+                        ToolTypeDefinitions.DisguiseKitType.Name,
+                        ToolTypeDefinitions.EnchantingToolType.Name,
+                        ToolTypeDefinitions.HerbalismKitType.Name,
+                        ToolTypeDefinitions.PoisonersKitType.Name,
+                        ToolTypeDefinitions.ScrollKitType.Name,
+                        ToolTypeDefinitions.ThievesToolsType.Name)
                     .AddToDB())
             .AddToDB();
     }
@@ -65,19 +76,63 @@ internal static class SubclassEditionFighter
                     .Build())
             .AddToDB();
 
-        power.AddCustomSubFeatures(new MagicEffectFinishedByMeKnowYourEnemy(power));
+        var conditionRestored = ConditionDefinitionBuilder
+            .Create("ConditionMartialTacticianKnowYourEnemyRestore")
+            .SetGuiPresentation("PowerMartialTacticianKnowYourEnemyRestore", Category.Feature)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
 
-        return power;
+        // spend a Superiority Die (no action) to restore the use of Know Your Enemy
+        var restore = FeatureDefinitionPowerSharedPoolBuilder
+            .Create("PowerMartialTacticianKnowYourEnemyRestore")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.IdentifyCreatures)
+            .SetSharedPool(ActivationTime.NoCost, GambitsBuilders.GambitPool)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Instantaneous)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionRestored))
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(character =>
+                    character.GetRemainingUsesOfPower(PowerProvider.Get(power, character)) == 0))
+            .AddToDB();
+
+        power.AddCustomSubFeatures(new MagicEffectFinishedByMeKnowYourEnemy(power, restore));
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create("FeatureSetMartialTacticianKnowYourEnemy")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(power, restore)
+            .AddToDB();
     }
 
-    private sealed class MagicEffectFinishedByMeKnowYourEnemy(FeatureDefinitionPower power) : IMagicEffectFinishedByMe
+    private sealed class MagicEffectFinishedByMeKnowYourEnemy(
+        FeatureDefinitionPower power,
+        FeatureDefinitionPower restore) : IMagicEffectFinishedByMe
     {
         public IEnumerator OnMagicEffectFinishedByMe(
             CharacterAction action,
             GameLocationCharacter attacker,
             List<GameLocationCharacter> targets)
         {
-            if (action.ActionParams.RulesetEffect?.SourceDefinition != power)
+            var source = action.ActionParams.RulesetEffect?.SourceDefinition;
+
+            if (source == restore)
+            {
+                var rulesetCharacter = attacker.RulesetCharacter;
+                var usablePower = PowerProvider.Get(power, rulesetCharacter);
+
+                usablePower.remainingUses = rulesetCharacter.GetMaxUsesOfPower(usablePower);
+                rulesetCharacter.LogCharacterUsedFeature(restore);
+
+                yield break;
+            }
+
+            if (source != power)
             {
                 yield break;
             }
@@ -164,12 +219,14 @@ internal static class SubclassEditionFighter
 
     internal static FeatureDefinition BuildImprovedWarMagic()
     {
-        return FeatureDefinitionFeatureSetBuilder
-            .Create("FeatureSetMartialSpellShieldImprovedWarMagic")
+        return FeatureDefinitionBuilder
+            .Create("FeatureMartialSpellShieldImprovedWarMagic")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(CommonBuilders.PowerCasterFightingWarMagic)
+            .AddCustomSubFeatures(new AttackReplaceWithSpell())
             .AddToDB();
     }
+
+    private sealed class AttackReplaceWithSpell : IAttackReplaceWithSpell;
 
     // after Action Surge: teleport up to 30 feet to an unoccupied space you can see
     internal static FeatureDefinition BuildArcaneCharge()
