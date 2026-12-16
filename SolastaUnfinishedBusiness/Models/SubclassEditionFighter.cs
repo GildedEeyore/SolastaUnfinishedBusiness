@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -18,8 +18,8 @@ namespace SolastaUnfinishedBusiness.Models;
 
 // 2024 Battle Master, Eldritch Knight and Psi Warrior features that the 2014 versions don't have
 //
-// Deviations: Relentless regains one Superiority Die at the start of each turn (the game spends a die for a
-// maneuver, it can't roll a d8 instead), Know Your Enemy cannot be restored with a Superiority Die, Student of
+// Deviations: Relentless refunds the Superiority Die of the first maneuver each turn that uses the shared pool
+// (the game can't roll a d8 instead), Know Your Enemy cannot be restored with a Superiority Die, Student of
 // War grants no Artisan's Tools (the game has no tool proficiencies to pick), War Bond is not built (nothing in
 // the game disarms a hero or summons an item) and Improved War Magic gives a bonus attack after any spell instead
 // of replacing two attacks with a level 1 or 2 spell.
@@ -89,38 +89,72 @@ internal static class SubclassEditionFighter
         }
     }
 
-    // once per turn a maneuver doesn't cost a Superiority Die: a die is regained at the start of each turn
+    // once per turn, when a maneuver spends a Superiority Die the die is refunded
     internal static FeatureDefinition BuildRelentless()
     {
+        var conditionUsed = ConditionDefinitionBuilder
+            .Create("ConditionMartialTacticianRelentlessUsed")
+            .SetGuiPresentation("FeatureMartialTacticianRelentless", Category.Feature)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
+            .AddToDB();
+
         var feature = FeatureDefinitionBuilder
             .Create("FeatureMartialTacticianRelentless")
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        feature.AddCustomSubFeatures(new CharacterTurnStartListenerRelentless(feature));
+        feature.AddCustomSubFeatures(new MagicEffectFinishedByMeRelentless(feature, conditionUsed));
 
         return feature;
     }
 
-    private sealed class CharacterTurnStartListenerRelentless(FeatureDefinition feature) : ICharacterTurnStartListener
+    private sealed class MagicEffectFinishedByMeRelentless(
+        FeatureDefinition feature,
+        ConditionDefinition conditionUsed) : IMagicEffectFinishedByMe
     {
-        public void OnCharacterTurnStarted(GameLocationCharacter character)
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
         {
-            var rulesetCharacter = character.RulesetCharacter;
+            var rulesetCharacter = attacker.RulesetCharacter;
+
+            if (Gui.Battle == null ||
+                action.ActionParams.RulesetEffect?.SourceDefinition is not FeatureDefinitionPowerSharedPool power ||
+                power.GetUsagePoolPower() != GambitsBuilders.GambitPool ||
+                rulesetCharacter.HasConditionOfType(conditionUsed.Name))
+            {
+                yield break;
+            }
+
             var usablePower = PowerProvider.Get(GambitsBuilders.GambitPool, rulesetCharacter);
             var maxUses = rulesetCharacter.GetMaxUsesOfPower(usablePower);
+
+            if (usablePower.remainingUses >= maxUses)
+            {
+                yield break;
+            }
 
             // cannot call RepayUse() here as a dynamic pool
             usablePower.remainingUses++;
 
-            if (usablePower.remainingUses > maxUses)
-            {
-                usablePower.remainingUses = maxUses;
-            }
-            else
-            {
-                rulesetCharacter.LogCharacterUsedFeature(feature);
-            }
+            rulesetCharacter.InflictCondition(
+                conditionUsed.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCharacter.guid,
+                rulesetCharacter.CurrentFaction.Name,
+                1,
+                conditionUsed.Name,
+                0,
+                0,
+                0);
+
+            rulesetCharacter.LogCharacterUsedFeature(feature);
         }
     }
 

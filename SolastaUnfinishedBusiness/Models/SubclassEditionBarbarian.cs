@@ -1,4 +1,7 @@
+﻿using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
@@ -17,8 +20,8 @@ namespace SolastaUnfinishedBusiness.Models;
 //
 // Deviations: Speak with Animals, Beast Sense and Commune with Nature do not exist in the game. Animal Friendship
 // and Find Traps (the spells the Totem Warrior already used) are the closest equivalents and cost a rest use.
-// Aspect of the Wilds cannot be changed after a Long Rest (it is chosen at level up), Salmon uses Freedom of
-// Movement's movement rules in place of a swim speed, and Ram does not check the target size.
+// Aspect of the Wilds is chosen with a power that recharges on a long rest, and Salmon uses Freedom of
+// Movement's movement rules in place of a swim speed.
 internal static class SubclassEditionBarbarian
 {
     private const string Name = "PathOfTheSpiritsWildHeart";
@@ -86,6 +89,16 @@ internal static class SubclassEditionBarbarian
             .AddToDB();
     }
 
+    private static bool IsLargeOrSmaller(GameLocationCharacter defender)
+    {
+        var size = defender.RulesetCharacter?.SizeDefinition;
+
+        return size != CharacterSizeDefinitions.Huge &&
+               size != CharacterSizeDefinitions.Gargantuan &&
+               size != CharacterSizeDefinitions.DragonSize &&
+               size != CharacterSizeDefinitions.SpiderQueenSize;
+    }
+
     private static T Find<T>(string name) where T : BaseDefinition
     {
         return SubclassEditionInventor.Find<T>(name);
@@ -130,15 +143,86 @@ internal static class SubclassEditionBarbarian
         return BuildChoice("RageOfTheWilds", bear, eagle, wolf);
     }
 
-    // level 6: Aspect of the Wilds (Owl, Panther or Salmon)
+    // level 6: Aspect of the Wilds (Owl, Panther or Salmon): chosen with a power that recharges on a long rest,
+    // so the choice can be changed after each long rest
     internal static FeatureDefinition BuildAspectOfTheWilds()
     {
-        var owl = BuildOption("AspectOfTheWildsOwl", FeatureDefinitionSenses.SenseSuperiorDarkvision);
-        var panther = BuildOption("AspectOfTheWildsPanther", FeatureDefinitionMovementAffinitys.MovementAffinitySpiderClimb);
-        var salmon = BuildOption("AspectOfTheWildsSalmon",
-            FeatureDefinitionMovementAffinitys.MovementAffinityFreedomOfMovement);
+        var master = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}AspectOfTheWilds")
+            .SetGuiPresentation($"FeatureSet{Name}AspectOfTheWilds", Category.Feature, SpellDefinitions.Barkskin)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+            .AddToDB();
 
-        return BuildChoice("AspectOfTheWilds", owl, panther, salmon);
+        var aspects = new (string Option, FeatureDefinition Feature)[]
+        {
+            ("Owl", FeatureDefinitionSenses.SenseSuperiorDarkvision),
+            ("Panther", FeatureDefinitionMovementAffinitys.MovementAffinitySpiderClimb),
+            ("Salmon", FeatureDefinitionMovementAffinitys.MovementAffinityFreedomOfMovement)
+        };
+
+        var conditions = aspects
+            .Select(x => ConditionDefinitionBuilder
+                .Create($"Condition{Name}AspectOfTheWilds{x.Option}")
+                .SetGuiPresentation($"FeatureSet{Name}AspectOfTheWilds{x.Option}", Category.Feature,
+                    ConditionDefinitions.ConditionBarkskin)
+                .SetPossessive()
+                .SetFeatures(x.Feature)
+                .AddToDB())
+            .ToArray();
+
+        var subPowers = new List<FeatureDefinitionPower>();
+
+        for (var i = 0; i < aspects.Length; i++)
+        {
+            var forms = new List<EffectForm>();
+
+            for (var j = 0; j < aspects.Length; j++)
+            {
+                if (j != i)
+                {
+                    forms.Add(EffectFormBuilder.ConditionForm(
+                        conditions[j], ConditionForm.ConditionOperation.Remove, true, true));
+                }
+            }
+
+            forms.Add(EffectFormBuilder.ConditionForm(conditions[i], ConditionForm.ConditionOperation.Add, true, true));
+
+            var subPower = FeatureDefinitionPowerSharedPoolBuilder
+                .Create($"Power{Name}AspectOfTheWilds{aspects[i].Option}")
+                .SetGuiPresentation($"FeatureSet{Name}AspectOfTheWilds{aspects[i].Option}", Category.Feature,
+                    SpellDefinitions.Barkskin)
+                .SetSharedPool(ActivationTime.NoCost, master)
+                .SetShowCasting(false)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.UntilLongRest)
+                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                        .SetEffectForms([.. forms])
+                        .Build())
+                .AddToDB();
+
+            subPower.AddCustomSubFeatures(new RefreshAfterPower());
+            subPowers.Add(subPower);
+        }
+
+        PowerBundle.RegisterPowerBundle(master, false, subPowers);
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}AspectOfTheWilds")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(master)
+            .AddToDB();
+    }
+
+    private sealed class RefreshAfterPower : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            action.ActingCharacter.RulesetCharacter.RefreshAll();
+
+            yield break;
+        }
     }
 
     // level 10: Nature Speaker
@@ -173,7 +257,9 @@ internal static class SubclassEditionBarbarian
                             .SetMotionForm(MotionForm.MotionType.FallProne)
                             .Build())
                     .Build())
-            .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
+            .AddCustomSubFeatures(
+                ValidatorsValidatePowerUse.IsRaging,
+                new RestrictReactionAttackMode((_, _, defender, _, _) => IsLargeOrSmaller(defender)))
             .AddToDB();
 
         var ram = BuildOption("PowerOfTheWildsRam", ramPower);
