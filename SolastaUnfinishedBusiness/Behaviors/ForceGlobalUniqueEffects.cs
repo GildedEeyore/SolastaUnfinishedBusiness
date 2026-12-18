@@ -155,6 +155,7 @@ internal static class ForceGlobalUniqueEffects
         Familiar,
         GrenadierGrenadeMode,
         InventorSpellStoringItem,
+        MageHand,
         MoonlitNewAndFullMoon,
         ConstellationForm
     }

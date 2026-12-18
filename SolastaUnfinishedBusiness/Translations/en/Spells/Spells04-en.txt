@@ -55,6 +55,7 @@ Failure/&FailureFlagPolymorphAlreadyShapeChanged=The target has already changed 
 Failure/&FailureFlagPolymorphChallengeRatingTooHigh=The chosen Beast's Challenge Rating is higher than the target's Challenge Rating or level.
 Failure/&MustBeGrappledByGraspingVine=Must be grappled by your Grasping Vine
 Failure/&MustBeWithinGraspingVineRange=Must be within 30 feet of the vine
+Failure/&MustBeWithinMageHandRange=Must be within 5 feet of your Mage Hand
 Feature/&AdditionalDamageFountOfMoonlightDescription=Your melee attacks deal an extra 2d6 Radiant damage on a hit.
 Feature/&AdditionalDamageFountOfMoonlightTitle=Fount of Moonlight
 Feature/&ConditionAffinitySummonSpiritConditionPetrifiedImmunityDescription=Can't be petrified.

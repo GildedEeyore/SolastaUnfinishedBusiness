@@ -994,7 +994,9 @@ internal static class SubclassEditionContext
             x.FeatureDefinition.Name.Contains("DistractingAmbush") ||
             x.FeatureDefinition.Name.Contains("ArcaneBackslash") ||
             x.FeatureDefinition.Name.Contains("TricksOfTheTrade")));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMagicalAmbush(), 9));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildVersatileTrickster(), 13));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildSpellThief(), 17));
     }
 

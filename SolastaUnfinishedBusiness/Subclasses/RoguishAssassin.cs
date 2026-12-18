@@ -12,6 +12,7 @@ using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
+using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
@@ -75,7 +76,37 @@ public sealed class RoguishAssassin : AbstractSubclass
                 ToolTypeDefinitions.PoisonersKitType.Name)
             .AddToDB();
 
+        // the Poisoner's Kit and the Disguise Kit proficiencies come with the kits themselves
+        // (the game has no Disguise Kit item, so only the Poisoner's Kit can be handed over)
+
+        var featureAssassinsKits = FeatureDefinitionBuilder
+            .Create($"Feature{Name}AssassinsKits")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CustomLevelUpLogicAssassinsKits())
+            .AddToDB();
+
         // LEVEL 9
+
+        // Roving Aim as a stand-alone Steady Aim, used only when the 2024 Steady Aim setting is off
+
+        var steadyAim = Tabletop2024Context.PowerFeatSteadyAim;
+
+        _powerRovingAim = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}RovingAim")
+            .SetGuiPresentation(Category.Feature, steadyAim.GuiPresentation.SpriteReference)
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create(steadyAim.EffectDescription)
+                    .SetEffectForms(steadyAim.EffectDescription.EffectForms
+                        .Where(x => !(x.FormType == EffectForm.EffectFormType.Condition &&
+                                      x.ConditionForm.ConditionDefinition != null &&
+                                      x.ConditionForm.ConditionDefinition.Name == SteadyAimRestrainedName))
+                        .ToArray())
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c => GameLocationCharacter.GetFromActor(c) is { UsedTacticalMoves: 0 }))
+            .AddToDB();
 
         // Infiltration Expertise: Roving Aim (Masterful Mimicry has no game mechanic)
 
@@ -111,11 +142,63 @@ public sealed class RoguishAssassin : AbstractSubclass
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.RoguishAssassin, 256))
-            .AddFeaturesAtLevel(3, featureSetAssassinate, proficiencyAssassinsTools)
+            .AddFeaturesAtLevel(3, featureSetAssassinate, proficiencyAssassinsTools, featureAssassinsKits)
             .AddFeaturesAtLevel(9, featureRovingAim)
             .AddFeaturesAtLevel(13, featureEnvenomWeapons)
             .AddFeaturesAtLevel(17, featureDeathStrike)
             .AddToDB();
+
+        RefreshStandaloneFeatures();
+    }
+
+    private static FeatureDefinitionPower _powerRovingAim;
+    private static CharacterSubclassDefinition _subclass;
+
+    // The Assassin relies on Steady Aim (Roving Aim) and Cunning Strike (Envenom Weapons), which only exist on the
+    // Rogue when the 2024 settings are on. Otherwise the subclass brings them itself, so nothing silently fails
+    // and there are never two buttons
+    internal static void RefreshStandaloneFeatures()
+    {
+        _subclass ??= DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+            .TryGetElement(Name, out var subclass)
+            ? subclass
+            : null;
+
+        if (_subclass == null || _powerRovingAim == null)
+        {
+            return;
+        }
+
+        var cunningStrike = Tabletop2024Context._featureSetRogueCunningStrike;
+
+        _subclass.FeatureUnlocks.RemoveAll(x =>
+            x.FeatureDefinition == _powerRovingAim ||
+            x.FeatureDefinition == cunningStrike);
+
+        if (!Main.Settings.EnableRogueSteadyAim2024)
+        {
+            _subclass.FeatureUnlocks.Add(new FeatureUnlockByLevel(_powerRovingAim, 9));
+        }
+
+        if (cunningStrike != null && !Main.Settings.EnableRogueCunningStrike2024)
+        {
+            _subclass.FeatureUnlocks.Add(new FeatureUnlockByLevel(cunningStrike, 5));
+        }
+
+        _subclass.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
+    }
+
+    private sealed class CustomLevelUpLogicAssassinsKits : ICustomLevelUpLogic
+    {
+        public void ApplyFeature(RulesetCharacterHero hero, string tag)
+        {
+            hero.GrantItem(GetDefinition<ItemDefinition>("PoisonersKit"), false);
+        }
+
+        public void RemoveFeature(RulesetCharacterHero hero, string tag)
+        {
+            // nothing to remove: the kit stays in the inventory
+        }
     }
 
     internal override CharacterClassDefinition Klass => CharacterClassDefinitions.Rogue;
@@ -213,8 +296,12 @@ public sealed class RoguishAssassin : AbstractSubclass
     // Envenom Weapons: the Poison option of Cunning Strike also deals 2d6 Poison damage on a failed save
     //
 
-    private sealed class ModifyEffectDescriptionEnvenomWeapons : IModifyEffectDescription
+    private sealed class ModifyEffectDescriptionEnvenomWeapons
+        : IModifyEffectDescription, IModifyDamageAffinity, IPowerOrSpellInitiatedByMe, IPowerOrSpellFinishedByMe
     {
+        // true only while the Poison option of Cunning Strike is being resolved
+        private static bool _envenomActive;
+
         public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
         {
             return definition.Name == CunningStrikePoisonName &&
@@ -235,6 +322,35 @@ public sealed class RoguishAssassin : AbstractSubclass
                     .Build());
 
             return effectDescription;
+        }
+
+        // Poison damage dealt by Envenom Weapons ignores Resistance to Poison damage
+        public void ModifyDamageAffinity(RulesetActor defender, RulesetActor attacker, List<FeatureDefinition> features)
+        {
+            if (!_envenomActive)
+            {
+                return;
+            }
+
+            features.RemoveAll(x =>
+                x is IDamageAffinityProvider
+                {
+                    DamageAffinityType: DamageAffinityType.Resistance, DamageType: DamageTypePoison
+                });
+        }
+
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            _envenomActive = baseDefinition.Name == CunningStrikePoisonName;
+
+            yield break;
+        }
+
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            _envenomActive = false;
+
+            yield break;
         }
     }
 

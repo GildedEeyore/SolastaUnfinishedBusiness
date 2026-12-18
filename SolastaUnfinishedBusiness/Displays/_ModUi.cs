@@ -366,6 +366,7 @@ internal static class ModUi
         "MacFuirmidhCittern",
         "MaddeningDarkness",
         "MageBreaker",
+        "MageHand",
         "MagicStone",
         "MagnifyGravity",
         "ManifoldTool",

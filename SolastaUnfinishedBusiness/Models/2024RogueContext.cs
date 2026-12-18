@@ -30,7 +30,7 @@ public static partial class Tabletop2024Context
 {
     private const string FeatSteadyAim = "FeatSteadyAim";
 
-    private static readonly FeatureDefinitionPower PowerFeatSteadyAim = FeatureDefinitionPowerBuilder
+    internal static readonly FeatureDefinitionPower PowerFeatSteadyAim = FeatureDefinitionPowerBuilder
         .Create($"Power{FeatSteadyAim}")
         .SetGuiPresentation(Category.Feature, Sprites.GetSprite(FeatSteadyAim, Resources.PowerSteadyAim, 256, 128))
         .SetUsesFixed(ActivationTime.BonusAction)
@@ -88,7 +88,7 @@ public static partial class Tabletop2024Context
         .SetSpecialInterruptions(ConditionInterruption.Attacks)
         .AddToDB();
 
-    private static FeatureDefinitionFeatureSet _featureSetRogueCunningStrike;
+    internal static FeatureDefinitionFeatureSet _featureSetRogueCunningStrike;
     private static FeatureDefinition _featureRogueImprovedCunningStrike;
     private static FeatureDefinitionFeatureSet _featureSetRogueDeviousStrike;
 
@@ -412,6 +412,7 @@ public static partial class Tabletop2024Context
         }
 
         Rogue.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
+        RoguishAssassin.RefreshStandaloneFeatures();
     }
 
     internal static void SwitchRogueBlindSense()
@@ -476,6 +477,7 @@ public static partial class Tabletop2024Context
         }
 
         Rogue.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
+        RoguishAssassin.RefreshStandaloneFeatures();
     }
 
     private sealed class CustomBehaviorCunningStrike(
