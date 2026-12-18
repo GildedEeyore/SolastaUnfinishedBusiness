@@ -496,6 +496,7 @@ internal static class ModUi
         "SkinOfRetribution",
         "SongalsElementalSuffusion",
         "SorcerousDivineHeart",
+        "SorcerousShadowSorcery",
         "SorcerousSpellfire",
         "SorcerousWildMagic",
         "SnillocSnowballStorm",

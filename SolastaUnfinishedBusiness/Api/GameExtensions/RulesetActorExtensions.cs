@@ -157,6 +157,10 @@ internal static class RulesetActorExtensions
             //PATCH: supports Corona of Light (Light Domain): enemies of the caster have Disadvantage on the saving throw
             Models.SubclassEditionCleric.OnSavingThrowCoronaOfLight(
                 rulesetActorCaster, rulesetActorTarget, sourceDefinition, advantageTrends, effectForms);
+
+            //PATCH: supports Shadow Sorcery Beasts of Ill Omen: enemies next to your beast have Disadvantage on saves against your spells
+            Subclasses.SorcerousShadowSorcery.OnSavingThrowBeastsOfIllOmen(
+                rulesetActorCaster, rulesetActorTarget, sourceDefinition, advantageTrends);
         }
         //END PATCH
 

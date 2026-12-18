@@ -7168,6 +7168,54 @@ namespace SolastaUnfinishedBusiness.Properties {
                 return ((byte[])(obj));
             }
         }
+        public static byte[] SorcerousShadowSorcery {
+            get {
+                object obj = ResourceManager.GetObject("SorcerousShadowSorcery", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerShadowWalk {
+            get {
+                object obj = ResourceManager.GetObject("PowerShadowWalk", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerBeastsOfIllOmen {
+            get {
+                object obj = ResourceManager.GetObject("PowerBeastsOfIllOmen", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerStrengthOfTheGrave {
+            get {
+                object obj = ResourceManager.GetObject("PowerStrengthOfTheGrave", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerParryingStance {
+            get {
+                object obj = ResourceManager.GetObject("PowerParryingStance", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerInvigorate {
+            get {
+                object obj = ResourceManager.GetObject("PowerInvigorate", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerAwe {
+            get {
+                object obj = ResourceManager.GetObject("PowerAwe", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerGoad {
+            get {
+                object obj = ResourceManager.GetObject("PowerGoad", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].

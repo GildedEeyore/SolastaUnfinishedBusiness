@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
@@ -87,6 +88,14 @@ public static partial class Tabletop2024Context
         .AllowMultipleInstances()
         .SetSpecialInterruptions(ConditionInterruption.Attacks)
         .AddToDB();
+
+    // Swashbuckler options of Cunning Strike (Panache and Dashing Strikes)
+    internal static FeatureDefinitionPower PowerCunningStrikeGoad;
+    internal static FeatureDefinitionPower PowerCunningStrikeAwe;
+    internal static FeatureDefinitionPower PowerCunningStrikeInvigorate;
+    internal static FeatureDefinitionPower PowerCunningStrikeParryingStance;
+    private static ConditionDefinition _conditionInvigorate;
+    private static ConditionDefinition _conditionParryingStance;
 
     internal static FeatureDefinitionFeatureSet _featureSetRogueCunningStrike;
     private static FeatureDefinition _featureRogueImprovedCunningStrike;
@@ -343,6 +352,113 @@ public static partial class Tabletop2024Context
             .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
             .AddToDB();
 
+        //
+        // SWASHBUCKLER OPTIONS (Panache and Dashing Strikes): only granted by the Swashbuckler subclass
+        //
+
+        // Goad
+
+        var conditionGoad = ConditionDefinitionBuilder
+            .Create($"Condition{Cunning}Goad")
+            .SetGuiPresentation(Category.Condition, Gui.EmptyContent, ConditionBaned)
+            .SetConditionType(ConditionType.Detrimental)
+            .AddToDB();
+
+        conditionGoad.AddCustomSubFeatures(new RoguishSwashbuckler.ModifyAttackActionModifierPanache(conditionGoad));
+
+        PowerCunningStrikeGoad = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Cunning}Goad")
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PowerCunningStrikeGoad", Resources.PowerGoad, 128))
+            .SetSharedPool(ActivationTime.NoCost, powerPool)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
+                        EffectDifficultyClassComputation.AbilityScoreAndProficiency, AttributeDefinitions.Dexterity, 8)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionGoad, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .Build())
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
+            .AddToDB();
+
+        // Awe: the effect is applied after the attack, to every enemy within 30 feet
+
+        PowerCunningStrikeAwe = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Cunning}Awe")
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PowerCunningStrikeAwe", Resources.PowerAwe, 128))
+            .SetSharedPool(ActivationTime.NoCost, powerPool, 3)
+            .SetShowCasting(false)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
+            .AddToDB();
+
+        // Invigorate: the ally is chosen after the attack
+
+        var combatAffinityInvigorate = FeatureDefinitionCombatAffinityBuilder
+            .Create($"CombatAffinity{Cunning}Invigorate")
+            .SetGuiPresentation($"Condition{Cunning}Invigorate", Category.Condition, Gui.NoLocalization)
+            .SetMyAttackModifierDie(DieType.D6)
+            .AddToDB();
+
+        var savingThrowAffinityInvigorate = FeatureDefinitionSavingThrowAffinityBuilder
+            .Create($"SavingThrowAffinity{Cunning}Invigorate")
+            .SetGuiPresentation($"Condition{Cunning}Invigorate", Category.Condition, Gui.NoLocalization)
+            .SetModifiers(FeatureDefinitionSavingThrowAffinity.ModifierType.AddDice, DieType.D6, 1, false,
+                AttributeDefinitions.Charisma,
+                AttributeDefinitions.Constitution,
+                AttributeDefinitions.Dexterity,
+                AttributeDefinitions.Intelligence,
+                AttributeDefinitions.Strength,
+                AttributeDefinitions.Wisdom)
+            .AddToDB();
+
+        _conditionInvigorate = ConditionDefinitionBuilder
+            .Create($"Condition{Cunning}Invigorate")
+            .SetGuiPresentation(Category.Condition, ConditionBlessed)
+            .SetPossessive()
+            .SetFeatures(combatAffinityInvigorate, savingThrowAffinityInvigorate)
+            .AddToDB();
+
+        PowerCunningStrikeInvigorate = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Cunning}Invigorate")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerCunningStrikeInvigorate", Resources.PowerInvigorate, 128))
+            .SetSharedPool(ActivationTime.NoCost, powerPool, 2)
+            .SetShowCasting(false)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
+            .AddToDB();
+
+        // Parrying Stance
+
+        var attributeModifierParryingStance = FeatureDefinitionAttributeModifierBuilder
+            .Create($"AttributeModifier{Cunning}ParryingStance")
+            .SetGuiPresentation($"Condition{Cunning}ParryingStance", Category.Condition, Gui.NoLocalization)
+            .SetAddConditionAmount(AttributeDefinitions.ArmorClass)
+            .AddToDB();
+
+        _conditionParryingStance = ConditionDefinitionBuilder
+            .Create($"Condition{Cunning}ParryingStance")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionMagicallyArmored)
+            .SetPossessive()
+            .SetFixedAmount(1)
+            .SetFeatures(attributeModifierParryingStance)
+            .AddToDB();
+
+        PowerCunningStrikeParryingStance = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Cunning}ParryingStance")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerCunningStrikeParryingStance", Resources.PowerParryingStance, 128))
+            .SetSharedPool(ActivationTime.NoCost, powerPool, 2)
+            .SetShowCasting(false)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
+            .AddToDB();
+
         // MAIN
 
         powerPool.AddCustomSubFeatures(
@@ -350,7 +466,9 @@ public static partial class Tabletop2024Context
             new CustomBehaviorCunningStrike(powerPool, powerKnockOut, powerKnockOutApply, powerWithdraw));
 
         PowerBundle.RegisterPowerBundle(powerPool, true,
-            powerDisarm, powerPoison, powerTrip, powerWithdraw, powerDaze, powerKnockOut, powerObscure);
+            powerDisarm, powerPoison, powerTrip, powerWithdraw, powerDaze, powerKnockOut, powerObscure,
+            PowerCunningStrikeGoad, PowerCunningStrikeAwe, PowerCunningStrikeInvigorate,
+            PowerCunningStrikeParryingStance);
 
         var actionAffinityToggle = FeatureDefinitionActionAffinityBuilder
             .Create(ActionAffinitySorcererMetamagicToggle, "ActionAffinityCunningStrikeToggle")
@@ -413,6 +531,7 @@ public static partial class Tabletop2024Context
 
         Rogue.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
         RoguishAssassin.RefreshStandaloneFeatures();
+        SubclassEditionSwashbuckler.RefreshStandaloneFeatures();
     }
 
     internal static void SwitchRogueBlindSense()
@@ -478,6 +597,7 @@ public static partial class Tabletop2024Context
 
         Rogue.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
         RoguishAssassin.RefreshStandaloneFeatures();
+        SubclassEditionSwashbuckler.RefreshStandaloneFeatures();
     }
 
     private sealed class CustomBehaviorCunningStrike(
@@ -607,9 +727,139 @@ public static partial class Tabletop2024Context
                 {
                     yield return HandleWithdraw(action, attacker);
                 }
+                else if (rollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+                {
+                    if (selectedPower == PowerCunningStrikeAwe)
+                    {
+                        HandleAwe(attacker);
+                    }
+                    else if (selectedPower == PowerCunningStrikeInvigorate)
+                    {
+                        yield return HandleInvigorate(battleManager, attacker);
+                    }
+                    else if (selectedPower == PowerCunningStrikeParryingStance)
+                    {
+                        HandleParryingStance(attacker);
+                    }
+                }
             }
 
             _selectedPowers.Clear();
+        }
+
+        // Awe: each enemy within 30 feet must succeed on a Wisdom save or be Charmed until the end of the rogue's next turn
+        private static void HandleAwe(GameLocationCharacter attacker)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var dc = 8 +
+                     AttributeDefinitions.ComputeAbilityScoreModifier(
+                         rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.Dexterity)) +
+                     rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.ProficiencyBonus);
+
+            foreach (var enemy in Gui.Battle.GetContenders(attacker, withinRange: 6).ToArray())
+            {
+                var rulesetEnemy = enemy.RulesetCharacter;
+
+                if (rulesetEnemy is not { IsDeadOrDyingOrUnconscious: false } ||
+                    rulesetEnemy.IsImmuneToCondition(RuleDefinitions.ConditionCharmed, rulesetAttacker.Guid, out _))
+                {
+                    continue;
+                }
+
+                var outcome = rulesetEnemy.MakeSimpleSavingThrow(
+                    AttributeDefinitions.Wisdom, dc, PowerCunningStrikeAwe, conditionType: RuleDefinitions.ConditionCharmed);
+
+                if (outcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+                {
+                    continue;
+                }
+
+                rulesetEnemy.InflictCondition(
+                    ConditionDefinitions.ConditionCharmed.Name,
+                    DurationType.Round,
+                    1,
+                    TurnOccurenceType.EndOfSourceTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetAttacker.Guid,
+                    rulesetAttacker.CurrentFaction.Name,
+                    1,
+                    ConditionDefinitions.ConditionCharmed.Name,
+                    0,
+                    0,
+                    0);
+            }
+        }
+
+        // Invigorate: a creature the rogue can see within 30 feet adds 1d6 to attack rolls and saving throws
+        private static IEnumerator HandleInvigorate(
+            GameLocationBattleManager battleManager, GameLocationCharacter attacker)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var candidates = Gui.Battle
+                .GetContenders(attacker, isOppositeSide: false, excludeSelf: false, withinRange: 6)
+                .Where(x => x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false })
+                .ToList();
+
+            if (candidates.Count == 0)
+            {
+                yield break;
+            }
+
+            var chosen = candidates[0];
+
+            if (candidates.Count > 1)
+            {
+                yield return attacker.MyReactToSelectOption(
+                    attacker,
+                    "Invigorate",
+                    "CustomReactionInvigorateDescription".Formatted(Category.Reaction, attacker.Name),
+                    candidates.Select(x => (x.Name, true)).ToList(),
+                    option => chosen = candidates[option],
+                    candidates.IndexOf(attacker) < 0 ? 0 : candidates.IndexOf(attacker),
+                    battleManager);
+            }
+
+            var rulesetChosen = chosen.RulesetCharacter;
+
+            rulesetChosen.InflictCondition(
+                _conditionInvigorate.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.Guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                _conditionInvigorate.Name,
+                0,
+                0,
+                0);
+        }
+
+        // Parrying Stance: bonus to AC equal to a d6 roll until the start of the rogue's next turn
+        private static void HandleParryingStance(GameLocationCharacter attacker)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var roll = rulesetAttacker.RollDie(
+                DieType.D6, RollContext.None, false, AdvantageType.None, out var firstRoll, out var secondRoll);
+
+            rulesetAttacker.ShowDieRoll(
+                DieType.D6, firstRoll, secondRoll, advantage: AdvantageType.None,
+                title: _conditionParryingStance.GuiPresentation.Title);
+
+            rulesetAttacker.InflictCondition(
+                _conditionParryingStance.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.StartOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.Guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                _conditionParryingStance.Name,
+                roll,
+                0,
+                0);
         }
 
         private IEnumerator HandleWithdraw(CharacterAction action, GameLocationCharacter attacker)

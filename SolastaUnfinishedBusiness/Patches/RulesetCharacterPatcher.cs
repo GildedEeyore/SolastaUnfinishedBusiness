@@ -1020,6 +1020,19 @@ public static class RulesetCharacterPatcher
                     __result = false;
                 }
             }
+
+            //PATCH: 2024 Swashbuckler Goad prevents AoO against anyone but the goading rogue
+            if (__result && attacker.TryGetConditionOfCategoryAndType(
+                AttributeDefinitions.TagEffect,
+                "ConditionRogueCunningStrikeGoad",
+                out var goadCondition))
+            {
+                var source = EffectHelpers.GetCharacterByGuid(goadCondition.SourceGuid);
+                if (source != null && __instance != source)
+                {
+                    __result = false;
+                }
+            }
         }
     }
 

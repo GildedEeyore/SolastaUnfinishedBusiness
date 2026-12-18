@@ -158,6 +158,7 @@ public sealed class OathOfVengeance : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
+        _featureSoulOfVengeance = featureSoulOfVengeance;
         featureSoulOfVengeance.AddCustomSubFeatures(new PhysicalAttackFinishedOnMeOrAllySoulOfVengeance());
 
         // LEVEL 20
@@ -434,6 +435,45 @@ public sealed class OathOfVengeance : AbstractSubclass
     // Soul of Vengeance
     //
 
+    private static FeatureDefinition _featureSoulOfVengeance;
+
+    private static IEnumerator ReactSoulOfVengeance(
+        GameLocationBattleManager battleManager,
+        GameLocationCharacter attacker,
+        GameLocationCharacter helper)
+    {
+        var rulesetHelper = helper.RulesetCharacter;
+        var rulesetAttacker = attacker.RulesetCharacter;
+
+        if (attacker == helper ||
+            rulesetHelper is not { IsDeadOrDyingOrUnconscious: false } ||
+            rulesetAttacker is not { IsDeadOrDyingOrUnconscious: false } ||
+            GetVowOfEnmity(rulesetAttacker, rulesetHelper) == null ||
+            !helper.CanReact() ||
+            !helper.CanPerceiveTarget(attacker))
+        {
+            yield break;
+        }
+
+        var (retaliationMode, retaliationModifier) = helper.GetFirstMeleeModeThatCanAttack(attacker, battleManager);
+
+        if (retaliationMode == null)
+        {
+            yield break;
+        }
+
+        retaliationMode.AddAttackTagAsNeeded(AttacksOfOpportunity.NotAoOTag);
+
+        yield return helper.MyReactForOpportunityAttack(
+            attacker,
+            attacker,
+            retaliationMode,
+            retaliationModifier,
+            "SoulOfVengeance",
+            battleManager: battleManager);
+    }
+
+    // weapon attack rolls
     private sealed class PhysicalAttackFinishedOnMeOrAllySoulOfVengeance : IPhysicalAttackFinishedOnMeOrAlly
     {
         public IEnumerator OnPhysicalAttackFinishedOnMeOrAlly(
@@ -446,35 +486,30 @@ public sealed class OathOfVengeance : AbstractSubclass
             RollOutcome rollOutcome,
             int damageAmount)
         {
-            var rulesetHelper = helper.RulesetCharacter;
-            var rulesetAttacker = attacker.RulesetCharacter;
+            yield return ReactSoulOfVengeance(battleManager, attacker, helper);
+        }
+    }
 
-            if (attacker == helper ||
-                rulesetHelper is not { IsDeadOrDyingOrUnconscious: false } ||
-                rulesetAttacker is not { IsDeadOrDyingOrUnconscious: false } ||
-                GetVowOfEnmity(rulesetAttacker, rulesetHelper) == null ||
-                !helper.CanReact() ||
-                !helper.CanPerceiveTarget(attacker))
+    // spell attack rolls: called when a spell or power finishes
+    internal static IEnumerator HandleSoulOfVengeanceMagicAttack(
+        GameLocationBattleManager battleManager,
+        CharacterAction action,
+        GameLocationCharacter attacker)
+    {
+        if (Gui.Battle == null ||
+            !_featureSoulOfVengeance ||
+            action.ActionParams?.RulesetEffect?.EffectDescription is not
+                { RangeType: RangeType.MeleeHit or RangeType.RangeHit })
+        {
+            yield break;
+        }
+
+        foreach (var helper in Gui.Battle.GetContenders(attacker).ToArray())
+        {
+            if (helper.RulesetCharacter != null && helper.RulesetCharacter.HasAnyFeature(_featureSoulOfVengeance))
             {
-                yield break;
+                yield return ReactSoulOfVengeance(battleManager, attacker, helper);
             }
-
-            var (retaliationMode, retaliationModifier) = helper.GetFirstMeleeModeThatCanAttack(attacker, battleManager);
-
-            if (retaliationMode == null)
-            {
-                yield break;
-            }
-
-            retaliationMode.AddAttackTagAsNeeded(AttacksOfOpportunity.NotAoOTag);
-
-            yield return helper.MyReactForOpportunityAttack(
-                attacker,
-                attacker,
-                retaliationMode,
-                retaliationModifier,
-                "SoulOfVengeance",
-                battleManager: battleManager);
         }
     }
 

@@ -479,7 +479,7 @@ public sealed class RoguishSwashbuckler : AbstractSubclass
         }    
     }
 
-    private sealed class ModifyAttackActionModifierPanache : IModifyAttackActionModifier
+    internal sealed class ModifyAttackActionModifierPanache : IModifyAttackActionModifier
     {
         private readonly ConditionDefinition conditionPanache;
 
