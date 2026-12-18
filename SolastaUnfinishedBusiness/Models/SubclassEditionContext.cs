@@ -42,6 +42,8 @@ internal static class SubclassEditionContext
         "PsionMetamorph",
         "PsionPsykinetic",
         "PsionTelepath",
+        "RoguishAssassin",
+        "RoguishSoulknife",
         "RangerFeyWanderer",
         "RangerWinterWalker",
         "SorcerousSpellfire",
@@ -67,7 +69,7 @@ internal static class SubclassEditionContext
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -973,6 +975,29 @@ internal static class SubclassEditionContext
         }
     }
 
+    // Arcane Trickster (Arcane Scoundrel): the 2024 Magical Ambush (level 9) and Spell Thief (level 17) replace Distracting
+    // Ambush, Arcane Backslash and Essence Theft. Arcana training and Guileful Casting are 2014 only. Mage Hand Legerdemian
+    // and Versatile Trickster need Mage Hand, which the game doesn't have, so they are not built
+    private static void BuildRogueSwaps()
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+                .TryGetElement("RoguishArcaneScoundrel", out var scoundrel))
+        {
+            return;
+        }
+
+        var swap = GetOrCreateSwap(scoundrel);
+
+        swap.Only2014.AddRange(scoundrel.FeatureUnlocks.Where(x =>
+            x.FeatureDefinition.Name.Contains("Arcana") ||
+            x.FeatureDefinition.Name.Contains("GuilefulCasting") ||
+            x.FeatureDefinition.Name.Contains("DistractingAmbush") ||
+            x.FeatureDefinition.Name.Contains("ArcaneBackslash") ||
+            x.FeatureDefinition.Name.Contains("TricksOfTheTrade")));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMagicalAmbush(), 9));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildSpellThief(), 17));
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
@@ -982,6 +1007,7 @@ internal static class SubclassEditionContext
         BuildDruidSwaps();
         BuildRangerSwaps();
         BuildInventorSwaps();
+        BuildRogueSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
 

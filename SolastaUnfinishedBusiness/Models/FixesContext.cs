@@ -1155,7 +1155,8 @@ internal static class FixesContext
             // handle arcane scoundrel distracting ambush feature
             var arcaneScoundrelLevels = rulesetAttacker.GetSubclassLevel(Rogue, RoguishArcaneScoundrel.Name);
 
-            if (arcaneScoundrelLevels >= RoguishArcaneScoundrel.DistractingAmbushLevel)
+            if (arcaneScoundrelLevels >= RoguishArcaneScoundrel.DistractingAmbushLevel &&
+                !SubclassEditionContext.Uses2024)
             {
                 RoguishArcaneScoundrel.InflictConditionDistractingAmbush(rulesetAttacker, defender.RulesetCharacter);
             }

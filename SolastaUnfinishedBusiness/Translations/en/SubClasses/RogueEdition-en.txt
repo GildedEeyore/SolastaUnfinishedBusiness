@@ -1,0 +1,12 @@
+Condition/&ConditionRoguishArcaneScoundrelMagicalAmbushDescription=You have Disadvantage on the saving throw against a spell cast on you by an Invisible Arcane Trickster.
+Condition/&ConditionRoguishArcaneScoundrelMagicalAmbushTitle=Magical Ambush
+Feature/&FeatureRoguishArcaneScoundrelMagicalAmbushDescription=If you have the Invisible condition when you cast a spell on a creature, it has Disadvantage on the saving throw it makes against the spell.
+Feature/&FeatureRoguishArcaneScoundrelMagicalAmbushTitle=Magical Ambush
+Feature/&FeatureSetRoguishArcaneScoundrelSpellThiefDescription=Immediately after a creature casts a spell that targets you or includes you in its area of effect, you can take a Reaction to force the creature to make an Intelligence saving throw against your spell save DC. On a failed save, the spell has no effect on you. You can't steal the spell. Once per Long Rest.
+Feature/&FeatureSetRoguishArcaneScoundrelSpellThiefTitle=Spell Thief
+Feature/&PowerRoguishArcaneScoundrelSpellThiefDescription=Force the creature that cast a spell on you to make an Intelligence saving throw. On a failure, the spell has no effect on you.
+Feature/&PowerRoguishArcaneScoundrelSpellThiefTitle=Spell Thief
+Reaction/&UseSpellThiefDescription=A creature cast a spell that affects you. You can use your reaction to force it to make an Intelligence saving throw. On a failed save, the spell has no effect on you.
+Reaction/&UseSpellThiefReactDescription=Negate the spell's effect on you.
+Reaction/&UseSpellThiefReactTitle=Spell Thief
+Reaction/&UseSpellThiefTitle=Spell Thief
