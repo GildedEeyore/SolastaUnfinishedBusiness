@@ -4325,6 +4325,56 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] PowerBlessingOfTheTrickster {
+            get {
+                object obj = ResourceManager.GetObject("PowerBlessingOfTheTrickster", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerCoronaOfLight {
+            get {
+                object obj = ResourceManager.GetObject("PowerCoronaOfLight", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerInvokeDuplicity {
+            get {
+                object obj = ResourceManager.GetObject("PowerInvokeDuplicity", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerRadianceOfTheDawn {
+            get {
+                object obj = ResourceManager.GetObject("PowerRadianceOfTheDawn", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerWardingFlare {
+            get {
+                object obj = ResourceManager.GetObject("PowerWardingFlare", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] PowerStepOfTheWindNoCost {
             get {
                 object obj = ResourceManager.GetObject("PowerStepOfTheWindNoCost", resourceCulture);
