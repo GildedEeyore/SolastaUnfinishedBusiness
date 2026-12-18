@@ -107,6 +107,9 @@ public static class CharacterBattleListenersPatch
         //PATCH: supports Summon Undead Putrid spirit's Festering Aura
         SpellBuilders.HandleSummonUndeadFesteringAura(locationCharacter);
 
+        //PATCH: supports Oath of Vengeance Avenging Angel's Frightful Aura
+        Subclasses.OathOfVengeance.HandleFrightfulAura(locationCharacter);
+
         foreach (var listener in rulesetCharacter.GetSubFeaturesByType<ICharacterTurnStartListener>())
         {
             listener.OnCharacterTurnStarted(locationCharacter);

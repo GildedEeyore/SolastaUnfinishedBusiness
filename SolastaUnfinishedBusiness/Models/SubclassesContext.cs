@@ -91,6 +91,7 @@ internal static class SubclassesContext
     {
         CircleOfTheLife.LateLoad();
         CollegeOfLife.LateLoad();
+        OathOfGlory.LateLoad();
         PsionMetamorph.LateLoad();
         PsionPsykinetic.LateLoad();
         PsionTelepath.LateLoad();
