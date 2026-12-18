@@ -1002,6 +1002,16 @@ internal static class SubclassEditionContext
 
     // Light Domain (on the Sun domain) and Trickery Domain (on the Mischief domain). Arcane Eye, Scrying, Disguise Self, Nondetection and Modify Memory do not exist in the game: Identify Creatures, Dispel Evil and
     // Good, Hideous Laughter, Fear and Mind Twist replace them
+    // the 2024 mode shows the 2024 name and description of the subclass
+    private static void SetSubclassText(
+        CharacterSubclassDefinition subclass, bool is2024, string name2014, string name2024)
+    {
+        var name = is2024 ? name2024 : name2014;
+
+        subclass.GuiPresentation.title = $"Subclass/&{name}Title";
+        subclass.GuiPresentation.description = $"Subclass/&{name}Description";
+    }
+
     private static void BuildClericSwaps()
     {
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
@@ -1017,6 +1027,8 @@ internal static class SubclassEditionContext
                 SpellGroup(9, Spells(["FlameStrike"], ["Scrying", "DispelEvilAndGood"])));
 
             var swap = GetOrCreateSwap(sun);
+
+            swap.Extra = is2024 => SetSubclassText(sun, is2024, "DomainSun", "DomainLight");
 
             swap.Only2014.AddRange(sun.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&
@@ -1040,6 +1052,8 @@ internal static class SubclassEditionContext
                 SpellGroup(9, Spells(["DominatePerson"], ["ModifyMemory", "MindTwist"])));
 
             var swap = GetOrCreateSwap(mischief);
+
+            swap.Extra = is2024 => SetSubclassText(mischief, is2024, "DomainMischief", "DomainTrickery");
 
             swap.Only2014.AddRange(mischief.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&

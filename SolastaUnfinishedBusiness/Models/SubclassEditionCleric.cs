@@ -288,6 +288,8 @@ internal static class SubclassEditionCleric
     // Corona of Light (level 17): bright light 60 feet, dim light 30 feet more for 1 minute. Enemies in the bright
     // light have Disadvantage on the saving throws against Radiance of the Dawn and Fire or Radiant spells
 
+    private const string CoronaConditionName = $"Condition{Sun}CoronaOfLight";
+
     internal static FeatureDefinition BuildCoronaOfLight()
     {
         var sprite = Sprites.GetSprite("PowerCoronaOfLight", Resources.PowerCoronaOfLight, 128);
@@ -295,26 +297,9 @@ internal static class SubclassEditionCleric
             .First(x => x.FormType == EffectForm.EffectFormType.LightSource).LightSourceForm;
 
         var conditionCorona = ConditionDefinitionBuilder
-            .Create($"Condition{Sun}CoronaOfLight")
+            .Create(CoronaConditionName)
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionLightSensitive)
             .SetPossessive()
-            .AddToDB();
-
-        var conditionDisadvantage = ConditionDefinitionBuilder
-            .Create($"Condition{Sun}CoronaOfLightDisadvantage")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDistracted)
-            .SetConditionType(ConditionType.Detrimental)
-            .SetPossessive()
-            .SetSilent(Silent.WhenRemoved)
-            .SetSpecialInterruptions(ConditionInterruption.SavingThrow)
-            .SetFeatures(
-                FeatureDefinitionSavingThrowAffinityBuilder
-                    .Create($"SavingThrowAffinity{Sun}CoronaOfLight")
-                    .SetGuiPresentation($"Condition{Sun}CoronaOfLightDisadvantage", Category.Condition,
-                        Gui.NoLocalization)
-                    .SetAffinities(CharacterSavingThrowAffinity.Disadvantage, false,
-                        AttributeDefinitions.AbilityScoreNames)
-                    .AddToDB())
             .AddToDB();
 
         var power = FeatureDefinitionPowerBuilder
@@ -338,75 +323,64 @@ internal static class SubclassEditionCleric
                     .Build())
             .AddToDB();
 
-        var feature = FeatureDefinitionBuilder
-            .Create($"Feature{Sun}CoronaOfLightDisadvantage")
-            .SetGuiPresentationNoContent(true)
-            .AddToDB();
-
-        feature.AddCustomSubFeatures(
-            new MagicEffectBeforeHitConfirmedOnEnemyCoronaOfLight(
-                $"Power{Sun}RadianceOfTheDawn", conditionCorona, conditionDisadvantage));
+        _conditionCorona = conditionCorona;
 
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Sun}CoronaOfLight")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(power, feature)
+            .AddFeatureSet(power)
             .AddToDB();
     }
 
-    private sealed class MagicEffectBeforeHitConfirmedOnEnemyCoronaOfLight(
-        string radianceName,
-        ConditionDefinition conditionCorona,
-        ConditionDefinition conditionDisadvantage) : IMagicEffectBeforeHitConfirmedOnEnemy
+    private static ConditionDefinition _conditionCorona;
+
+    // Called from the saving throw roll (see RulesetActorExtensions.MyRollSavingThrow), so it covers every effect
+    // that asks for a saving throw: spells (RulesetEffectSpell) and powers (RulesetEffectPower) alike. The caster's
+    // enemies within 60 feet have Disadvantage on the saving throw against Radiance of the Dawn and any spell that
+    // deals Fire or Radiant damage while Corona of Light is active
+    internal static void OnSavingThrowCoronaOfLight(
+        RulesetActor rulesetActorCaster,
+        RulesetActor rulesetActorTarget,
+        BaseDefinition sourceDefinition,
+        List<TrendInfo> advantageTrends,
+        List<EffectForm> effectForms)
     {
-        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
-            GameLocationBattleManager battleManager,
-            GameLocationCharacter attacker,
-            GameLocationCharacter defender,
-            ActionModifier actionModifier,
-            RulesetEffect rulesetEffect,
-            List<EffectForm> actualEffectForms,
-            bool firstTarget,
-            bool criticalHit)
+        if (_conditionCorona == null ||
+            rulesetActorCaster is not RulesetCharacter caster ||
+            rulesetActorTarget is not RulesetCharacter target ||
+            !caster.HasConditionOfType(_conditionCorona.Name))
         {
-            var rulesetAttacker = attacker.RulesetCharacter;
-            var rulesetDefender = defender.RulesetCharacter;
-
-            if (rulesetEffect == null ||
-                rulesetAttacker == null ||
-                rulesetDefender == null ||
-                !rulesetAttacker.HasConditionOfType(conditionCorona.Name) ||
-                !attacker.IsOppositeSide(defender.Side) ||
-                !attacker.IsWithinRange(defender, 12))
-            {
-                yield break;
-            }
-
-            var isRadiance = rulesetEffect.SourceDefinition.Name == radianceName;
-            var isFireOrRadiantSpell = rulesetEffect.SourceDefinition is SpellDefinition &&
-                                       actualEffectForms.Any(x =>
-                                           x.FormType == EffectForm.EffectFormType.Damage &&
-                                           x.DamageForm.DamageType is DamageTypeFire or DamageTypeRadiant);
-
-            if (!isRadiance && !isFireOrRadiantSpell)
-            {
-                yield break;
-            }
-
-            rulesetDefender.InflictCondition(
-                conditionDisadvantage.Name,
-                DurationType.Round,
-                1,
-                TurnOccurenceType.EndOfSourceTurn,
-                AttributeDefinitions.TagEffect,
-                rulesetAttacker.guid,
-                rulesetAttacker.CurrentFaction.Name,
-                1,
-                conditionDisadvantage.Name,
-                0,
-                0,
-                0);
+            return;
         }
+
+        var forms = effectForms is { Count: > 0 }
+            ? effectForms
+            : (sourceDefinition as IMagicEffect)?.EffectDescription?.EffectForms;
+
+        var isRadiance = sourceDefinition.Name == $"Power{Sun}RadianceOfTheDawn";
+        var isFireOrRadiant = sourceDefinition is SpellDefinition &&
+                              forms != null &&
+                              forms.Any(x =>
+                                  x.FormType == EffectForm.EffectFormType.Damage &&
+                                  x.DamageForm.DamageType is DamageTypeFire or DamageTypeRadiant);
+
+        if (!isRadiance && !isFireOrRadiant)
+        {
+            return;
+        }
+
+        var gameLocationCaster = GameLocationCharacter.GetFromActor(caster);
+        var gameLocationTarget = GameLocationCharacter.GetFromActor(target);
+
+        if (gameLocationCaster == null ||
+            gameLocationTarget == null ||
+            !gameLocationCaster.IsOppositeSide(gameLocationTarget.Side) ||
+            !gameLocationCaster.IsWithinRange(gameLocationTarget, 12))
+        {
+            return;
+        }
+
+        advantageTrends.Add(new TrendInfo(-1, FeatureSourceType.Condition, _conditionCorona.Name, _conditionCorona));
     }
 
     //
@@ -466,30 +440,43 @@ internal static class SubclassEditionCleric
         return proxy == null ? null : GameLocationCharacter.GetFromActor(proxy);
     }
 
-    // Invoke Duplicity: Bonus Action and a Channel Divinity use create an illusion of yourself (a marker the game
-    // can't show as a copy of the Cleric). Distract: Advantage on attacks against a creature that has both you and
-    // the illusion within 5 feet. Move: Bonus Action to move it up to 30 feet. Trickster's Transposition (level 6),
-    // Improved Duplicity (level 17): the illusion's end restores Hit Points
+    // Invoke Duplicity: Bonus Action and a Channel Divinity use create an illusion of yourself. The game can't copy
+    // the Cleric's looks onto a proxy, so it is shown as the spectral guardian figure of Guardian of Faith.
+    // Distract: Advantage on attacks against a creature that has both you and the illusion within 5 feet.
+    // Move Illusion: a Bonus Action that places the same illusion up to 30 feet away (the 1 minute isn't reset).
+    // Trickster's Transposition (level 6): swap places with the illusion.
+    // Improved Duplicity (level 17): allies get Advantage too, and the illusion's end heals the most injured creature
+    // within 5 feet of you or of the illusion
 
-    private static bool _movingIllusion;
+    private static int3 _illusionPosition;
+    private static int3 _casterPositionBeforeSwap;
     private static int _transpositionReady;
+
+    private static void MoveIllusion(GameLocationCharacter illusion, int3 position)
+    {
+        var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+
+        positioningService.PlaceCharacter(illusion, position, LocationDefinitions.Orientation.North);
+        _illusionPosition = position;
+    }
 
     internal static FeatureDefinition BuildInvokeDuplicity()
     {
         var sprite = Sprites.GetSprite("PowerInvokeDuplicity", Resources.PowerInvokeDuplicity, 128);
 
         var proxy = EffectProxyDefinitionBuilder
-            .Create(EffectProxyDefinitions.ProxyArcaneSword, ProxyName)
+            .Create(GetDefinition<EffectProxyDefinition>("ProxyGuardianOfFaith"), ProxyName)
             .SetGuiPresentation(Category.Proxy, Gui.NoLocalization, sprite)
             .SetPortrait(sprite)
             .SetCanMove(false, false)
             .SetAdditionalFeatures()
             .AddToDB();
 
-        // the illusion can't attack
+        // the illusion can't attack and is intangible: it doesn't occupy its space
         proxy.actionId = Id.NoAction;
         proxy.freeActionId = Id.NoAction;
         proxy.firstAttackIsFree = false;
+        proxy.impactsPlacement = false;
 
         var conditionIllusion = ConditionDefinitionBuilder
             .Create($"Condition{Mischief}InvokeDuplicity")
@@ -498,7 +485,12 @@ internal static class SubclassEditionCleric
             .SetSilent(Silent.WhenAddedOrRemoved)
             .AddToDB();
 
-        var limiter = new LimitEffectInstances("DomainMischiefIllusion", _ => 1);
+        // only to give the Move Illusion power an effect form
+        var conditionMoved = ConditionDefinitionBuilder
+            .Create($"Condition{Mischief}InvokeDuplicityMoved")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
 
         var feature = FeatureDefinitionBuilder
             .Create($"Feature{Mischief}InvokeDuplicity")
@@ -510,8 +502,6 @@ internal static class SubclassEditionCleric
         feature.AddCustomSubFeatures(behavior);
         conditionIllusion.AddCustomSubFeatures(new ConditionRemovedIllusion());
 
-        var summonForm = EffectFormBuilder.Create().SetSummonEffectProxyForm(proxy).Build();
-
         var powerInvoke = FeatureDefinitionPowerBuilder
             .Create($"Power{Mischief}InvokeDuplicity")
             .SetGuiPresentation(Category.Feature, sprite)
@@ -521,10 +511,16 @@ internal static class SubclassEditionCleric
                     .Create()
                     .SetDurationData(DurationType.Minute, 1)
                     .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.Position)
-                    .SetEffectForms(summonForm, EffectFormBuilder.ConditionForm(conditionIllusion, ConditionForm.ConditionOperation.Add, true, true))
+                    .SetEffectForms(
+                        EffectFormBuilder.Create().SetSummonEffectProxyForm(proxy).Build(),
+                        EffectFormBuilder.ConditionForm(
+                            conditionIllusion, ConditionForm.ConditionOperation.Add, true, true))
                     .SetParticleEffectParameters(SpellDefinitions.MirrorImage)
                     .Build())
-            .AddCustomSubFeatures(limiter, SkipEffectRemovalOnLocationChange.Always, behavior)
+            .AddCustomSubFeatures(
+                new LimitEffectInstances("DomainMischiefIllusion", _ => 1),
+                SkipEffectRemovalOnLocationChange.Always,
+                behavior)
             .AddToDB();
 
         var powerMove = FeatureDefinitionPowerBuilder
@@ -534,14 +530,13 @@ internal static class SubclassEditionCleric
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetDurationData(DurationType.Minute, 1)
+                    .SetDurationData(DurationType.Round, 1)
                     .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.Position)
-                    .SetEffectForms(summonForm, EffectFormBuilder.ConditionForm(conditionIllusion, ConditionForm.ConditionOperation.Add, true, true))
-                    .SetParticleEffectParameters(SpellDefinitions.MirrorImage)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(
+                            conditionMoved, ConditionForm.ConditionOperation.Add, true, true))
                     .Build())
             .AddCustomSubFeatures(
-                limiter,
-                SkipEffectRemovalOnLocationChange.Always,
                 new ValidatorsValidatePowerUse(c => GetIllusion(c) != null),
                 new FilterTargetingPositionMove(),
                 behavior)
@@ -555,8 +550,7 @@ internal static class SubclassEditionCleric
     }
 
     private sealed class CustomBehaviorInvokeDuplicity(ConditionDefinition conditionIllusion)
-        : IModifyAttackActionModifier, IPowerOrSpellInitiatedByMe, IPowerOrSpellFinishedByMe,
-            ICharacterTurnStartListener
+        : IModifyAttackActionModifier, IPowerOrSpellFinishedByMe, ICharacterTurnStartListener
     {
         public void OnCharacterTurnStarted(GameLocationCharacter locationCharacter)
         {
@@ -589,19 +583,31 @@ internal static class SubclassEditionCleric
                 new TrendInfo(1, FeatureSourceType.Condition, conditionIllusion.Name, conditionIllusion));
         }
 
-        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
-        {
-            _movingIllusion = baseDefinition.Name.EndsWith("InvokeDuplicityMove");
-
-            yield break;
-        }
-
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
-            _movingIllusion = false;
-            _transpositionReady = 1;
+            var actingCharacter = action.ActingCharacter;
+            var positions = action.ActionParams.Positions;
 
-            yield break;
+            if (positions == null || positions.Count == 0)
+            {
+                yield break;
+            }
+
+            if (baseDefinition.Name.EndsWith("InvokeDuplicityMove"))
+            {
+                var illusion = GetIllusion(actingCharacter.RulesetCharacter);
+
+                if (illusion != null)
+                {
+                    MoveIllusion(illusion, positions[0]);
+                }
+            }
+            else
+            {
+                _illusionPosition = positions[0];
+            }
+
+            _transpositionReady = 1;
         }
     }
 
@@ -632,8 +638,9 @@ internal static class SubclassEditionCleric
         }
     }
 
-    // Improved Duplicity, Healing Illusion: when the illusion ends (not when it is moved), you regain Hit Points
-    // equal to your Cleric level
+    // Improved Duplicity, Healing Illusion: when the illusion ends (it isn't ending when it is moved), the most
+    // injured creature of your side within 5 feet of you or of the illusion regains Hit Points equal to your
+    // Cleric level
     private sealed class ConditionRemovedIllusion : IOnConditionAddedOrRemoved
     {
         public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
@@ -644,16 +651,64 @@ internal static class SubclassEditionCleric
         public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
         {
             var level = target.GetClassLevel(Cleric);
+            var cleric = GameLocationCharacter.GetFromActor(target);
 
-            if (_movingIllusion ||
-                level < 17 ||
+            if (level < 17 ||
+                cleric == null ||
                 !target.HasAnyFeature(ImprovedDuplicityMarker) ||
                 target.IsDeadOrDyingOrUnconscious)
             {
                 return;
             }
 
-            target.ReceiveHealing(level, true, target.Guid);
+            var candidates = ServiceRepository.GetService<IGameLocationCharacterService>().ValidCharacters
+                .Where(x =>
+                    x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } and not RulesetCharacterEffectProxy &&
+                    x.Side == cleric.Side &&
+                    (int3.Distance(x.LocationPosition, cleric.LocationPosition) <= 1.5f ||
+                     int3.Distance(x.LocationPosition, _illusionPosition) <= 1.5f))
+                .OrderBy(x => (float)x.RulesetCharacter.CurrentHitPoints /
+                              x.RulesetCharacter.TryGetAttributeValue(AttributeDefinitions.HitPoints))
+                .FirstOrDefault();
+
+            (candidates?.RulesetCharacter ?? target).ReceiveHealing(level, true, target.Guid);
+        }
+    }
+
+    // Improved Duplicity, Shared Distraction: every ally of a Cleric with Improved Duplicity has Advantage on attack
+    // rolls against a creature within 5 feet of that Cleric's illusion. Called from the attack modifiers
+    // (see GameLocationBattleManagerPatcher)
+    internal static void OnAttackComputeModifierSharedDistraction(
+        GameLocationCharacter attacker,
+        GameLocationCharacter defender,
+        ActionModifier attackModifier)
+    {
+        if (ImprovedDuplicityMarker == null || attacker == null || defender == null)
+        {
+            return;
+        }
+
+        foreach (var ally in ServiceRepository.GetService<IGameLocationCharacterService>().ValidCharacters)
+        {
+            if (ally.RulesetCharacter == null ||
+                ally.Side != attacker.Side ||
+                !ally.RulesetCharacter.HasAnyFeature(ImprovedDuplicityMarker))
+            {
+                continue;
+            }
+
+            var illusion = GetIllusion(ally.RulesetCharacter);
+
+            if (illusion == null || DistanceCalculation.GetDistanceFromCharacters(illusion, defender) > 1)
+            {
+                continue;
+            }
+
+            attackModifier.AttackAdvantageTrends.Add(
+                new TrendInfo(1, FeatureSourceType.CharacterFeature, ImprovedDuplicityMarker.Name,
+                    ImprovedDuplicityMarker));
+
+            return;
         }
     }
 
@@ -669,7 +724,8 @@ internal static class SubclassEditionCleric
         return ImprovedDuplicityMarker;
     }
 
-    // Trickster's Transposition (level 6): teleport to the illusion's space after creating or moving it
+    // Trickster's Transposition (level 6): after creating or moving the illusion you teleport onto its space and
+    // the illusion takes the space you left
     internal static FeatureDefinition BuildTransposition()
     {
         var misty = SpellDefinitions.MistyStep;
@@ -687,7 +743,7 @@ internal static class SubclassEditionCleric
             .AddCustomSubFeatures(
                 new ValidatorsValidatePowerUse(c => _transpositionReady == 1 && GetIllusion(c) != null),
                 new FilterTargetingPositionTransposition(),
-                new PowerFinishedTransposition())
+                new PowerOrSpellTransposition())
             .AddToDB();
 
         return FeatureDefinitionFeatureSetBuilder
@@ -697,35 +753,43 @@ internal static class SubclassEditionCleric
             .AddToDB();
     }
 
+    // the only valid position is the space of the illusion
     private sealed class FilterTargetingPositionTransposition : IFilterTargetingPosition
     {
         public IEnumerator ComputeValidPositions(CursorLocationSelectPosition cursorLocationSelectPosition)
         {
             var illusion = GetIllusion(cursorLocationSelectPosition.ActionParams.ActingCharacter.RulesetCharacter);
 
-            yield return cursorLocationSelectPosition.MyComputeValidPositions(
-                LocationDefinitions.LightingState.Darkness, 24);
+            cursorLocationSelectPosition.validPositionsCache.Clear();
 
-            if (illusion == null)
+            if (illusion != null)
             {
-                yield break;
+                cursorLocationSelectPosition.validPositionsCache.Add(illusion.LocationPosition);
             }
 
-            var origin = illusion.LocationPosition;
-            var others = cursorLocationSelectPosition.validPositionsCache.Where(x => x != origin).ToList();
-
-            foreach (var position in others)
-            {
-                cursorLocationSelectPosition.validPositionsCache.Remove(position);
-            }
+            yield break;
         }
     }
 
-    private sealed class PowerFinishedTransposition : IPowerOrSpellFinishedByMe
+    private sealed class PowerOrSpellTransposition : IPowerOrSpellInitiatedByMe, IPowerOrSpellFinishedByMe
     {
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            _casterPositionBeforeSwap = action.ActingCharacter.LocationPosition;
+
+            yield break;
+        }
+
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
+            var illusion = GetIllusion(action.ActingCharacter.RulesetCharacter);
+
             _transpositionReady = 0;
+
+            if (illusion != null)
+            {
+                MoveIllusion(illusion, _casterPositionBeforeSwap);
+            }
 
             yield break;
         }

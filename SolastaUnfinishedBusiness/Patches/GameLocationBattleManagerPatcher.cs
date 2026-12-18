@@ -628,6 +628,10 @@ public static class GameLocationBattleManagerPatcher
                     attackParams.effectName,
                     ref attackParams.attackModifier);
             }
+
+            //PATCH: supports Improved Duplicity (Trickery Domain): Shared Distraction gives allies Advantage
+            SubclassEditionCleric.OnAttackComputeModifierSharedDistraction(
+                attackParams.attacker, attackParams.defender, attackParams.attackModifier);
         }
     }
 

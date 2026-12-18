@@ -153,6 +153,10 @@ internal static class RulesetActorExtensions
 
             //PATCH: supports Holy Avenger aura (advantage on saving throws against spells)
             Models.AdditionalMagicItemsContext.OnHolyAvengerSavingThrow(rulesetActorTarget, sourceDefinition, advantageTrends);
+
+            //PATCH: supports Corona of Light (Light Domain): enemies of the caster have Disadvantage on the saving throw
+            Models.SubclassEditionCleric.OnSavingThrowCoronaOfLight(
+                rulesetActorCaster, rulesetActorTarget, sourceDefinition, advantageTrends, effectForms);
         }
         //END PATCH
 
