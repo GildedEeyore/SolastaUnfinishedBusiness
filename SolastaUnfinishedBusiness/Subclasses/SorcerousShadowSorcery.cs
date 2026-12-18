@@ -4,6 +4,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
@@ -12,6 +13,7 @@ using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Validators;
 using SolastaUnfinishedBusiness.Properties;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -62,7 +64,10 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         var featureSetEyesOfTheDark = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}EyesOfTheDark")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(FeatureDefinitionSenses.SenseDarkvision24, GetDefinition<FeatureDefinitionSense>("SenseBlindSight2"))
+            .AddFeatureSet(
+                FeatureDefinitionSenses.SenseDarkvision24,
+                GetDefinition<FeatureDefinitionSense>("SenseBlindSight2"),
+                FeatureDefinitionConditionAffinitys.ConditionAffinityInvocationDevilsSight)
             .AddToDB();
 
         // Strength of the Grave
@@ -101,14 +106,19 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .SetSilent(Silent.WhenAddedOrRemoved)
             .AddToDB();
 
-        var powerBeastsAir = BuildPowerBeasts("Air");
-        var powerBeastsLand = BuildPowerBeasts("Land");
-        var powerBeastsWater = BuildPowerBeasts("Water");
+        var powerBeastsAir = BuildPowerBeasts("Air", false);
+        var powerBeastsLand = BuildPowerBeasts("Land", false);
+        var powerBeastsWater = BuildPowerBeasts("Water", false);
+        var powerBeastsAirSlot = BuildPowerBeasts("Air", true);
+        var powerBeastsLandSlot = BuildPowerBeasts("Land", true);
+        var powerBeastsWaterSlot = BuildPowerBeasts("Water", true);
 
         var featureSetBeastsOfIllOmen = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}BeastsOfIllOmen")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(powerBeastsAir, powerBeastsLand, powerBeastsWater)
+            .AddFeatureSet(
+                powerBeastsAir, powerBeastsLand, powerBeastsWater,
+                powerBeastsAirSlot, powerBeastsLandSlot, powerBeastsWaterSlot)
             .AddToDB();
 
         // LEVEL 14
@@ -173,40 +183,138 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
     // Summon Beast without a slot, preparation or material component, as a Bonus Action for 3 Sorcery Points. The beast is
     // summoned at the spell's base level, lasts 1 minute and needs no Concentration
-    private static FeatureDefinitionPower BuildPowerBeasts(string form)
+    private static FeatureDefinitionPower BuildPowerBeasts(string form, bool slot)
     {
-        var power = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}BeastsOfIllOmen{form}")
+        var suffix = slot ? "Slot" : string.Empty;
+        var builder = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}BeastsOfIllOmen{form}{suffix}")
             .SetGuiPresentation(Category.Feature,
                 Sprites.GetSprite("PowerBeastsOfIllOmen", Resources.PowerBeastsOfIllOmen, 128))
-            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.SorceryPoints, 3, 0)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .Build())
-            .AddToDB();
+                    .Build());
 
-        power.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBeasts(form));
+        builder = slot
+            ? builder.SetUsesFixed(ActivationTime.BonusAction)
+            : builder.SetUsesFixed(ActivationTime.BonusAction, RechargeRate.SorceryPoints, 3, 0);
+
+        var power = builder.AddToDB();
+
+        if (slot)
+        {
+            power.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c => GetSlotLevels(c).Count > 0));
+        }
+
+        power.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBeasts(form, slot));
 
         return power;
     }
 
-    private sealed class PowerOrSpellFinishedByMeBeasts(string form) : IPowerOrSpellFinishedByMe
+    private static List<int> GetSlotLevels(RulesetCharacter character)
     {
-        private SpellDefinition _spell;
+        var levels = new List<int>();
+        var repertoire = character.GetClassSpellRepertoire(Sorcerer);
 
+        if (repertoire == null)
+        {
+            return levels;
+        }
+
+        for (var level = BeastsSlotLevel; level <= System.Math.Min(9, repertoire.MaxSpellLevelOfSpellCastingLevel); level++)
+        {
+            repertoire.GetSlotsNumber(level, out var remaining, out _);
+
+            if (remaining > 0)
+            {
+                levels.Add(level);
+            }
+        }
+
+        return levels;
+    }
+
+    // casting it again dismisses the beasts of a previous casting, so they can't be stacked
+    private static void DismissPreviousBeasts(GameLocationCharacter caster)
+    {
+        if (Gui.Battle == null)
+        {
+            return;
+        }
+
+        foreach (var x in Gui.Battle.AllContenders.Where(x => x.Side == caster.Side).ToArray())
+        {
+            if (x.RulesetCharacter is not RulesetCharacterMonster monster ||
+                !monster.MonsterDefinition.Name.StartsWith(SummonBeastName))
+            {
+                continue;
+            }
+
+            foreach (var condition in monster.AllConditionsForEnumeration.ToArray())
+            {
+                if (condition.ConditionDefinition.Name == ConditionConjuredCreature &&
+                    condition.SourceGuid == caster.RulesetCharacter.Guid)
+                {
+                    monster.RemoveCondition(condition);
+                }
+            }
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeBeasts(string form, bool slot) : IPowerOrSpellFinishedByMe
+    {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
-            _spell ??= BuildSpell(form);
+            var attacker = action.ActingCharacter;
+            var rulesetCaster = attacker.RulesetCharacter;
+            var level = BeastsSlotLevel;
 
-            if (_spell == null)
+            if (slot)
+            {
+                var levels = GetSlotLevels(rulesetCaster);
+
+                if (levels.Count == 0)
+                {
+                    yield break;
+                }
+
+                level = levels[0];
+
+                if (levels.Count > 1)
+                {
+                    var chosen = -1;
+
+                    yield return attacker.MyReactToSelectOption(
+                        attacker,
+                        "BeastsOfIllOmen",
+                        "CustomReactionBeastsOfIllOmenDescription".Formatted(Category.Reaction),
+                        levels.Select(x => ($"Level {x}", true)).ToList(),
+                        option => chosen = option);
+
+                    if (chosen < 0)
+                    {
+                        yield break;
+                    }
+
+                    level = levels[chosen];
+                }
+
+                var repertoire = rulesetCaster.GetClassSpellRepertoire(Sorcerer);
+
+                repertoire.usedSpellsSlots.TryGetValue(level, out var used);
+                repertoire.usedSpellsSlots[level] = used + 1;
+                repertoire.RepertoireRefreshed?.Invoke(repertoire);
+            }
+
+            var spell = BuildSpell(form, level);
+
+            if (spell == null)
             {
                 yield break;
             }
 
-            var attacker = action.ActingCharacter;
-            var rulesetCaster = attacker.RulesetCharacter;
+            DismissPreviousBeasts(attacker);
 
             // Disadvantage on saves against your spells for creatures next to the beast, see OnSavingThrowBeastsOfIllOmen
             rulesetCaster.InflictCondition(
@@ -223,21 +331,21 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
                 0,
                 0);
 
-            attacker.MyExecuteActionCastNoCost(_spell, BeastsSlotLevel, action.ActionParams);
+            attacker.MyExecuteActionCastNoCost(spell, level, action.ActionParams);
         }
     }
 
     // the Summon Beast spells of this mod are one per form and slot level: a copy without Concentration that lasts 1 minute
-    private static SpellDefinition BuildSpell(string form)
+    private static SpellDefinition BuildSpell(string form, int level)
     {
         var db = DatabaseRepository.GetDatabase<SpellDefinition>();
 
-        if (!db.TryGetElement($"{SummonBeastName}{form}{BeastsSlotLevel}", out var original))
+        if (!db.TryGetElement($"{SummonBeastName}{form}{level}", out var original))
         {
             return null;
         }
 
-        var name = $"{Name}BeastsOfIllOmen{form}Spell";
+        var name = $"{Name}BeastsOfIllOmen{form}{level}Spell";
 
         if (db.TryGetElement(name, out var existing))
         {
