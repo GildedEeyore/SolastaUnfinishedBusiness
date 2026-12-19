@@ -393,6 +393,17 @@ internal static class LevelUpHelper
                 default:
                     continue;
             }
+
+            // racial spells arrive at character level 3 and 5, so they are already taken on the level that grants them
+            if (spellRepertoire.spellCastingRace && castingFeature.SpellListDefinition)
+            {
+                var characterLevel = hero.ClassesHistory.Count;
+                var raceMaxSpellLevel = characterLevel >= 5 ? 2 : characterLevel >= 3 ? 1 : 0;
+
+                knownSpells.TryAddRange(
+                    castingFeature.SpellListDefinition.SpellsByLevel.SelectMany(s => s.Spells)
+                        .Where(x => x.SpellLevel > 0 && x.SpellLevel <= raceMaxSpellLevel), tag);
+            }
         }
 
         return knownSpells;
