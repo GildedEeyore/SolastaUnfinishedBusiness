@@ -228,7 +228,10 @@ public sealed class MartialArcaneArcher : AbstractSubclass
     internal override DeityDefinition DeityDefinition { get; }
 
     private static IsWeaponValidHandler IsBow =>
-        ValidatorsWeapon.IsOfWeaponType(WeaponTypeDefinitions.LongbowType, WeaponTypeDefinitions.ShortbowType);
+        ValidatorsWeapon.IsOfWeaponType(
+            WeaponTypeDefinitions.LongbowType, WeaponTypeDefinitions.ShortbowType,
+            WeaponTypeDefinitions.HeavyCrossbowType, WeaponTypeDefinitions.LightCrossbowType,
+            SolastaUnfinishedBusiness.Models.CustomWeaponsContext.HandXbowWeaponType);
 
     private static List<FeatureDefinitionPower> BuildArcaneShotPowers(
         FeatureDefinitionPower pool,
