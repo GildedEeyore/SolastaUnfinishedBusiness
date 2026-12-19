@@ -48,7 +48,7 @@ public static class RulesetCharacterHeroPatcher
             ArmorDescription armorDescription,
             RulesetCharacterHero rulesetCharacterHero)
         {
-            return ArmorFeats.IsFeatMediumArmorMasterContextValid(armorDescription, rulesetCharacterHero)
+            return ArmorFeats.IsMaxDexterityContextValid(armorDescription, rulesetCharacterHero)
                 ? 3
                 : armorDescription.MaxDexterityBonus;
         }

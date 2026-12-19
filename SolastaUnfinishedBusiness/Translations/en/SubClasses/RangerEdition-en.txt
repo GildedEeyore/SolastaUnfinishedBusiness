@@ -1,9 +1,9 @@
 Feature/&AttributeModifierRangerGloomStalkerDreadAmbusher2024Title=Dread Ambusher
-Feature/&AttributeModifierRangerGloomStalkerDreadAmbusher2024Description=You have mastered the art of creating fearsome ambushes. At the start of your first turn of each combat, your Speed increases by 10 feet until the end of that turn. When you roll Initiative, you add your Wisdom modifier to the roll. Your Dreadful Strike is a separate feature.
+Feature/&AttributeModifierRangerGloomStalkerDreadAmbusher2024Description=At the start of your first turn of each combat, your Speed increases by 10 feet until the end of that turn. You add your Wisdom modifier to Initiative rolls.
 Feature/&PowerRangerGloomStalkerDreadfulStrikeTitle=Dreadful Strike
-Feature/&PowerRangerGloomStalkerDreadfulStrikeDescription=When you attack a creature and hit it with a weapon, you can deal an extra 2d6 Psychic damage. You can use this benefit only once per turn, a number of times equal to your Wisdom modifier, and you regain all expended uses when you finish a Long Rest. At Ranger level 11 the damage becomes 2d8.
+Feature/&PowerRangerGloomStalkerDreadfulStrikeDescription=Once per turn when you hit with a weapon, you can deal an extra 2d6 Psychic damage (2d8 at Ranger level 11). You can do this a number of times equal to your Wisdom modifier per Long Rest.
 Feature/&FeatureRangerGloomStalkerUmbralSight2024Title=Umbral Sight
-Feature/&FeatureRangerGloomStalkerUmbralSight2024Description=You gain Darkvision with a range of 60 feet. If you already have Darkvision, its range increases by 60 feet. While you are entirely in natural darkness, creatures that rely on Darkvision cannot perceive you.
+Feature/&FeatureRangerGloomStalkerUmbralSight2024Description=You gain Darkvision with a range of 60 feet, or 60 feet more if you already have it. In natural darkness, creatures that rely on Darkvision can't perceive you.
 Feature/&ProficiencyRangerGloomStalkerIronMind2024Title=Iron Mind
 Feature/&ProficiencyRangerGloomStalkerIronMind2024Description=You have honed your ability to resist mind-altering powers. You gain proficiency in Wisdom saving throws.
 Feature/&FeatureSetRangerGloomStalkerStalkersFlurry2024Title=Stalker's Flurry
