@@ -451,9 +451,27 @@ internal static class LevelUpHelper
             }
         }
 
+        // cantrips granted by races, feats and other features are marked as well, so they aren't learned twice
+        foreach (var cantrip in hero.FeaturesByType<FeatureDefinitionBonusCantrips>()
+                     .Where(x => x.BonusCantrips != null)
+                     .SelectMany(x => x.BonusCantrips))
+        {
+            extraSpells.TryAdd(cantrip, "Feature");
+        }
+
         if (!hero.TryGetHeroBuildingData(out var data))
         {
             return;
+        }
+
+        foreach (var cantrip in data.levelupTrainedFeats
+                     .SelectMany(x => x.Value)
+                     .SelectMany(f => f.Features)
+                     .OfType<FeatureDefinitionBonusCantrips>()
+                     .Where(x => x.BonusCantrips != null)
+                     .SelectMany(x => x.BonusCantrips))
+        {
+            extraSpells.TryAdd(cantrip, "Feature");
         }
 
         var features = data.levelupTrainedFeats
