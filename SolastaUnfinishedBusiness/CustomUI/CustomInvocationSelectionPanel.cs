@@ -1293,7 +1293,10 @@ internal static class SpellsByLevelGroupExtensions
             var box = transform.GetComponent<SpellBox>();
             var boxFeature = box.GetFeature();
             var isUnlearned = unlearnedSpells != null && unlearnedSpells.Contains(boxFeature);
-            var alreadyHas = hero.TrainedInvocations.Contains(boxFeature);
+            var alreadyHas = hero.TrainedInvocations.Contains(boxFeature) ||
+                             (pool == InvocationPoolTypeCustom.Pools.ArcaneShotChoice &&
+                              boxFeature.GrantedFeature &&
+                              hero.HasAnyFeature(boxFeature.GrantedFeature));
             var canUnlearn = !isUnlearned && alreadyHas;
 
             PowerBundle.ValidatePrerequisites(hero, boxFeature, boxFeature.Validators, out var requirements);

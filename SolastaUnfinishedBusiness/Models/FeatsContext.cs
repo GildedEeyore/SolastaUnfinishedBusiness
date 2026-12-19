@@ -152,9 +152,33 @@ internal static class FeatsContext
         UpdateFeatGroupsVisibility(featDefinition);
     }
 
+    // the 2024 rules only offer Magic Initiate for these three lists
+    private static readonly string[] Only2014MagicInitiate =
+        ["FeatMagicInitiateBard", "FeatMagicInitiateSorcerer", "FeatMagicInitiateWarlock"];
+
+    internal static void RefreshMagicInitiateVisibility()
+    {
+        var db = DatabaseRepository.GetDatabase<FeatDefinition>();
+        var group = db.GetElement("FeatGroupMagicInitiate", true);
+        var groupHidden = group && group.GuiPresentation.hidden;
+
+        foreach (var name in Only2014MagicInitiate)
+        {
+            var feat = db.GetElement(name, true);
+
+            if (feat)
+            {
+                feat.GuiPresentation.hidden = groupHidden || Main.Settings.Hide2014Races;
+            }
+        }
+
+        GuiWrapperContext.RecacheFeats();
+    }
+
     private static void UpdateFeatsVisibility([NotNull] BaseDefinition featDefinition, bool hidden)
     {
-        featDefinition.GuiPresentation.hidden = hidden;
+        featDefinition.GuiPresentation.hidden =
+            hidden || (Main.Settings.Hide2014Races && Only2014MagicInitiate.Contains(featDefinition.Name));
 
         var groupedFeat = featDefinition.GetFirstSubFeatureOfType<GroupedFeat>();
 

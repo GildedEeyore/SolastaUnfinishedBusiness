@@ -702,6 +702,13 @@ internal static class ClassesDisplay
             Tabletop2024Context.SwitchSorcererMetamagic();
         }
 
+        toggle = Main.Settings.EnableSorcererMetamagicOptions2024;
+        if (UI.Toggle(Gui.Localize("ModUi/&EnableSorcererMetamagicOptions2024"), ref toggle, UI.AutoWidth()))
+        {
+            Main.Settings.EnableSorcererMetamagicOptions2024 = toggle;
+            MetamagicContext.Switch2024Metamagic();
+        }
+
         toggle = Main.Settings.EnableSorcererOrigin2024;
         if (UI.Toggle(Gui.Localize("ModUi/&EnableSorcererOrigin2024"), ref toggle, UI.AutoWidth()))
         {

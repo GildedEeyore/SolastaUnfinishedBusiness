@@ -33,6 +33,7 @@ internal static partial class SubclassEditionContext
         "CollegeOfDance",
         "CollegeOfGlamour",
         "DomainArcana",
+        "DomainGrave",
         "DomainShadow",
         "DomainDiscipline",
         "DomainWar",
@@ -985,6 +986,9 @@ internal static partial class SubclassEditionContext
         }
 
         var swap = GetOrCreateSwap(scoundrel);
+
+        swap.Extra = is2024 =>
+            SetSubclassText(scoundrel, is2024, "RoguishArcaneScoundrel", "RoguishArcaneScoundrel2024");
 
         swap.Only2014.AddRange(scoundrel.FeatureUnlocks.Where(x =>
             x.FeatureDefinition.Name.Contains("Arcana") ||

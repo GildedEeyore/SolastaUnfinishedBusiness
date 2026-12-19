@@ -393,6 +393,17 @@ internal static class LevelUpHelper
                 default:
                     continue;
             }
+
+            // racial spells arrive at character level 3 and 5, so they are already taken on the level that grants them
+            if (spellRepertoire.spellCastingRace && castingFeature.SpellListDefinition)
+            {
+                var characterLevel = hero.ClassesHistory.Count;
+                var raceMaxSpellLevel = characterLevel >= 5 ? 2 : characterLevel >= 3 ? 1 : 0;
+
+                knownSpells.TryAddRange(
+                    castingFeature.SpellListDefinition.SpellsByLevel.SelectMany(s => s.Spells)
+                        .Where(x => x.SpellLevel > 0 && x.SpellLevel <= raceMaxSpellLevel), tag);
+            }
         }
 
         return knownSpells;
@@ -451,9 +462,27 @@ internal static class LevelUpHelper
             }
         }
 
+        // cantrips granted by races, feats and other features are marked as well, so they aren't learned twice
+        foreach (var cantrip in hero.FeaturesByType<FeatureDefinitionBonusCantrips>()
+                     .Where(x => x.BonusCantrips != null)
+                     .SelectMany(x => x.BonusCantrips))
+        {
+            extraSpells.TryAdd(cantrip, "Feature");
+        }
+
         if (!hero.TryGetHeroBuildingData(out var data))
         {
             return;
+        }
+
+        foreach (var cantrip in data.levelupTrainedFeats
+                     .SelectMany(x => x.Value)
+                     .SelectMany(f => f.Features)
+                     .OfType<FeatureDefinitionBonusCantrips>()
+                     .Where(x => x.BonusCantrips != null)
+                     .SelectMany(x => x.BonusCantrips))
+        {
+            extraSpells.TryAdd(cantrip, "Feature");
         }
 
         var features = data.levelupTrainedFeats
