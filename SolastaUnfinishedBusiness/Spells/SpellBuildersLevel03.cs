@@ -2002,11 +2002,13 @@ internal static partial class SpellBuilders
             .SetAttackRollModifier(1, AttackModifierMethod.SourceConditionAmount)
             .AddToDB();
 
-        // amount is the caster's spell attack modifier, set when the spirit is summoned
+        // amount is the caster's spell attack modifier, set when the spirit is summoned. Without an amount origin
+        // the game drops the amount, so the attack bonus was always +0
         return ConditionDefinitionBuilder
             .Create($"Condition{name}AttackRoll")
             .SetGuiPresentationNoContent(true)
             .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
             .SetFeatures(attackModifier)
             .AddToDB();
     }
@@ -2064,6 +2066,9 @@ internal static partial class SpellBuilders
 
         attack.limitedUse = false;
         attack.maxUses = -1;
+
+        // the base attack's own saving throw (e.g. the ghoul's paralysis) isn't part of the spirit's attack
+        attack.EffectDescription.hasSavingThrow = false;
 
         return attack;
     }
@@ -2160,6 +2165,7 @@ internal static partial class SpellBuilders
             .Create(ConditionSummonUndeadSaveDCName)
             .SetGuiPresentationNoContent(true)
             .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
             .AddToDB();
 
         FeatureSummonUndeadFesteringAura = FeatureDefinitionBuilder
