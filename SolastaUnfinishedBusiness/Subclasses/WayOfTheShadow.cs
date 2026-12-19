@@ -104,10 +104,23 @@ public sealed class WayOfShadow : AbstractSubclass
             .AddCustomSubFeatures(new PowerOrSpellFinishedByMeDarkness(SpellDarkness))
             .AddToDB();
 
+        // the monk isn't blinded by the Darkness they cast: vanilla darkness blinding or the official-rules one
+        var conditionAffinityBlindedByDarkness = FeatureDefinitionConditionAffinityBuilder
+            .Create($"ConditionAffinity{Name}BlindedByDarkness")
+            .SetGuiPresentationNoContent(true)
+            .SetConditionAffinityType(ConditionAffinityType.Immunity)
+            .AddToDB();
+
+        conditionAffinityBlindedByDarkness.conditionType = "ConditionBlindedByDarkness";
+
         var featureSetShadowArts = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ShadowArts")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(SenseDarkvision, powerDarkness)
+            .AddFeatureSet(
+                SenseDarkvision,
+                FeatureDefinitionConditionAffinitys.ConditionAffinityInvocationDevilsSight,
+                conditionAffinityBlindedByDarkness,
+                powerDarkness)
             .AddToDB();
 
         // LEVEL 06 - Shadow Step
