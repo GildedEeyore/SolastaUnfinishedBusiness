@@ -621,7 +621,7 @@ internal static partial class SubclassEditionContext
         AddAutoPreparedSpellsSwap(
             "SorcerousDraconicBloodline",
             "AutoPreparedSpells",
-            SpellGroup(3, Spells(["AlterSelf", "EnlargeReduce"], ["ChromaticOrb"], ["CommandSpell", "Command"],
+            SpellGroup(3, Spells(["ChromaticOrb"], ["CommandSpell", "Command"], ["AlterSelf", "EnlargeReduce"],
                 ["DragonsBreathSpell"])),
             SpellGroup(5, Spells(["Fear"], ["Fly"])),
             SpellGroup(7, Spells(["ArcaneEye", "SeeInvisibility"], ["CharmMonster", "CharmPerson"])));
