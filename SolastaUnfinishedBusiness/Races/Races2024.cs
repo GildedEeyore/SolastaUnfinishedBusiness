@@ -628,7 +628,9 @@ internal static class Races2024Builder
             .SetNotificationTag(boon)
             .SetSpecificDamageType(damageType)
             .SetDamageDice(dieType, dieType == DieType.D1 ? 0 : 1)
+            .SetTriggerCondition(AdditionalDamageTriggerCondition.AlwaysActive)
             .SetFrequencyLimit(FeatureLimitedUsage.OnceInMyTurn)
+            .SetAttackModeOnly()
             .AddToDB();
 
         if (appliedCondition != null)
