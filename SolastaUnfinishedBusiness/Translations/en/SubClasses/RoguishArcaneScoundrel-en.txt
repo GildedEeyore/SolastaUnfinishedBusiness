@@ -23,3 +23,5 @@ Reaction/&SpendPowerPowerRoguishArcaneScoundrelArcaneBackslashCounterSpellReactT
 Reaction/&SpendPowerPowerRoguishArcaneScoundrelArcaneBackslashCounterSpellTitle=Hostile Spell Casting
 Subclass/&RoguishArcaneScoundrelDescription=With quickness of feet and sharpness of wit, Arcane Scoundrels utilize a series of magical tricks to outsmart and debilitate their opponents.
 Subclass/&RoguishArcaneScoundrelTitle=Arcane Scoundrel
+Subclass/&RoguishArcaneScoundrel2024Title=Arcane Trickster
+Subclass/&RoguishArcaneScoundrel2024Description=With quickness of feet and sharpness of wit, Arcane Scoundrels utilize a series of magical tricks to outsmart and debilitate their opponents.
