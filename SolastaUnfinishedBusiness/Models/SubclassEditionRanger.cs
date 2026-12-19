@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -389,34 +389,40 @@ internal static class SubclassEditionRanger
 
             foreach (var target in targets.Where(x => x.RulesetCharacter != null))
             {
-                var features = new List<FeatureDefinition>();
-
-                target.RulesetCharacter.EnumerateFeaturesToBrowse<FeatureDefinitionDamageAffinity>(features);
-
-                string Describe(DamageAffinityType type)
-                {
-                    var types = features
-                        .OfType<FeatureDefinitionDamageAffinity>()
-                        .Where(x => x.DamageAffinityType == type)
-                        .Select(x => x.DamageType)
-                        .Distinct()
-                        .ToList();
-
-                    return types.Count == 0
-                        ? "-"
-                        : string.Join(", ", types.Select(x => x.Replace("Damage", string.Empty)));
-                }
-
-                attacker.RulesetCharacter.LogCharacterUsedFeature(
-                    feature,
-                    "Feedback/&HuntersLoreLine",
-                    false,
-                    (ConsoleStyleDuplet.ParameterType.Base, target.Name),
-                    (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Immunity)),
-                    (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Resistance)),
-                    (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Vulnerability)));
+                LogAffinities(attacker, target, feature);
             }
         }
+    }
+
+    // writes the Immunities, Resistances and Vulnerabilities of the target in the log
+    internal static void LogAffinities(GameLocationCharacter attacker, GameLocationCharacter target, FeatureDefinition feature)
+    {
+        var features = new List<FeatureDefinition>();
+
+        target.RulesetCharacter.EnumerateFeaturesToBrowse<FeatureDefinitionDamageAffinity>(features);
+
+        string Describe(DamageAffinityType type)
+        {
+            var types = features
+                .OfType<FeatureDefinitionDamageAffinity>()
+                .Where(x => x.DamageAffinityType == type)
+                .Select(x => x.DamageType)
+                .Distinct()
+                .ToList();
+
+            return types.Count == 0
+                ? "-"
+                : string.Join(", ", types.Select(x => x.Replace("Damage", string.Empty)));
+        }
+
+        attacker.RulesetCharacter.LogCharacterUsedFeature(
+            feature,
+            "Feedback/&HuntersLoreLine",
+            false,
+            (ConsoleStyleDuplet.ParameterType.Base, target.Name),
+            (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Immunity)),
+            (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Resistance)),
+            (ConsoleStyleDuplet.ParameterType.Base, Describe(DamageAffinityType.Vulnerability)));
     }
 
     //

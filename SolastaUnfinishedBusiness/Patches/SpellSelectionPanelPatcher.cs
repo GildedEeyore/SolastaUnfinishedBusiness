@@ -31,7 +31,8 @@ public static class SpellSelectionPanelPatcher
             var gameLocationCaster = caster.GameLocationCharacter;
 
             if (gameLocationCaster.RulesetCharacter.HasSubFeatureOfType<IAttackReplaceWithCantrip>()
-                && gameLocationCaster.UsedMainAttacks > 0 && actionType == ActionDefinitions.ActionType.Main)
+                && gameLocationCaster.UsedMainAttacks > 0 && actionType == ActionDefinitions.ActionType.Main
+                && !ReplaceAttackWithCantrip.CanReplaceTwoAttacks(gameLocationCaster))
             {
                 cantripOnly = true;
             }

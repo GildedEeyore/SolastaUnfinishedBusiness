@@ -6,6 +6,7 @@ using HarmonyLib;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Models;
 using UnityEngine;
 using static RuleDefinitions;
@@ -284,6 +285,24 @@ public static class RulesetSpellRepertoirePatcher
             var warlockSpellLevel = SharedSpellsContext.GetWarlockSpellLevel(heroWithSpellRepertoire);
 
             __result = Math.Max(sharedSpellLevel, warlockSpellLevel);
+        }
+    }
+
+    //PATCH: support for `IAttackReplaceWithSpell` - only level 1 and 2 spells can replace two attacks
+    [HarmonyPatch(typeof(RulesetSpellRepertoire), nameof(RulesetSpellRepertoire.MaxSpellLevelOfSpellCastingLevel),
+        MethodType.Getter)]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class MaxSpellLevelOfSpellCastingLevel_Getter_ReplaceAttackWithSpell_Patch
+    {
+        [UsedImplicitly]
+        [HarmonyPriority(Priority.Last)]
+        public static void Postfix(RulesetSpellRepertoire __instance, ref int __result)
+        {
+            if (__instance.GetCaster() is RulesetCharacterHero hero)
+            {
+                ReplaceAttackWithCantrip.LimitSpellLevel(hero, ref __result);
+            }
         }
     }
 
