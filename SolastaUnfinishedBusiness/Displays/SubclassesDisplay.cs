@@ -161,12 +161,15 @@ internal static class SubclassesDisplay
             var subclassListContext = SubclassesContext.KlassListContextTab[klassDefinition];
             var displayToggle = Main.Settings.DisplayKlassToggle[klassName];
             var sliderPos = Main.Settings.KlassListSliderPosition[klassName];
-            var subclassEnabled = Main.Settings.KlassListSubclassEnabled[klassName];
+            // only the subclasses of the selected edition are listed
+            var subclassEnabled = Main.Settings.KlassListSubclassEnabled[klassName]
+                .Where(SubclassEditionContext.IsAvailable).ToList();
 
             ModUi.DisplayDefinitions(
                 displayName.Khaki(),
                 subclassListContext.Switch,
-                subclassListContext.AllSubClasses,
+                subclassListContext.AllSubClasses
+                    .Where(x => SubclassEditionContext.IsAvailable(x.Name)).ToHashSet(),
                 subclassEnabled,
                 ref displayToggle,
                 ref sliderPos);

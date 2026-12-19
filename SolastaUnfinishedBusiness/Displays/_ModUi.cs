@@ -105,7 +105,6 @@ internal static class ModUi
         "CollegeOfDance",
         "CollegeOfGlamour",
         "CollegeOfGuts",
-        "CollegeOfLife",
         "CollegeOfSpirits",
         "CollegeOfValiance",
         "CommandSpell",
