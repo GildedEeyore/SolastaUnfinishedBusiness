@@ -1428,10 +1428,10 @@ public static class RulesetActorPatcher
         }
 
         [UsedImplicitly]
-        public static void Postfix(RulesetActor __instance, string conditionType, ulong sourceGuid, ref bool __result)
+        public static void Postfix(RulesetActor __instance, string conditionDefinitionName, ulong sourceGuid, ref bool __result)
         {
             if (!__result &&
-                LightingAndObscurementContext.IsImmuneToOwnDarkness(__instance, conditionType, sourceGuid))
+                LightingAndObscurementContext.IsImmuneToOwnDarkness(__instance, conditionDefinitionName, sourceGuid))
             {
                 __result = true;
             }

@@ -171,8 +171,6 @@ internal static class FeatsContext
                 feat.GuiPresentation.hidden = groupHidden || Main.Settings.Hide2014Races;
             }
         }
-
-        GuiWrapperContext.RecacheFeats();
     }
 
     private static void UpdateFeatsVisibility([NotNull] BaseDefinition featDefinition, bool hidden)
