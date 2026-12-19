@@ -749,10 +749,8 @@ internal static class Races2024Builder
 
         (string name, string damage)[] ancestries =
         [
-            ("Black", DamageTypeAcid), ("Blue", DamageTypeLightning), ("Brass", DamageTypeFire),
-            ("Bronze", DamageTypeLightning), ("Copper", DamageTypeAcid), ("Gold", DamageTypeFire),
-            ("Green", DamageTypePoison), ("Red", DamageTypeFire), ("Silver", DamageTypeCold),
-            ("White", DamageTypeCold)
+            ("Black", DamageTypeAcid), ("Blue", DamageTypeLightning), ("Green", DamageTypePoison),
+            ("Red", DamageTypeFire), ("Silver", DamageTypeCold)
         ];
 
         foreach (var (name, damage) in ancestries)
