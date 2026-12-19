@@ -605,7 +605,7 @@ public static class GameLocationCharacterPatcher
             ActionScope scope)
         {
             //PATCH: support for `IReplaceAttackWithCantrip`
-            ReplaceAttackWithCantrip.AllowAttacksAfterCantrip(__instance, actionParams, scope);
+            ReplaceAttackWithCantrip.AllowAttacksAfterCantrip(__instance, actionParams, scope, _mainAttacks);
 
             //PATCH: support for action switching
             ActionSwitching.CheckIfActionSwitched(

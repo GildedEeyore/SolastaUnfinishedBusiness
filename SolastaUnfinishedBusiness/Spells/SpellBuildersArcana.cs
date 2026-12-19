@@ -88,7 +88,8 @@ internal static partial class SpellBuilders
             .SetFeatures(FeatureDefinitionDamageAffinitys.DamageAffinityRadiantResistance, additionalDamage)
             .AddToDB();
 
-        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind));
+        condition.AddCustomSubFeatures(new CustomBehaviorFountOfMoonlight(powerBlind),
+            new CustomBehaviorPersonalLight("FountOfMoonlight", 4, 8, lightSourceForm));
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -107,16 +108,64 @@ internal static partial class SpellBuilders
                     .SetDurationData(DurationType.Minute, 10)
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
                     .SetEffectForms(
-                        EffectFormBuilder.ConditionForm(condition),
-                        // Bright Light in a 20-foot radius and Dim Light for an additional 20 feet
-                        EffectFormBuilder
-                            .Create()
-                            .SetLightSourceForm(LightSourceType.Basic, 4, 4, lightSourceForm.color,
-                                lightSourceForm.graphicsPrefabReference, true, true)
-                            .Build())
+                        // the Bright Light (20-foot radius) and Dim Light (20 feet more) is a personal light source
+                        // that follows the caster, added and removed with the condition
+                        EffectFormBuilder.ConditionForm(condition))
                     .SetParticleEffectParameters(Daylight)
                     .Build())
             .AddToDB();
+    }
+
+    // a light that follows the character while the condition lasts (a light source form does not work on self)
+    internal sealed class CustomBehaviorPersonalLight(
+        string name,
+        int brightRange,
+        int dimRange,
+        LightSourceForm lightSourceForm) : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var locationCharacter = GameLocationCharacter.GetFromActor(target);
+
+            if (locationCharacter == null)
+            {
+                return;
+            }
+
+            target.PersonalLightSource?.Unregister();
+            target.PersonalLightSource = new RulesetLightSource(
+                lightSourceForm.Color,
+                brightRange,
+                dimRange,
+                lightSourceForm.GraphicsPrefabAssetGUID,
+                LightSourceType.Basic,
+                name,
+                target.Guid);
+
+            target.PersonalLightSource.Register(true);
+
+            ServiceRepository.GetService<IGameLocationVisibilityService>()?
+                .AddCharacterLightSource(locationCharacter, target.PersonalLightSource);
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            if (target.PersonalLightSource is not { } light || light.Name != name)
+            {
+                return;
+            }
+
+            var locationCharacter = GameLocationCharacter.GetFromActor(target);
+
+            if (locationCharacter != null)
+            {
+                ServiceRepository.GetService<IGameLocationVisibilityService>()?
+                    .RemoveCharacterLightSource(locationCharacter, target.PersonalLightSource);
+            }
+
+            target.PersonalLightSource.Unregister();
+            target.PersonalLightSource = null;
+        }
     }
 
     // immediately after you take damage from a creature you can see within 60 feet, a reaction blinds it on a failed save
@@ -288,9 +337,14 @@ internal static partial class SpellBuilders
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
+            // shows the emanation around the caster, the same way Spirit Guardians does
+            .CopyParticleReferences(ConditionDefinitions.ConditionSpiritGuardiansSelf)
             .SetFeatures(powerLine)
             .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
             .AddToDB();
+
+        // the recurring emanation effects ignore ExcludeCaster, so keep the caster out of them
+        conditionLine.AddCustomSubFeatures(new FilterRulesetEffectTargetsLightningRing(conditionLine));
 
         return SpellDefinitionBuilder
             .Create(NAME)
@@ -337,6 +391,19 @@ internal static partial class SpellBuilders
                     .SetParticleEffectParameters(LightningBolt)
                     .Build())
             .AddToDB();
+    }
+
+    private sealed class FilterRulesetEffectTargetsLightningRing(ConditionDefinition conditionLine)
+        : IFilterRulesetEffectTargets
+    {
+        public bool CanAffectTarget(RulesetEffect rulesetEffect, GameLocationCharacter caster,
+            GameLocationCharacter target)
+        {
+            return rulesetEffect.SourceDefinition is not SpellDefinition { Name: "LightningRing" } ||
+                   caster != target ||
+                   !caster.RulesetCharacter.HasConditionOfCategoryAndType(
+                       AttributeDefinitions.TagEffect, conditionLine.Name);
+        }
     }
 
     #endregion

@@ -24,6 +24,51 @@ internal static class SubclassEditionDruid
     private static readonly ValidatorsValidatePowerUse WildShaped =
         new(ValidatorsCharacter.HasAnyOfConditions(ConditionDefinitions.ConditionWildShapeSubstituteForm.Name));
 
+    // 2024 Circle of the Moon spells: they can be cast while in a Wild Shape form. Returns null when the character is not
+    // a wild shaped 2024 Moon druid (the 2014 rule, or any other character, is left to the other patches)
+    internal static HashSet<SpellDefinition> GetWildShapeCastableSpells(RulesetCharacter character)
+    {
+        if (character is not { IsSubstitute: true } ||
+            character.OriginalFormCharacter is not RulesetCharacterHero hero ||
+            hero == character ||
+            !hero.classesAndLevels.ContainsKey(CharacterClassDefinitions.Druid))
+        {
+            return null;
+        }
+
+        var features = new List<FeatureDefinition>();
+
+        hero.EnumerateFeaturesToBrowse<FeatureDefinitionAutoPreparedSpells>(features);
+
+        var result = new HashSet<SpellDefinition>();
+
+        foreach (var feature in features.OfType<FeatureDefinitionAutoPreparedSpells>()
+                     .Where(x => x.Name.StartsWith("AutoPreparedSpellsCircleOfTheNight") && x.Name.EndsWith("2024")))
+        {
+            foreach (var group in feature.AutoPreparedSpellsGroups)
+            {
+                foreach (var spell in group.SpellsList)
+                {
+                    result.Add(spell);
+                }
+            }
+        }
+
+        // the Starry Wisp cantrip granted by the circle
+        hero.EnumerateFeaturesToBrowse<FeatureDefinitionBonusCantrips>(features);
+
+        foreach (var feature in features.OfType<FeatureDefinitionBonusCantrips>()
+                     .Where(x => x.Name == "BonusCantripsCircleOfTheNightStarryWisp2024"))
+        {
+            foreach (var spell in feature.BonusCantrips)
+            {
+                result.Add(spell);
+            }
+        }
+
+        return result.Count == 0 ? null : result;
+    }
+
     //
     // Moon: Circle Forms (2024): Temporary Hit Points equal to three times your Druid level when you assume a Wild
     // Shape form. The Armor Class and Challenge Rating parts are not supported

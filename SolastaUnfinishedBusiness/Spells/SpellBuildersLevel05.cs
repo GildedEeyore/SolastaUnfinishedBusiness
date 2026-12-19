@@ -1171,7 +1171,9 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        featureRadiantMace.AddCustomSubFeatures(new PhysicalAttackFinishedByMeRadiantMace());
+        // the behavior rides on the attack roll condition every Celestial spirit receives when summoned, which is
+        // found for sure when the attack finishes (it only reacts to the Radiant Mace attack)
+        conditionAttackRoll.AddCustomSubFeatures(new PhysicalAttackFinishedByMeRadiantMace());
 
         var commonFeatures = new[]
         {
@@ -1378,6 +1380,7 @@ internal static partial class SpellBuilders
             .Create(ConditionSummonDragonSaveDCName)
             .SetGuiPresentationNoContent(true)
             .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
             .AddToDB();
 
         var commonFeatures = new[]

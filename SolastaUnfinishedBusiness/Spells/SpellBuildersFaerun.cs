@@ -449,7 +449,11 @@ internal static partial class SpellBuilders
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
             .SetFeatures(powerRespite)
-            .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker, new CustomBehaviorMooncloakLiberation())
+            .AddCustomSubFeatures(
+                AddUsablePowersFromCondition.Marker,
+                new CustomBehaviorMooncloakLiberation(),
+                // Dim Light in the 20-foot Emanation, as a light that follows the caster
+                new CustomBehaviorPersonalLight(NAME, 0, 4, lightSourceForm))
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -475,13 +479,7 @@ internal static partial class SpellBuilders
                     .SetEffectForms(
                         EffectFormBuilder.ConditionForm(condition),
                         EffectFormBuilder.ConditionForm(conditionRespite, ConditionForm.ConditionOperation.Add, true,
-                            true),
-                        // Dim Light in the 20-foot Emanation
-                        EffectFormBuilder
-                            .Create()
-                            .SetLightSourceForm(LightSourceType.Basic, 0, 4, lightSourceForm.color,
-                                lightSourceForm.graphicsPrefabReference, true, true)
-                            .Build())
+                            true))
                     .SetParticleEffectParameters(ProtectionFromEnergyCold)
                     .Build())
             .AddToDB();
@@ -1273,47 +1271,14 @@ internal static partial class SpellBuilders
                             .HasSavingThrow(EffectSavingThrowType.Negates)
                             .Build(),
                         // RAW only a successful save halves the Speed; here every creature in the Emanation is slowed
-                        EffectFormBuilder.ConditionForm(conditionWithered))
+                        EffectFormBuilder.ConditionForm(conditionWithered),
+                        // shows the emanation around the caster, as Spirit Guardians does
+                        EffectFormBuilder.ConditionForm(conditionSelf, ConditionForm.ConditionOperation.Add, true, true))
                     .Build())
             .AddCustomSubFeatures(
                 ApplyRecurrentEffectWhenSourceMoves.Mark,
-                RecurrentEffectOncePerTurn.Mark,
-                new PowerOrSpellFinishedByMeShowEmanation(conditionSelf))
+                RecurrentEffectOncePerTurn.Mark)
             .AddToDB();
-    }
-
-    // the spell has no effect on activation, so add a condition on the caster to show the emanation
-    private sealed class PowerOrSpellFinishedByMeShowEmanation(ConditionDefinition conditionSelf)
-        : IPowerOrSpellFinishedByMe
-    {
-        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
-        {
-            if (action.Countered || action.ExecutionFailed)
-            {
-                yield break;
-            }
-
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
-            var rulesetEffect = action.ActionParams.RulesetEffect;
-            var activeCondition = rulesetCharacter.InflictCondition(
-                conditionSelf.Name,
-                DurationType.Round,
-                rulesetEffect.RemainingRounds,
-                TurnOccurenceType.EndOfTurn,
-                AttributeDefinitions.TagEffect,
-                rulesetCharacter.guid,
-                rulesetCharacter.CurrentFaction.Name,
-                1,
-                conditionSelf.Name,
-                0,
-                0,
-                0);
-
-            // ends the visual together with the spell, including when concentration is lost
-            rulesetEffect.TrackCondition(
-                rulesetCharacter, rulesetCharacter.guid, rulesetCharacter, rulesetCharacter.guid,
-                activeCondition, AttributeDefinitions.TagEffect);
-        }
     }
 
     #endregion
