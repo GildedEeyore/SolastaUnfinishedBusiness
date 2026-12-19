@@ -967,6 +967,9 @@ public static class CharacterActionMagicEffectPatcher
                 }
             }
 
+            //PATCH: supports Oath of Vengeance Soul of Vengeance on spell attack rolls
+            yield return Subclasses.OathOfVengeance.HandleSoulOfVengeanceMagicAttack(battleManager, __instance, actingCharacter);
+
             //PATCH: supports `AttackAfterMagicEffect`
             var attackAfterMagicEffect = baseDefinition.GetFirstSubFeatureOfType<AttackAfterMagicEffect>();
 

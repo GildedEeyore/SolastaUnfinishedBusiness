@@ -134,7 +134,8 @@ internal enum ExtraAdditionalDamageTriggerCondition
     TargetIsDuelingWithYou,
     TargetIsWithin10Ft,
     SourceOrTargetAreNotBright,
-    SourceIsSneakingAttack
+    SourceIsSneakingAttack,
+    SourceIsSneakingAttackFirstRound
 }
 
 internal enum ExtraAdditionalDamageValueDetermination

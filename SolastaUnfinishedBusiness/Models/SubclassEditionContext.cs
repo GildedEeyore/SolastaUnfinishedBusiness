@@ -37,13 +37,19 @@ internal static partial class SubclassEditionContext
         "DomainDiscipline",
         "DomainWar",
         "MartialSorrowKnight",
+        "OathOfGlory",
         "OathOfTheHoly",
+        "OathOfVengeance",
         "OathOfTheNobleGenies",
+        "PatronUndead",
         "PsionMetamorph",
         "PsionPsykinetic",
         "PsionTelepath",
+        "RoguishAssassin",
+        "RoguishSoulknife",
         "RangerFeyWanderer",
         "RangerWinterWalker",
+        "SorcerousShadowSorcery",
         "SorcerousSpellfire",
         "WayOfTheMysticArts",
         "WayOfTheShadow",
@@ -61,7 +67,7 @@ internal static partial class SubclassEditionContext
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "DomainSun", "DomainMischief", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel", "RoguishSwashbuckler", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -967,6 +973,121 @@ internal static partial class SubclassEditionContext
         }
     }
 
+    // Arcane Trickster (Arcane Scoundrel): the 2024 Magical Ambush (level 9) and Spell Thief (level 17) replace Distracting
+    // Ambush, Arcane Backslash and Essence Theft. Arcana training and Guileful Casting are 2014 only. Mage Hand Legerdemian
+    // and Versatile Trickster need Mage Hand, which the game doesn't have, so they are not built
+    private static void BuildRogueSwaps()
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+                .TryGetElement("RoguishArcaneScoundrel", out var scoundrel))
+        {
+            return;
+        }
+
+        var swap = GetOrCreateSwap(scoundrel);
+
+        swap.Only2014.AddRange(scoundrel.FeatureUnlocks.Where(x =>
+            x.FeatureDefinition.Name.Contains("Arcana") ||
+            x.FeatureDefinition.Name.Contains("GuilefulCasting") ||
+            x.FeatureDefinition.Name.Contains("DistractingAmbush") ||
+            x.FeatureDefinition.Name.Contains("ArcaneBackslash") ||
+            x.FeatureDefinition.Name.Contains("TricksOfTheTrade")));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMagicalAmbush(), 9));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildVersatileTrickster(), 13));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildSpellThief(), 17));
+    }
+
+    // Swashbuckler: the 2024 Panache (Goad and Awe Cunning Strike options), Dashing Strikes (Invigorate and Parrying Stance)
+    // and Master Duelist replace the 2014 Panache contest, Elegant Maneuver and Master Duelist reroll. Fancy Footwork and
+    // Rakish Audacity are the same in both versions
+    private static void BuildSwashbucklerSwap()
+    {
+        if (!DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+                .TryGetElement("RoguishSwashbuckler", out var swashbuckler))
+        {
+            return;
+        }
+
+        var swap = GetOrCreateSwap(swashbuckler);
+
+        swap.Extra = is2024 =>
+        {
+            SetSubclassText(swashbuckler, is2024, "RoguishSwashbuckler", "RoguishSwashbuckler2024");
+            SubclassEditionSwashbuckler.SetEdition(is2024);
+        };
+
+        swap.Only2014.AddRange(swashbuckler.FeatureUnlocks.Where(x => x.Level >= 9));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionSwashbuckler.BuildPanache(), 9));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionSwashbuckler.BuildDashingStrikes(), 13));
+        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionSwashbuckler.BuildMasterDuelist(), 17));
+    }
+
+    // Light Domain (on the Sun domain) and Trickery Domain (on the Mischief domain). Arcane Eye, Scrying, Disguise Self, Nondetection and Modify Memory do not exist in the game: Identify Creatures, Dispel Evil and
+    // Good, Hideous Laughter, Fear and Mind Twist replace them
+    // the 2024 mode shows the 2024 name and description of the subclass
+    private static void SetSubclassText(
+        CharacterSubclassDefinition subclass, bool is2024, string name2014, string name2024)
+    {
+        var name = is2024 ? name2024 : name2014;
+
+        subclass.GuiPresentation.title = $"Subclass/&{name}Title";
+        subclass.GuiPresentation.description = $"Subclass/&{name}Description";
+    }
+
+    private static void BuildClericSwaps()
+    {
+        var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
+
+        if (subclassDb.TryGetElement("DomainSun", out var sun))
+        {
+            AddAutoPreparedSpellsSwap(
+                "DomainSun",
+                "AutoPreparedSpells",
+                SpellGroup(3, Spells(["BurningHands"], ["FaerieFire"], ["ScorchingRay"], ["SeeInvisibility"])),
+                SpellGroup(5, Spells(["Daylight"], ["Fireball"])),
+                SpellGroup(7, Spells(["ArcaneEye", "IdentifyCreatures"], ["WallOfFire"])),
+                SpellGroup(9, Spells(["FlameStrike"], ["Scrying", "DispelEvilAndGood"])));
+
+            var swap = GetOrCreateSwap(sun);
+
+            swap.Extra = is2024 => SetSubclassText(sun, is2024, "DomainSun", "DomainLight");
+
+            swap.Only2014.AddRange(sun.FeatureUnlocks.Where(x =>
+                !swap.Only2014.Contains(x) &&
+                (x.FeatureDefinition.Name.Contains("DomainSun") ||
+                 x.FeatureDefinition.Name.Contains("DivineStrike"))));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildRadianceOfTheDawn(), 2));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildWardingFlare(), 2));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedWardingFlare(), 6));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildCoronaOfLight(), 17));
+        }
+
+        if (subclassDb.TryGetElement("DomainMischief", out var mischief))
+        {
+            AddAutoPreparedSpellsSwap(
+                "DomainMischief",
+                "AutoPreparedSpells",
+                SpellGroup(3, Spells(["CharmPerson"], ["DisguiseSelf", "HideousLaughter"], ["Invisibility"],
+                    ["PassWithoutTrace"])),
+                SpellGroup(5, Spells(["HypnoticPattern"], ["Nondetection", "Fear"])),
+                SpellGroup(7, Spells(["Confusion"], ["DimensionDoor"])),
+                SpellGroup(9, Spells(["DominatePerson"], ["ModifyMemory", "MindTwist"])));
+
+            var swap = GetOrCreateSwap(mischief);
+
+            swap.Extra = is2024 => SetSubclassText(mischief, is2024, "DomainMischief", "DomainTrickery");
+
+            swap.Only2014.AddRange(mischief.FeatureUnlocks.Where(x =>
+                !swap.Only2014.Contains(x) &&
+                x.FeatureDefinition.Name.Contains("DomainMischief")));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildBlessingOfTheTrickster(), 1));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildInvokeDuplicity(), 2));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildTransposition(), 6));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedDuplicity(), 17));
+        }
+    }
+
     private static void BuildFeatureSwaps()
     {
         BuildAncientsSwap();
@@ -976,6 +1097,9 @@ internal static partial class SubclassEditionContext
         BuildDruidSwaps();
         BuildRangerSwaps();
         BuildInventorSwaps();
+        BuildRogueSwaps();
+        BuildSwashbucklerSwap();
+        BuildClericSwaps();
         BuildMartialSwaps();
 
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();

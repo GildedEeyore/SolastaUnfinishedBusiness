@@ -91,6 +91,8 @@ internal static class SubclassesContext
     {
         CircleOfTheLife.LateLoad();
         CollegeOfLife.LateLoad();
+        OathOfGlory.LateLoad();
+        SorcerousShadowSorcery.LateLoad();
         PsionMetamorph.LateLoad();
         PsionPsykinetic.LateLoad();
         PsionTelepath.LateLoad();
@@ -212,16 +214,20 @@ internal static class SubclassesContext
         internal HashSet<CharacterSubclassDefinition> AllSubClasses { get; }
 
         // ReSharper disable once MemberHidesStaticFromOuterClass
-        internal bool IsAllSetSelected => AllSubClasses.Count == SelectedSubclasses.Count;
+        internal bool IsAllSetSelected =>
+            AllSubClasses.Count(x => SubclassEditionContext.IsAvailable(x.Name)) ==
+            SelectedSubclasses.Count(SubclassEditionContext.IsAvailable);
 
         // ReSharper disable once MemberHidesStaticFromOuterClass
         internal bool IsTabletopSetSelected =>
-            ModUi.TabletopDefinitions.Intersect(AllSubClasses).Count() == SelectedSubclasses.Count &&
-            SelectedSubclasses.All(ModUi.TabletopDefinitionNames.Contains);
+            ModUi.TabletopDefinitions.Intersect(AllSubClasses)
+                .Count(x => SubclassEditionContext.IsAvailable(x.Name)) ==
+            SelectedSubclasses.Count(SubclassEditionContext.IsAvailable) &&
+            SelectedSubclasses.Where(SubclassEditionContext.IsAvailable).All(ModUi.TabletopDefinitionNames.Contains);
 
         internal void SelectAllSetInternal(bool toggle)
         {
-            foreach (var subclass in AllSubClasses)
+            foreach (var subclass in AllSubClasses.Where(x => SubclassEditionContext.IsAvailable(x.Name)))
             {
                 Switch(subclass, toggle);
             }
@@ -231,7 +237,9 @@ internal static class SubclassesContext
         {
             foreach (var subclass in AllSubClasses)
             {
-                Switch(subclass, toggle && ModUi.TabletopDefinitions.Contains(subclass));
+                Switch(subclass,
+                    toggle && ModUi.TabletopDefinitions.Contains(subclass) &&
+                    SubclassEditionContext.IsAvailable(subclass.Name));
             }
         }
 

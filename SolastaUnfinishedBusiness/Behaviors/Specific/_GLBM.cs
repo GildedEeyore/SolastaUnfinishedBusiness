@@ -1186,6 +1186,26 @@ internal static class GLBM
                         break;
                     }
 
+                    // Assassin: Assassinate, a sneak attack during the first round of combat
+                    case (RuleDefinitions.AdditionalDamageTriggerCondition)
+                        ExtraAdditionalDamageTriggerCondition.SourceIsSneakingAttackFirstRound:
+                    {
+                        var isFirstRound = Gui.Battle == null || Gui.Battle.CurrentRound <= 1;
+                        var isVanillaSneakAttack =
+                            attackMode != null &&
+                            (advantageType == RuleDefinitions.AdvantageType.Advantage ||
+                             (advantageType != RuleDefinitions.AdvantageType.Disadvantage &&
+                              instance.IsConsciousCharacterOfSideNextToCharacter(defender, attacker.Side,
+                                  attacker)));
+
+                        validTrigger =
+                            isFirstRound &&
+                            (isVanillaSneakAttack ||
+                             RoguishDuelist.TargetIsDuelingWithRoguishDuelist(attacker, defender, advantageType) ||
+                             RoguishUmbralStalker.SourceOrTargetAreNotBright(attacker, defender, advantageType));
+                        break;
+                    }
+
                     case (RuleDefinitions.AdditionalDamageTriggerCondition)
                         ExtraAdditionalDamageTriggerCondition.FlurryOfBlows:
                     {

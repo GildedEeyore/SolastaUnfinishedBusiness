@@ -1512,6 +1512,16 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] MageHand {
+            get {
+                object obj = ResourceManager.GetObject("MageHand", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] CreateBonfire {
             get {
                 object obj = ResourceManager.GetObject("CreateBonfire", resourceCulture);
@@ -4315,6 +4325,56 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] PowerBlessingOfTheTrickster {
+            get {
+                object obj = ResourceManager.GetObject("PowerBlessingOfTheTrickster", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerCoronaOfLight {
+            get {
+                object obj = ResourceManager.GetObject("PowerCoronaOfLight", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerInvokeDuplicity {
+            get {
+                object obj = ResourceManager.GetObject("PowerInvokeDuplicity", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerRadianceOfTheDawn {
+            get {
+                object obj = ResourceManager.GetObject("PowerRadianceOfTheDawn", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerWardingFlare {
+            get {
+                object obj = ResourceManager.GetObject("PowerWardingFlare", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] PowerStepOfTheWindNoCost {
             get {
                 object obj = ResourceManager.GetObject("PowerStepOfTheWindNoCost", resourceCulture);
@@ -4938,6 +4998,26 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] RoguishRaven {
             get {
                 object obj = ResourceManager.GetObject("RoguishRaven", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RoguishAssassin {
+            get {
+                object obj = ResourceManager.GetObject("RoguishAssassin", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RoguishSoulknife {
+            get {
+                object obj = ResourceManager.GetObject("RoguishSoulknife", resourceCulture);
                 return ((byte[])(obj));
             }
         }
@@ -7055,6 +7135,134 @@ namespace SolastaUnfinishedBusiness.Properties {
         public static byte[] SummonDragon {
             get {
                 object obj = ResourceManager.GetObject("SummonDragon", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] OathOfGlory {
+            get {
+                object obj = ResourceManager.GetObject("OathOfGlory", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] OathOfVengeance {
+            get {
+                object obj = ResourceManager.GetObject("OathOfVengeance", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerPeerlessAthlete {
+            get {
+                object obj = ResourceManager.GetObject("PowerPeerlessAthlete", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] SorcerousShadowSorcery {
+            get {
+                object obj = ResourceManager.GetObject("SorcerousShadowSorcery", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerShadowWalk {
+            get {
+                object obj = ResourceManager.GetObject("PowerShadowWalk", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerBeastsOfIllOmen {
+            get {
+                object obj = ResourceManager.GetObject("PowerBeastsOfIllOmen", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerStrengthOfTheGrave {
+            get {
+                object obj = ResourceManager.GetObject("PowerStrengthOfTheGrave", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerParryingStance {
+            get {
+                object obj = ResourceManager.GetObject("PowerParryingStance", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerInvigorate {
+            get {
+                object obj = ResourceManager.GetObject("PowerInvigorate", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerAwe {
+            get {
+                object obj = ResourceManager.GetObject("PowerAwe", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        public static byte[] PowerGoad {
+            get {
+                object obj = ResourceManager.GetObject("PowerGoad", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerAuraOfAlacrity {
+            get {
+                object obj = ResourceManager.GetObject("PowerAuraOfAlacrity", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerGloriousDefense {
+            get {
+                object obj = ResourceManager.GetObject("PowerGloriousDefense", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerLivingLegend {
+            get {
+                object obj = ResourceManager.GetObject("PowerLivingLegend", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerVowOfEnmity {
+            get {
+                object obj = ResourceManager.GetObject("PowerVowOfEnmity", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PowerAvengingAngel {
+            get {
+                object obj = ResourceManager.GetObject("PowerAvengingAngel", resourceCulture);
                 return ((byte[])(obj));
             }
         }

@@ -1,0 +1,16 @@
+Feature/&FeatureRoguishAssassinDeathStrikeDescription=When you hit with your Sneak Attack on the first round of a combat, the target must succeed on a Constitution saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), or the attack's damage is doubled against the target.
+Feature/&FeatureRoguishAssassinDeathStrikeTitle=Death Strike
+Feature/&FeatureRoguishAssassinEnvenomWeaponsDescription=When you use the Poison option of your Cunning Strike, the target also takes 2d6 Poison damage whenever it fails the saving throw. This Poison damage ignores Resistance to Poison damage.
+Feature/&FeatureRoguishAssassinEnvenomWeaponsTitle=Envenom Weapons
+Feature/&FeatureRoguishAssassinInfiltrationExpertiseDescription=Roving Aim: your Speed isn't reduced to 0 by using Steady Aim. If the 2024 Steady Aim setting is off, you get your own Roving Aim version of Steady Aim. Masterful Mimicry has no game mechanic.
+Feature/&FeatureRoguishAssassinInfiltrationExpertiseTitle=Infiltration Expertise
+Feature/&FeatureSetRoguishAssassinAssassinateDescription=You have Advantage on Initiative rolls. During the first round of each combat, you have Advantage on attack rolls against any creature that hasn't taken a turn. If your Sneak Attack hits any target during that round, the target takes extra damage of the weapon's type equal to your Rogue level.
+Feature/&FeatureSetRoguishAssassinAssassinateTitle=Assassinate
+Feature/&ProficiencyRoguishAssassinAssassinsToolsDescription=You have proficiency with Disguise Kits and Poisoner's Kits, and you start with a Poisoner's Kit (the game has no Disguise Kit item). If the 2024 Cunning Strike setting is off, you also gain Cunning Strike at level 5.
+Feature/&ProficiencyRoguishAssassinAssassinsToolsTitle=Assassin's Tools
+Feedback/&AdditionalDamageSurprisingStrikesFormat=Surprising Strikes
+Feedback/&AdditionalDamageSurprisingStrikesLine=Surprising Strikes deals extra +{2} damage!
+Subclass/&RoguishAssassinDescription=An Assassin's training focuses on using stealth, poison, and disguise to eliminate foes with deadly efficiency. While some Rogues who follow this path are hired killers, spies, or bounty hunters, the capabilities of this subclass are equally useful for adventurers facing a variety of monstrous enemies.
+Subclass/&RoguishAssassinTitle=Assassin
+Feature/&PowerRoguishAssassinRovingAimDescription=As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this only if you haven't moved during this turn. Your Speed isn't reduced to 0.
+Feature/&PowerRoguishAssassinRovingAimTitle=Roving Aim
