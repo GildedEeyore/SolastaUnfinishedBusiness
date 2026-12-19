@@ -1404,4 +1404,37 @@ public static class RulesetActorPatcher
             }
         }
     }
+
+    //PATCH: a Way of Shadow monk or a Shadow Sorcerer isn't blinded by the Darkness they cast themselves
+    [HarmonyPatch]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class IsImmuneToCondition_OwnDarkness_Patch
+    {
+        [UsedImplicitly]
+        public static MethodBase TargetMethod()
+        {
+            return typeof(RulesetActor)
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .First(x =>
+                {
+                    var parameters = x.GetParameters();
+
+                    return x.Name == nameof(RulesetActor.IsImmuneToCondition) &&
+                           parameters.Length == 3 &&
+                           parameters[0].ParameterType == typeof(string) &&
+                           parameters[1].ParameterType == typeof(ulong);
+                });
+        }
+
+        [UsedImplicitly]
+        public static void Postfix(RulesetActor __instance, string conditionType, ulong sourceGuid, ref bool __result)
+        {
+            if (!__result &&
+                LightingAndObscurementContext.IsImmuneToOwnDarkness(__instance, conditionType, sourceGuid))
+            {
+                __result = true;
+            }
+        }
+    }
 }

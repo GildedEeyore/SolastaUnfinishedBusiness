@@ -61,13 +61,19 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         // Power of Shadow
 
         // Eyes of the Dark: Darkvision 120 ft and Blindsight 10 ft
+        // marker: you see through the Darkness you cast yourself
+        var featureOwnDarkness = FeatureDefinitionBuilder
+            .Create($"Feature{Name}OwnDarkness")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
         var featureSetEyesOfTheDark = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}EyesOfTheDark")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
                 FeatureDefinitionSenses.SenseDarkvision24,
                 GetDefinition<FeatureDefinitionSense>("SenseBlindSight2"),
-                FeatureDefinitionConditionAffinitys.ConditionAffinityInvocationDevilsSight)
+                featureOwnDarkness)
             .AddToDB();
 
         // Strength of the Grave
