@@ -208,3 +208,7 @@ Spell/&SorcerousBurstDamagePsychicDescription=Make a ranged spell attack against
 Spell/&SorcerousBurstDamagePsychicTitle=Sorcerous Burst (Psychic)
 Spell/&SorcerousBurstDamageThunderDescription=Make a ranged spell attack against the target. On a hit, the target takes 1d8 thunder damage. Each d8 has a 1 in 8 chance of adding another d8, up to a number of added dice equal to your spellcasting ability modifier.
 Spell/&SorcerousBurstDamageThunderTitle=Sorcerous Burst (Thunder)
+Condition/&ConditionShockingGrasp2024Description=Can't make Opportunity Attacks until the start of its next turn.
+Condition/&ConditionShockingGrasp2024Title=Shocked
+Spell/&Shillelagh2024Description=A club or quarterstaff you are holding is imbued with nature's power. For the duration, you use your spellcasting ability instead of Strength for its attack and damage rolls, and its damage die becomes a d8, a d10 at level 5 and a d12 at level 11.
+Spell/&ShockingGrasp2024Description=Lightning springs from you to a creature that you try to touch. Make a melee spell attack against the target. On a hit, the target takes lightning damage and can't make Opportunity Attacks until the start of its next turn. The damage increases by one die at levels 5, 11 and 17.

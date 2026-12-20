@@ -26,6 +26,8 @@ public static partial class Tabletop2024Context
         SwitchOneDndCantripPoisonSpray();
         SwitchOneDndCantripProduceFlame();
         SwitchOneDndCantripResistance();
+        SwitchOneDndCantripShillelagh();
+        SwitchOneDndCantripShockingGrasp();
         SwitchOneDndSpellDivineFavor();
         SwitchOneDndSpellGuidance();
         SwitchOneDndSpellHideousLaughter();
@@ -46,6 +48,8 @@ public static partial class Tabletop2024Context
         LoadOneDndCantripPoisonSpray();
         LoadOneDndCantripProduceFlame();
         LoadOneDndCantripResistance();
+        LoadOneDndCantripShillelagh();
+        LoadOneDndCantripShockingGrasp();
     }
 
     //
@@ -247,5 +251,87 @@ public static partial class Tabletop2024Context
             resistance.EffectDescription.EffectForms.SetRange(_resistanceForms2014);
             resistance.GuiPresentation.description = _resistanceDescription2014;
         }
+    }
+
+    //
+    // Shocking Grasp: no advantage against metal armor, the target can't make Opportunity Attacks
+    // until the start of its next turn (the 2014 version takes away its reactions)
+    //
+
+    private static string _shockingGraspDescription2014;
+    private static EffectDescription _shockingGraspEffect2014;
+    private static EffectDescription _shockingGraspEffect2024;
+
+    private static void LoadOneDndCantripShockingGrasp()
+    {
+        var shockingGrasp = SpellDefinitions.ShockingGrasp;
+
+        _shockingGraspDescription2014 = shockingGrasp.GuiPresentation.Description;
+        _shockingGraspEffect2014 = EffectDescriptionBuilder.Create(shockingGrasp.EffectDescription).Build();
+
+        var conditionNoOpportunityAttacks = ConditionDefinitionBuilder
+            .Create("ConditionShockingGrasp2024")
+            .SetGuiPresentation(Category.Condition, ConditionShocked)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSpecialDuration(DurationType.Round, 1, TurnOccurenceType.StartOfTurn)
+            .SetFeatures(
+                FeatureDefinitionActionAffinityBuilder
+                    .Create("ActionAffinityShockingGrasp2024")
+                    .SetGuiPresentationNoContent(true)
+                    .SetForbiddenActions(ActionDefinitions.Id.AttackOpportunity)
+                    .AddToDB())
+            .AddToDB();
+
+        _shockingGraspEffect2024 = EffectDescriptionBuilder
+            .Create(shockingGrasp.EffectDescription)
+            .SetEffectForms(
+                EffectFormBuilder.DamageForm(DamageTypeLightning, 1, DieType.D8),
+                EffectFormBuilder.ConditionForm(conditionNoOpportunityAttacks))
+            .Build();
+        _shockingGraspEffect2024.hitAffinitiesByTargetTag = [];
+    }
+
+    internal static void SwitchOneDndCantripShockingGrasp()
+    {
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        SpellDefinitions.ShockingGrasp.effectDescription =
+            uses2024 ? _shockingGraspEffect2024 : _shockingGraspEffect2014;
+        SpellDefinitions.ShockingGrasp.GuiPresentation.description =
+            uses2024 ? "Spell/&ShockingGrasp2024Description" : _shockingGraspDescription2014;
+    }
+
+    //
+    // Shillelagh: the weapon die is d8, d10 at level 5, d12 at level 11 and 2d6 at level 17
+    // (the 2014 version is always a d8)
+    //
+
+    private static string _shillelaghDescription2014;
+    private static readonly List<DieTypeByRank> ShillelaghDieTypeByRank2024 = [];
+
+    private static void LoadOneDndCantripShillelagh()
+    {
+        _shillelaghDescription2014 = SpellDefinitions.Shillelagh.GuiPresentation.Description;
+
+        for (var level = 1; level <= 20; level++)
+        {
+            // 2d6 at level 17 can't be a single die, a d12 is the closest
+            var dieType = level >= 11 ? DieType.D12 : level >= 5 ? DieType.D10 : DieType.D8;
+
+            ShillelaghDieTypeByRank2024.Add(new DieTypeByRank { rank = level, dieType = dieType });
+        }
+    }
+
+    internal static void SwitchOneDndCantripShillelagh()
+    {
+        var uses2024 = SpellEditionContext.Uses2024;
+        var attackModifier = FeatureDefinitionAttackModifiers.AttackModifierShillelagh;
+
+        attackModifier.damageDieReplacement = uses2024
+            ? DamageDieReplacement.DieTypeByRankIfBetterThanNatural
+            : DamageDieReplacement.FirstDamageForm;
+        attackModifier.dieTypeByRankTable = uses2024 ? ShillelaghDieTypeByRank2024 : [];
+        SpellDefinitions.Shillelagh.GuiPresentation.description =
+            uses2024 ? "Spell/&Shillelagh2024Description" : _shillelaghDescription2014;
     }
 }
