@@ -238,7 +238,8 @@ internal enum ExtraSituationalContext
     IsConditionSource = 9018,
     HasMonkMeleeWeaponInMainHand = 9019,
     AttackingWithSpell = 9020,
-    IsRangedAttack = 9021
+    IsRangedAttack = 9021,
+    IsNotConditionSourceOrLionBarbarian = 9022
 }
 
 internal enum ExtraTurnOccurenceType

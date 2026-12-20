@@ -289,10 +289,59 @@ public sealed class SorcerousWildMagic : AbstractSubclass
                     ValidatorsCharacter.HasNotAvailablePowerUsage(PowerTidesOfChaos)))
             .AddToDB();
 
+        // 2024: Advantage on one D20 Test chosen before the roll. The condition ends with the first attack roll,
+        // saving throw or ability check
+        var conditionTidesOfChaosAdvantage = ConditionDefinitionBuilder
+            .Create($"Condition{Name}TidesOfChaosAdvantage2024")
+            .SetGuiPresentation(Category.Condition, ConditionBlessed)
+            .SetPossessive()
+            .SetSpecialInterruptions(
+                ConditionInterruption.Attacks, ConditionInterruption.SavingThrow, ConditionInterruption.AbilityCheck)
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .SetMyAttackAdvantage(AdvantageType.Advantage)
+                    .AddToDB(),
+                FeatureDefinitionSavingThrowAffinityBuilder
+                    .Create($"SavingThrowAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .SetAffinities(CharacterSavingThrowAffinity.Advantage, false,
+                        AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB(),
+                FeatureDefinitionAbilityCheckAffinityBuilder
+                    .Create($"AbilityCheckAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .BuildAndSetAffinityGroups(
+                        CharacterAbilityCheckAffinity.Advantage, AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB())
+            .AddToDB();
+
+        var powerTidesOfChaosAdvantage = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Name}TidesOfChaosAdvantage2024")
+            .SetGuiPresentation(Category.Feature)
+            .SetSharedPool(ActivationTime.NoCost, PowerTidesOfChaos)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.UntilLongRest)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionTidesOfChaosAdvantage))
+                    .Build())
+            .AddCustomSubFeatures(
+                new ModifyPowerVisibility((_, _, _) => _use2024),
+                new ValidatorsValidatePowerUse(c =>
+                    _use2024 && !c.HasConditionOfType(conditionTidesOfChaosAdvantage.Name)))
+            .AddToDB();
+
         var featureSetTidesOfChaos = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}TidesOfChaos")
             .SetGuiPresentation(PowerTidesOfChaos.GuiPresentation)
-            .AddFeatureSet(actionAffinityTidesOfChaosRecharge, PowerTidesOfChaos)
+            .AddFeatureSet(actionAffinityTidesOfChaosRecharge, PowerTidesOfChaos, powerTidesOfChaosAdvantage)
             .AddToDB();
 
         _featureSetTidesOfChaos = featureSetTidesOfChaos;
@@ -820,7 +869,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (action.AttackRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
                 helper != attacker ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }
@@ -918,7 +968,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
                 helper != defender ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }
@@ -973,7 +1024,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (savingThrowData.SaveOutcome is not RollOutcome.Failure ||
                 helper != defender ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }

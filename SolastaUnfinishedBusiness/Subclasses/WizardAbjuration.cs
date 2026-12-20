@@ -11,6 +11,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Builders.Features.FeatureDefinitionAutoPreparedSpellsBuilder;
@@ -68,6 +69,7 @@ public sealed class WizardAbjuration : AbstractSubclass
 
     private static FeatureDefinitionFeatureSet _featureSetImprovedAbjuration;
     private static FeatureDefinitionFeatureSet _featureSetSpellBreaker2024;
+    private static bool _spellBreaker2024;
 
     public WizardAbjuration()
     {
@@ -146,9 +148,50 @@ public sealed class WizardAbjuration : AbstractSubclass
 
         _featureSetImprovedAbjuration = featureSetImprovedAbjuration;
 
-        // 2024 Spell Breaker: Counterspell and Dispel Magic are always prepared and Dispel Magic adds the
-        // Proficiency Bonus to its ability check (casting Dispel Magic as a Bonus Action and not expending the slot
-        // when the spell fails to stop a spell are not supported)
+        // 2024 Spell Breaker: Counterspell and Dispel Magic are always prepared, Dispel Magic adds the Proficiency
+        // Bonus to its ability check and can be cast as a Bonus Action (a free Quickened Spell option that only
+        // accepts Dispel Magic), and a slot isn't expended if the spell fails to stop a spell. Counterspell reports
+        // whether it stopped the spell; Dispel Magic counts as failed when no creature it targeted lost a condition
+        var metamagicSpellBreaker = MetamagicOptionDefinitionBuilder
+            .Create(MetamagicOptionDefinitions.MetamagicQuickenedSpell, "MetamagicWizardAbjurationSpellBreaker2024")
+            .SetGuiPresentation(Category.Feature, hidden: true)
+            .SetType(MetamagicType.QuickenedSpell)
+            .SetCost(MetamagicCostMethod.FixedValue, 0)
+            .AddCustomSubFeatures(
+                new ValidateMetamagicApplication(
+                    (RulesetCharacter _,
+                        RulesetEffectSpell spell,
+                        MetamagicOptionDefinition _,
+                        ref bool result,
+                        ref string failure) =>
+                    {
+                        if (spell.ActionType == ActionDefinitions.ActionType.Main &&
+                            spell.SpellDefinition == DispelMagic)
+                        {
+                            return;
+                        }
+
+                        failure = "Failure/&FailureFlagOnlyDispelMagic";
+                        result = false;
+                    }))
+            .AddToDB();
+
+        var featureSpellBreakerDispel = FeatureDefinitionBuilder
+            .Create($"Feature{Name}SpellBreakerDispel2024")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CustomBehaviorSpellBreaker(metamagicSpellBreaker))
+            .AddToDB();
+
+        // required to get the Metamagic panel to show up
+        var sorceryPointsSpellBreaker = FeatureDefinitionAttributeModifierBuilder
+            .Create(FeatureDefinitionAttributeModifiers.AttributeModifierSorcererSorceryPointsBase,
+                $"AttributeModifier{Name}SpellBreakerSorceryPoints2024")
+            .SetGuiPresentationNoContent(true)
+            .SetModifier(
+                FeatureDefinitionAttributeModifier.AttributeModifierOperation.ForceIfBetter,
+                AttributeDefinitions.SorceryPoints, 1)
+            .AddToDB();
+
         var autoPreparedSpellsSpellBreaker = FeatureDefinitionAutoPreparedSpellsBuilder
             .Create($"AutoPreparedSpells{Name}SpellBreaker2024")
             .SetGuiPresentationNoContent(true)
@@ -160,7 +203,12 @@ public sealed class WizardAbjuration : AbstractSubclass
         _featureSetSpellBreaker2024 = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}SpellBreaker2024")
             .SetGuiPresentation(Category.Feature)
-            .SetFeatureSet(autoPreparedSpellsSpellBreaker, powerCounterDispelAffinity)
+            .SetFeatureSet(
+                autoPreparedSpellsSpellBreaker,
+                powerCounterDispelAffinity,
+                featureSpellBreakerDispel,
+                FeatureDefinitionActionAffinitys.ActionAffinitySorcererMetamagicToggle,
+                sorceryPointsSpellBreaker)
             .AddToDB();
 
 
@@ -274,6 +322,8 @@ public sealed class WizardAbjuration : AbstractSubclass
     // level 10: Improved Abjuration (2014) or Spell Breaker (2024)
     internal static void SwapImprovedAbjurationAndSpellBreaker(bool is2024)
     {
+        _spellBreaker2024 = is2024;
+
         _subclass.FeatureUnlocks.RemoveAll(x =>
             x.FeatureDefinition == _featureSetImprovedAbjuration ||
             x.FeatureDefinition == _featureSetSpellBreaker2024);
@@ -659,6 +709,120 @@ public sealed class WizardAbjuration : AbstractSubclass
         {
             return character.GetSubclassLevel(CharacterClassDefinitions.Wizard, Name) >= 10 &&
                    definition == Counterspell;
+        }
+    }
+
+    private static bool HasSpellBreaker2024(RulesetCharacter character)
+    {
+        return _spellBreaker2024 &&
+               character.GetSubclassLevel(CharacterClassDefinitions.Wizard, Name) >= 10;
+    }
+
+    private static void RefundSpellSlot(CharacterActionCastSpell action)
+    {
+        var spell = action.ActiveSpell;
+        var repertoire = spell.SpellRepertoire;
+        var level = spell.SlotLevel;
+
+        if (repertoire == null ||
+            level <= 0 ||
+            !repertoire.usedSpellsSlots.TryGetValue(level, out var used) ||
+            used <= 0)
+        {
+            return;
+        }
+
+        repertoire.usedSpellsSlots[level] = used - 1;
+        repertoire.RepertoireRefreshed?.Invoke(repertoire);
+    }
+
+    // Counterspell: called when the counter action has been resolved
+    internal static void HandleSpellBreakerCounterspell(CharacterActionCastSpell action, bool countered)
+    {
+        if (countered ||
+            action.ActiveSpell?.SpellDefinition != Counterspell ||
+            action.ActingCharacter.RulesetCharacter is not { } rulesetCharacter ||
+            !HasSpellBreaker2024(rulesetCharacter))
+        {
+            return;
+        }
+
+        RefundSpellSlot(action);
+    }
+
+    private sealed class CustomBehaviorSpellBreaker(MetamagicOptionDefinition metamagic)
+        : ICustomLevelUpLogic, IMagicEffectInitiatedByMe, IMagicEffectFinishedByMe
+    {
+        private readonly Dictionary<ulong, int> _conditionCounts = [];
+
+        public void ApplyFeature(RulesetCharacterHero hero, [UsedImplicitly] string tag)
+        {
+            if (hero.trainedMetamagicOptions.Contains(metamagic))
+            {
+                return;
+            }
+
+            hero.trainedMetamagicOptions.Add(metamagic);
+            hero.trainedMetamagicOptions.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
+        }
+
+        public void RemoveFeature(RulesetCharacterHero hero, [UsedImplicitly] string tag)
+        {
+            hero.trainedMetamagicOptions.Remove(metamagic);
+        }
+
+        private static int CountConditions(RulesetCharacter character)
+        {
+            var conditions = new List<RulesetCondition>();
+
+            character.GetAllConditions(conditions);
+
+            return conditions.Count;
+        }
+
+        public IEnumerator OnMagicEffectInitiatedByMe(
+            CharacterAction action,
+            RulesetEffect activeEffect,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            _conditionCounts.Clear();
+
+            if (action is not CharacterActionCastSpell { ActiveSpell.SpellDefinition: var spell } ||
+                spell != DispelMagic)
+            {
+                yield break;
+            }
+
+            foreach (var target in targets.Where(x => x.RulesetCharacter != null))
+            {
+                _conditionCounts[target.Guid] = CountConditions(target.RulesetCharacter);
+            }
+        }
+
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (action is not CharacterActionCastSpell { ActiveSpell.SpellDefinition: var spell } castSpell ||
+                spell != DispelMagic ||
+                !HasSpellBreaker2024(attacker.RulesetCharacter) ||
+                _conditionCounts.Count == 0)
+            {
+                yield break;
+            }
+
+            var stoppedSomething = targets
+                .Where(x => x.RulesetCharacter != null && _conditionCounts.ContainsKey(x.Guid))
+                .Any(x => CountConditions(x.RulesetCharacter) < _conditionCounts[x.Guid]);
+
+            _conditionCounts.Clear();
+
+            if (!stoppedSomething)
+            {
+                RefundSpellSlot(castSpell);
+            }
         }
     }
 

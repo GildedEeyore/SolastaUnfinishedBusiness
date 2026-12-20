@@ -528,7 +528,7 @@ internal static partial class SubclassEditionContext
 
     // Lore: Cutting Words is a Reaction that cuts an attack roll or ability check (damage rolls are not supported) and
     // Peerless Skill adds the Bardic Inspiration die to your own failed check or attack. Valor: Battle Magic (a bonus
-    // action weapon attack after casting a spell) replaces Gut Deflection. Combat Inspiration is not supported
+    // action weapon attack after casting a spell) replaces Gut Deflection. Combat Inspiration works through the Bardic Inspiration condition
     private static void BuildBardCollegeSwaps()
     {
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
@@ -622,6 +622,7 @@ internal static partial class SubclassEditionContext
 
                 swap.Only2014.Add(deflection);
                 swap.Only2024.Add(new FeatureUnlockByLevel(battleMagic, deflection.Level));
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionBard.BuildCombatInspiration(), 3));
             }
         }
     }

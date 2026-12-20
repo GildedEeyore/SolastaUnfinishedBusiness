@@ -26,6 +26,8 @@ internal static class SubclassEditionBarbarian
 {
     private const string Name = "PathOfTheSpiritsWildHeart";
 
+    internal static string LionActiveConditionName;
+
     private static FeatureDefinitionFeatureSet BuildOption(string option, params FeatureDefinition[] features)
     {
         return FeatureDefinitionFeatureSetBuilder
@@ -267,11 +269,49 @@ internal static class SubclassEditionBarbarian
         var falcon = BuildOption("PowerOfTheWildsFalcon",
             Find<FeatureDefinitionPower>("PowerPathOfTheSpiritsHonedAnimalAspectsEagle"));
 
-        // enemies within 5 feet have Disadvantage against targets other than you (the honed bear)
-        // (the 2024 text also spares other Barbarians who have this option active; the engine has no way to tell
-        // which allies have it active, so only the wielder is spared)
-        var lion = BuildOption("PowerOfTheWildsLion",
-            Find<FeatureDefinitionPower>("PowerPathOfTheSpiritsHonedAnimalAspectsBear"));
+        // enemies within 5 feet have Disadvantage on attack rolls against targets other than you or another Barbarian
+        // who has this option active (a marker condition tells which Barbarians have it active)
+        var lionActive = BuildRagePower("PowerOfTheWildsLionActive", "PowerOfTheWildsLion");
+
+        var combatAffinityLion = FeatureDefinitionCombatAffinityBuilder
+            .Create($"CombatAffinity{Name}PowerOfTheWildsLion")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature, Gui.NoLocalization)
+            .SetMyAttackAdvantage(AdvantageType.Disadvantage)
+            .SetSituationalContext(ExtraSituationalContext.IsNotConditionSourceOrLionBarbarian)
+            .AddToDB();
+
+        var conditionLionAura = ConditionDefinitionBuilder
+            .Create($"Condition{Name}PowerOfTheWildsLionAura")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature,
+                ConditionDefinitions.ConditionDistracted)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetSpecialInterruptions(ExtraConditionInterruption.SourceRageStop)
+            .SetFeatures(combatAffinityLion)
+            .AddToDB();
+
+        combatAffinityLion.requiredCondition = conditionLionAura;
+
+        var lionAura = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}PowerOfTheWildsLionAura")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature)
+            .SetUsesFixed(ActivationTime.PermanentUnlessIncapacitated)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Permanent)
+                    .SetTargetingData(Side.Enemy, RangeType.Self, 0, TargetType.Cube, 3)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnStart)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionLionAura))
+                    .Build())
+            .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
+            .AddToDB();
+
+        LionActiveConditionName = $"Condition{Name}PowerOfTheWildsLionActive";
+
+        var lion = BuildOption("PowerOfTheWildsLion", lionActive, lionAura);
 
         var ramPower = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}PowerOfTheWildsRam")

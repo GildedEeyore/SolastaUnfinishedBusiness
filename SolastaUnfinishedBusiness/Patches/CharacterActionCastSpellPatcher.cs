@@ -13,6 +13,7 @@ using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Spells;
+using SolastaUnfinishedBusiness.Subclasses;
 using static RuleDefinitions;
 
 namespace SolastaUnfinishedBusiness.Patches;
@@ -277,6 +278,9 @@ public static class CharacterActionCastSpellPatcher
                     targetAction.Countered,
                     unknown);
             }
+
+            //PATCH: Spell Breaker (2024): the spell slot isn't expended if Counterspell fails to stop the spell
+            WizardAbjuration.HandleSpellBreakerCounterspell(characterActionCastSpell, targetAction.Countered);
         }
     }
 

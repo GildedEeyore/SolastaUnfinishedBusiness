@@ -146,11 +146,22 @@ internal static class SubclassEditionFighter
         }
     }
 
-    // once per turn, when a maneuver spends a Superiority Die the die is refunded
+    // once per turn, when you use a maneuver you roll a d8 in place of expending a Superiority Die: the maneuver
+    // resolves with a d8 (the condition below makes GetGambitDieSize return a d8) and the die is not spent
+    internal const string RelentlessD8ConditionName = "ConditionMartialTacticianRelentlessD8";
+
     internal static FeatureDefinition BuildRelentless()
     {
         var conditionUsed = ConditionDefinitionBuilder
             .Create("ConditionMartialTacticianRelentlessUsed")
+            .SetGuiPresentation("FeatureMartialTacticianRelentless", Category.Feature)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
+            .AddToDB();
+
+        var conditionD8 = ConditionDefinitionBuilder
+            .Create(RelentlessD8ConditionName)
             .SetGuiPresentation("FeatureMartialTacticianRelentless", Category.Feature)
             .SetPossessive()
             .SetSilent(Silent.WhenAddedOrRemoved)
@@ -162,15 +173,54 @@ internal static class SubclassEditionFighter
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        feature.AddCustomSubFeatures(new MagicEffectFinishedByMeRelentless(feature, conditionUsed));
+        feature.AddCustomSubFeatures(new MagicEffectByMeRelentless(feature, conditionUsed, conditionD8));
 
         return feature;
     }
 
-    private sealed class MagicEffectFinishedByMeRelentless(
+    private sealed class MagicEffectByMeRelentless(
         FeatureDefinition feature,
-        ConditionDefinition conditionUsed) : IMagicEffectFinishedByMe
+        ConditionDefinition conditionUsed,
+        ConditionDefinition conditionD8) : IMagicEffectInitiatedByMe, IMagicEffectFinishedByMe
     {
+        private static bool IsManeuver(CharacterAction action)
+        {
+            return action.ActionParams.RulesetEffect?.SourceDefinition is FeatureDefinitionPowerSharedPool power &&
+                   power.GetUsagePoolPower() == GambitsBuilders.GambitPool;
+        }
+
+        // the maneuver is about to resolve: it uses a d8 instead of the Superiority Die
+        public IEnumerator OnMagicEffectInitiatedByMe(
+            CharacterAction action,
+            RulesetEffect activeEffect,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            var rulesetCharacter = attacker.RulesetCharacter;
+
+            if (Gui.Battle == null ||
+                !IsManeuver(action) ||
+                rulesetCharacter.HasConditionOfType(conditionUsed.Name))
+            {
+                yield break;
+            }
+
+            rulesetCharacter.InflictCondition(
+                conditionD8.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCharacter.guid,
+                rulesetCharacter.CurrentFaction.Name,
+                1,
+                conditionD8.Name,
+                0,
+                0,
+                0);
+        }
+
+        // the Superiority Die is not expended
         public IEnumerator OnMagicEffectFinishedByMe(
             CharacterAction action,
             GameLocationCharacter attacker,
@@ -178,13 +228,13 @@ internal static class SubclassEditionFighter
         {
             var rulesetCharacter = attacker.RulesetCharacter;
 
-            if (Gui.Battle == null ||
-                action.ActionParams.RulesetEffect?.SourceDefinition is not FeatureDefinitionPowerSharedPool power ||
-                power.GetUsagePoolPower() != GambitsBuilders.GambitPool ||
-                rulesetCharacter.HasConditionOfType(conditionUsed.Name))
+            if (!IsManeuver(action) ||
+                !rulesetCharacter.HasConditionOfType(conditionD8.Name))
             {
                 yield break;
             }
+
+            rulesetCharacter.RemoveAllConditionsOfType(conditionD8.Name);
 
             var usablePower = PowerProvider.Get(GambitsBuilders.GambitPool, rulesetCharacter);
             var maxUses = rulesetCharacter.GetMaxUsesOfPower(usablePower);
