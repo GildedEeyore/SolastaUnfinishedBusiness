@@ -18,6 +18,7 @@ using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Spells;
 using SolastaUnfinishedBusiness.Validators;
+using TA;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.ActionDefinitions;
@@ -1325,17 +1326,16 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             ]);
 
         var effect = effectRoll > 0 ? effectRoll : roll;
-        var random2024 = new PcgRandom((ulong)DateTime.Now.Ticks);
 
         // 2024 final row: roll 1d6, there are no allies to heal so these become self effects
         if (effect == 106)
         {
-            effect = new[] { 3, 3, 9, 9, 20, 3 }[random2024.Next(6)];
+            effect = new[] { 3, 3, 9, 9, 20, 3 }[DeterministicRandom.Range(0, 6)];
         }
         // 2024 random spell row: Fireball, Grease or Mirror Image
         else if (effect == 105)
         {
-            effect = new[] { 2, 12, 13 }[random2024.Next(3)];
+            effect = new[] { 2, 12, 13 }[DeterministicRandom.Range(0, 3)];
         }
 
         switch (effect)
@@ -1552,9 +1552,15 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
         EnumerateTargetsWithinRange(caster, range, targets, false);
 
-        var random = new PcgRandom((ulong)DateTime.Now.Ticks);
-        var index = random.Next(targets.Count);
-        var target = targets.ElementAt(index);
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        //PATCH: the wall clock differs on every peer, so pick the target from the game's synced random (MULTIPLAYER)
+        targets.Sort((a, b) => a.Guid.CompareTo(b.Guid));
+
+        var target = targets.ElementAt(DeterministicRandom.Range(0, targets.Count));
         var rulesetTarget = target.RulesetCharacter;
 
         EffectHelpers.StartVisualEffect(caster, target, magicEffect, EffectHelpers.EffectType.Effect);

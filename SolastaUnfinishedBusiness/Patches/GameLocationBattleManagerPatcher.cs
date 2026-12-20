@@ -564,8 +564,9 @@ public static class GameLocationBattleManagerPatcher
             //TODO: create an interface if ever required by other use cases
             if (attackParams.attacker.RulesetActor is RulesetCharacter rulesetCharacter &&
                 rulesetCharacter.Items
-                    .Any(x => x.DynamicItemProperties
-                        .Any(y => y.FeatureDefinition.Name == "MagicAffinityInfusionEnhanceArcaneFocus")))
+                    .Any(x => x.DynamicItemProperties?
+                        .Any(y => y?.FeatureDefinition != null &&
+                                  y.FeatureDefinition.Name == "MagicAffinityInfusionEnhanceArcaneFocus") == true))
             {
                 attackParams.attackModifier.coverType = CoverType.None;
             }
