@@ -92,6 +92,7 @@ public static class CustomActionIdContext
     [
         (Id)ExtraActionId.ProxyBladeOfDisaster,
         (Id)ExtraActionId.ProxyCloudOfDaggers,
+        (Id)ExtraActionId.ProxyConjureAnimals,
         (Id)ExtraActionId.ProxyDarkness,
         (Id)ExtraActionId.ProxyDawn,
         (Id)ExtraActionId.ProxyHoundWeapon,
@@ -163,6 +164,15 @@ public static class CustomActionIdContext
                 "Action/&ProxyCloudOfDaggersTitle", "Action/&ProxyCloudOfDaggersDescription",
                 ProxyMoonBeam.GuiPresentation.spriteReference)
             .SetActionId(ExtraActionId.ProxyCloudOfDaggers)
+            .AddToDB();
+
+        // 2024 Conjure Animals: the pack moves like Cloud of Daggers
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyConjureAnimals")
+            .SetGuiPresentation(
+                "Action/&ProxyConjureAnimalsTitle", "Action/&ProxyConjureAnimalsDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyConjureAnimals)
             .AddToDB();
 
         ActionDefinitionBuilder

@@ -110,6 +110,7 @@ internal static class ModUi
         "CommandSpell",
         "Compulsion",
         "ConjureTools",
+        "ConjureWoodlandBeings",
         "CreateBonfire",
         "CrownOfMadness",
         "CrownOfStars",

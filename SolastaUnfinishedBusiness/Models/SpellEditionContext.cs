@@ -18,6 +18,7 @@ internal static class SpellEditionContext
     // spells that exist only in the 2024 rules (new in the 2024 Player's Handbook)
     private static readonly HashSet<string> Spells2024 =
     [
+        "ConjureWoodlandBeings",
         "SorcerousBurst"
     ];
 

@@ -206,6 +206,15 @@ public static class CharacterActionCastSpellPatcher
                     if (saveOutcome is RollOutcome.Failure or RollOutcome.CriticalFailure)
                     {
                         targetAction.Countered = true;
+
+                        // the slot of the countered spell isn't expended
+                        if (counteredSpell.SlotLevel > 0 &&
+                            counteredSpell.OriginItem == null &&
+                            counteredSpell.SpellRepertoire != null)
+                        {
+                            counteredSpell.SpellRepertoire.RecoverMissingSlots(
+                                new Dictionary<int, int> { { counteredSpell.SlotLevel, 1 } });
+                        }
                     }
                 }
                 else if (counterForm.AutomaticSpellLevel + characterActionCastSpell.addSpellLevel >= slotLevel)
