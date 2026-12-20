@@ -31,6 +31,7 @@ internal static partial class SubclassEditionContext
         "InnovationAlchemist",
         "InnovationCartographer",
         "CollegeOfDance",
+        "CollegeOfSpirits",
         "CollegeOfGlamour",
         "DomainArcana",
         "DomainGrave",
