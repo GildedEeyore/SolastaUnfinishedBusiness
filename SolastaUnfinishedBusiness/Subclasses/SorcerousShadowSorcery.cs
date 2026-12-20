@@ -23,8 +23,8 @@ using static SolastaUnfinishedBusiness.Api.DatabaseHelper.SpellDefinitions;
 
 namespace SolastaUnfinishedBusiness.Subclasses;
 
-// 2024 Shadow Sorcery. Not implemented: seeing normally through the Darkness of your own spells (Eyes of the Dark),
-// the Beasts of Ill Omen "cast it again to end it" rule, and Umbral Form (incorporeal movement does not exist in the game)
+// 2024 Shadow Sorcery (Ravenloft: The Horrors Within). Umbral Form: the Incorporeal Movement lets you walk through
+// enemy creatures (the 1d10 Force damage for ending a turn inside one never applies as the game doesn't allow it)
 [UsedImplicitly]
 public sealed class SorcerousShadowSorcery : AbstractSubclass
 {
@@ -37,6 +37,9 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
     private static ConditionDefinition _conditionBeastsOfIllOmen;
+    private static ConditionDefinition _conditionUmbralForm;
+
+    private const string InnateSorceryConditionName = "ConditionSorcererInnateSorcery";
 
     // last damage instance each character took, used to work out the Strength of the Grave save DC
     private static readonly Dictionary<ulong, int> LastDamage = [];
@@ -169,6 +172,48 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .AddFeatureSet(powerShadowWalk)
             .AddToDB();
 
+        // LEVEL 18
+
+        // Umbral Form
+
+        _conditionUmbralForm = ConditionDefinitionBuilder
+            .Create($"Condition{Name}UmbralForm")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDarkvision)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityBludgeoningResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityNecroticResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPiercingResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPsychicResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinitySlashingResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityThunderResistance)
+            .AddToDB();
+
+        IncorporealMovement.Register(_conditionUmbralForm.Name);
+
+        var powerUmbralForm = BuildPowerUmbralForm(string.Empty);
+        var powerUmbralFormRestored = BuildPowerUmbralForm("Restored");
+
+        // once per Long Rest, or again by spending 6 Sorcery Points
+        powerUmbralForm.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c =>
+            ValidatorsCharacter.HasAnyOfConditions(InnateSorceryConditionName)(c) &&
+            !c.HasConditionOfType(_conditionUmbralForm.Name)));
+        powerUmbralFormRestored.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c =>
+            ValidatorsCharacter.HasAnyOfConditions(InnateSorceryConditionName)(c) &&
+            !c.HasConditionOfType(_conditionUmbralForm.Name) &&
+            c.GetRemainingPowerUses(powerUmbralForm) == 0));
+
+        var featureSetUmbralForm = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}UmbralForm")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(powerUmbralForm, powerUmbralFormRestored)
+            .AddToDB();
+
         // MAIN
 
         Subclass = CharacterSubclassDefinitionBuilder
@@ -177,6 +222,7 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .AddFeaturesAtLevel(1, _autoPreparedSpells, featureSetPowerOfShadow)
             .AddFeaturesAtLevel(6, featureSetBeastsOfIllOmen)
             .AddFeaturesAtLevel(14, featureSetShadowWalk)
+            .AddFeaturesAtLevel(18, featureSetUmbralForm)
             .AddToDB();
     }
 
@@ -194,6 +240,56 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
     internal static void LateLoad()
     {
         PsionClass.AddLateAutoPreparedSpells(_autoPreparedSpells, (5, "HungerOfTheVoid"));
+
+        // the 2024 Innate Sorcery condition belongs to the sorcerer 2024 context
+        if (DatabaseRepository.GetDatabase<ConditionDefinition>()
+            .TryGetElement(InnateSorceryConditionName, out var innateSorcery))
+        {
+            innateSorcery.AddCustomSubFeatures(new OnConditionAddedOrRemovedInnateSorceryEnded());
+        }
+    }
+
+    //
+    // Umbral Form
+    //
+
+    // no action, 1 minute (as long as Innate Sorcery lasts, see LateLoad)
+    private static FeatureDefinitionPower BuildPowerUmbralForm(string suffix)
+    {
+        var restored = suffix.Length > 0;
+        var builder = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}UmbralForm{suffix}")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerShadowWalk", Resources.PowerShadowWalk, 128))
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(_conditionUmbralForm))
+                    .SetParticleEffectParameters(PowerRoguishDarkweaverShadowy)
+                    .Build());
+
+        builder = restored
+            ? builder.SetUsesFixed(ActivationTime.NoCost, RechargeRate.SorceryPoints, 6, 0)
+            : builder.SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest);
+
+        return builder.AddToDB();
+    }
+
+    // Umbral Form ends when Innate Sorcery does
+    private sealed class OnConditionAddedOrRemovedInnateSorceryEnded : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            // nothing to do
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.RemoveAllConditionsOfType(_conditionUmbralForm.Name);
+        }
     }
 
     //

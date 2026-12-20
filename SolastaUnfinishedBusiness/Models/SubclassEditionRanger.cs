@@ -318,21 +318,39 @@ internal static class SubclassEditionRanger
         return FeatureDefinitionBuilder
             .Create($"Feature{GloomName}UmbralSight2024")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new RangerGloomStalker.CustomBehaviorUmbralSight(senseDarkvision24))
+            .AddCustomSubFeatures(new RangerGloomStalker.CustomBehaviorUmbralSight(senseDarkvision24, true))
             .AddToDB();
     }
 
     //
-    // Gloom Stalker: Iron Mind (Wisdom saving throw proficiency)
+    // Gloom Stalker: Iron Mind (Wisdom saving throw proficiency; a character that already has it chooses Intelligence
+    // or Charisma instead). The choice only lists the proficiencies the character doesn't have yet, and the game
+    // can't hide the Intelligence and Charisma options from a character without Wisdom proficiency
     //
 
     internal static FeatureDefinition BuildIronMind()
     {
-        return FeatureDefinitionProficiencyBuilder
-            .Create($"Proficiency{GloomName}IronMind2024")
-            .SetGuiPresentation(Category.Feature)
-            .SetProficiencies(ProficiencyType.SavingThrow, AttributeDefinitions.Wisdom)
+        var options = new[]
+            {
+                AttributeDefinitions.Wisdom, AttributeDefinitions.Intelligence, AttributeDefinitions.Charisma
+            }
+            .Select(x => (FeatureDefinition)FeatureDefinitionProficiencyBuilder
+                .Create($"Proficiency{GloomName}IronMind2024{x}")
+                .SetGuiPresentation($"Proficiency{GloomName}IronMind2024{x}", Category.Feature)
+                .SetProficiencies(ProficiencyType.SavingThrow, x)
+                .AddToDB())
+            .ToArray();
+
+        var featureSet = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{GloomName}IronMind2024")
+            .SetGuiPresentation($"Proficiency{GloomName}IronMind2024", Category.Feature)
+            .SetMode(FeatureDefinitionFeatureSet.FeatureSetMode.Exclusion)
+            .AddFeatureSet(options)
             .AddToDB();
+
+        featureSet.uniqueChoices = true;
+
+        return featureSet;
     }
 
     //
@@ -575,6 +593,8 @@ internal static class SubclassEditionRanger
                         ConditionDefinitions.ConditionShielded)
                     .SetPossessive()
                     .SetFeatures(affinity)
+                    // until the end of the current turn
+                    .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
                     .AddToDB());
         }
 
@@ -668,8 +688,8 @@ internal static class SubclassEditionRanger
                     rulesetDefender.InflictCondition(
                         condition.Name,
                         DurationType.Round,
-                        1,
-                        TurnOccurenceType.StartOfTurn,
+                        0,
+                        TurnOccurenceType.EndOfTurn,
                         AttributeDefinitions.TagEffect,
                         rulesetDefender.guid,
                         rulesetDefender.CurrentFaction.Name,

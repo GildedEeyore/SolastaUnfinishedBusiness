@@ -39,7 +39,8 @@ public sealed class RangerFeyWanderer : AbstractSubclass
             .SetPreparedSpellGroups(
                 BuildSpellGroup(2, CharmPerson),
                 BuildSpellGroup(5, MistyStep),
-                BuildSpellGroup(9, DispelMagic),
+                // Summon Fey does not exist in the game: Conjure Animals (same level) replaces it
+                BuildSpellGroup(9, ConjureAnimals),
                 BuildSpellGroup(13, DimensionDoor),
                 BuildSpellGroup(17, SpellsContext.SteelWhirlwind))
             .AddToDB();
@@ -86,10 +87,11 @@ public sealed class RangerFeyWanderer : AbstractSubclass
                 SkillDefinitions.Persuasion)
             .AddToDB();
 
-        var abilityCheckAffinityOtherworldlyGlamour = FeatureDefinitionAbilityCheckAffinityBuilder
+        // you add your Wisdom modifier (minimum +1) to Charisma checks
+        var abilityCheckAffinityOtherworldlyGlamour = FeatureDefinitionBuilder
             .Create($"AbilityCheckAffinity{Name}OtherworldlyGlamour")
             .SetGuiPresentation($"FeatureSet{Name}OtherworldlyGlamour", Category.Feature, Gui.NoLocalization)
-            .BuildAndSetAffinityGroups(CharacterAbilityCheckAffinity.Advantage, AttributeDefinitions.Charisma)
+            .AddCustomSubFeatures(new ModifyAbilityCheckOtherworldlyGlamour())
             .AddToDB();
 
         var featureSetOtherworldlyGlamour = FeatureDefinitionFeatureSetBuilder
@@ -400,6 +402,33 @@ public sealed class RangerFeyWanderer : AbstractSubclass
             action.ActingCharacter.UsedBonusSpell = true;
 
             yield break;
+        }
+    }
+
+    private sealed class ModifyAbilityCheckOtherworldlyGlamour : IModifyAbilityCheck
+    {
+        public void MinRoll(
+            RulesetCharacter character,
+            int baseBonus,
+            string abilityScoreName,
+            string proficiencyName,
+            List<TrendInfo> advantageTrends,
+            List<TrendInfo> modifierTrends,
+            ref int rollModifier,
+            ref int minRoll)
+        {
+            if (abilityScoreName != AttributeDefinitions.Charisma)
+            {
+                return;
+            }
+
+            var wisMod = AttributeDefinitions.ComputeAbilityScoreModifier(
+                character.TryGetAttributeValue(AttributeDefinitions.Wisdom));
+            var modifier = System.Math.Max(wisMod, 1);
+
+            rollModifier += modifier;
+            modifierTrends.Add(new TrendInfo(modifier, FeatureSourceType.CharacterFeature,
+                $"FeatureSet{Name}OtherworldlyGlamour", null));
         }
     }
 }

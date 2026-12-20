@@ -201,7 +201,7 @@ public sealed class WayOfShadow : AbstractSubclass
         var powerCloakOfShadows = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}CloakOfShadows")
             .SetGuiPresentation(Category.Feature, PowerPatronTimekeeperTimeShift)
-            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.KiPoints, 3)
+            .SetUsesFixed(ActivationTime.Action, RechargeRate.KiPoints, 3)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create(Invisibility)

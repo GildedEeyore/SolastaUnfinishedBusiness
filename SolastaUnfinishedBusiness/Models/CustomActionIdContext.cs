@@ -22,6 +22,7 @@ public static class CustomActionIdContext
     [
         (Id)ExtraActionId.AmazingDisplayToggle,
         (Id)ExtraActionId.ArcaneArcherToggle,
+        (Id)ExtraActionId.ArcaneArcherToggle2024,
         (Id)ExtraActionId.AudaciousWhirlToggle,
         (Id)ExtraActionId.BalefulScionToggle,
         (Id)ExtraActionId.BlessedStrikesToggle,
@@ -72,6 +73,7 @@ public static class CustomActionIdContext
     [
         (Id)ExtraActionId.AmazingDisplayToggle,
         (Id)ExtraActionId.ArcaneArcherToggle,
+        (Id)ExtraActionId.ArcaneArcherToggle2024,
         (Id)ExtraActionId.AudaciousWhirlToggle,
         (Id)ExtraActionId.BalefulScionToggle,
         (Id)ExtraActionId.BondOfTheTalismanTeleport,
