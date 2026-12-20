@@ -350,6 +350,8 @@ public static class RulesetCharacterPatcher
         [UsedImplicitly]
         public static void Prefix(RulesetCharacter __instance)
         {
+            Subclasses.MartialArcaneArcher2024.OnIndomitableUsed(__instance);
+
             if (!Main.Settings.EnableFighterIndomitableSaving2024)
             {
                 return;

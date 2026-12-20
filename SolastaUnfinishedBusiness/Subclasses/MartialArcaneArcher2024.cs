@@ -11,6 +11,8 @@ using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Validators;
 using static ActionDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.ActionDefinitions;
 using static RuleDefinitions;
@@ -24,9 +26,12 @@ namespace SolastaUnfinishedBusiness.Subclasses;
 //
 // Built: Arcane Shot options Banishing, Beguiling, Bursting, Enfeebling, Grasping and Shadow; Curving Shot;
 // Ever-Ready Shot; Masterful Shots.
-// Not built (see the report): Piercing Shot and Seeking Shot (they replace the attack roll with a save and the weapon
-// damage), Magical Ammunition (fires at a solid surface and attaches), Indomitable Teleport (the outcome of the
-// Indomitable reroll is not exposed to a hook).
+// Piercing Shot and Seeking Shot are standalone Action powers that spend an Arcane Shot use: the engine can't turn an
+// attack roll into a save, so the weapon damage is copied from the main attack mode into a saving throw effect.
+// Seeking Shot targets any creature you can see (the game has no record of creatures seen in the last minute) and
+// doesn't route around corners. Magical Ammunition uses Darkness, Knock and Entangle effects at a point (no
+// surface-attached ammunition or climbable vines in the game). Indomitable Teleport is offered after Indomitable
+// Resistance is used, because the outcome of the reroll is not exposed to a hook.
 internal static class MartialArcaneArcher2024
 {
     private const string Name = "MartialArcaneArcher";
@@ -41,7 +46,9 @@ internal static class MartialArcaneArcher2024
         Bursting,
         Enfeebling,
         Grasping,
-        Shadow
+        Shadow,
+        Piercing,
+        Seeking
     }
 
     private static readonly Dictionary<FeatureDefinitionPower, (Shot shot, IMagicEffect visual)> Options = [];
@@ -86,6 +93,9 @@ internal static class MartialArcaneArcher2024
             .SetFeatures()
             .SetConditionParticleReference(ConditionDefinitions.ConditionRestrainedByMagicalArrow)
             .AddToDB();
+
+        BuildWeaponShot("Piercing", Shot.Piercing, DamageTypePiercing, false);
+        BuildWeaponShot("Seeking", Shot.Seeking, DamageTypeForce, true);
 
         var powers = new List<FeatureDefinitionPower>
         {
@@ -160,22 +170,279 @@ internal static class MartialArcaneArcher2024
             .AddToDB();
 
         var pool1 = MartialArcaneArcher.InvocationPoolArcaneShotChoice1;
+        var magicalAmmunition = BuildMagicalAmmunition();
+        var indomitableTeleport = BuildIndomitableTeleport();
 
         return
         [
             new FeatureUnlockByLevel(featureSetArcaneShot, 3),
             new FeatureUnlockByLevel(featureCurvingShot, 7),
+            new FeatureUnlockByLevel(magicalAmmunition, 7),
             new FeatureUnlockByLevel(pool1, 7),
             new FeatureUnlockByLevel(unlearn, 7),
             new FeatureUnlockByLevel(featureEverReadyShot, 10),
             new FeatureUnlockByLevel(pool1, 10),
             new FeatureUnlockByLevel(unlearn, 10),
+            new FeatureUnlockByLevel(indomitableTeleport, 15),
             new FeatureUnlockByLevel(pool1, 15),
             new FeatureUnlockByLevel(unlearn, 15),
             new FeatureUnlockByLevel(featureMasterfulShots, 18),
             new FeatureUnlockByLevel(pool1, 18),
             new FeatureUnlockByLevel(unlearn, 18)
         ];
+    }
+
+    // Piercing Shot (30 ft line) and Seeking Shot (a creature you can see): no attack roll, a Dexterity saving throw
+    // for the weapon damage plus extra damage, half on a success
+    private static void BuildWeaponShot(string key, Shot shot, string extraDamageType, bool seeking)
+    {
+        var effect = EffectDescriptionBuilder.Create()
+            .SetDurationData(DurationType.Instantaneous)
+            .SetTargetingData(
+                Side.Enemy,
+                seeking ? RangeType.Distance : RangeType.Self,
+                seeking ? 12 : 0,
+                seeking ? TargetType.IndividualsUnique : TargetType.Line,
+                seeking ? 1 : 6,
+                1)
+            .SetSavingThrowData(
+                false, AttributeDefinitions.Dexterity, false,
+                EffectDifficultyClassComputation.AbilityScoreAndProficiency, AttributeDefinitions.Intelligence, 8)
+            .SetEffectForms(
+                EffectFormBuilder
+                    .Create()
+                    .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                    .SetDamageForm(DamageTypePiercing, 1, DieType.D8)
+                    .Build(),
+                EffectFormBuilder
+                    .Create()
+                    .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                    .SetDamageForm(extraDamageType, 2, DieType.D6)
+                    .Build())
+            .SetParticleEffectParameters(seeking ? SpellDefinitions.MagicMissile : LightningBolt)
+            .Build();
+
+        var power = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Name}{key}Shot2024")
+            .SetGuiPresentation(Category.Feature, seeking ? SpellDefinitions.MagicMissile : LightningBolt)
+            .SetSharedPool(ActivationTime.Action, _powerArcaneShot)
+            .SetEffectDescription(effect)
+            .AddCustomSubFeatures(
+                ClassHolder.Fighter,
+                new ValidatorsValidatePowerUse(HasRangedWeapon),
+                new ModifyEffectDescriptionWeaponShot(seeking))
+            .AddToDB();
+
+        var guiPresentation = power.guiPresentation;
+
+        _ = CustomInvocationDefinitionBuilder
+            .Create($"CustomInvocation{Name}{key}Shot2024")
+            .SetGuiPresentation(title: guiPresentation.Title, description: guiPresentation.Description,
+                sprite: guiPresentation.SpriteReference)
+            .SetPoolType(InvocationPoolTypeCustom.Pools.ArcaneShotChoice)
+            .SetGrantedFeature(power)
+            .AddCustomSubFeatures(ModifyInvocationVisibility.Marker)
+            .AddValidators(Is2024Option)
+            .AddToDB();
+
+        _ = shot;
+    }
+
+    private static bool HasRangedWeapon(RulesetCharacter character)
+    {
+        var mode = GameLocationCharacter.GetFromActor(character)?.FindActionAttackMode(Id.AttackMain);
+
+        return mode != null && MartialArcaneArcher.IsBow(mode, null, null);
+    }
+
+    private sealed class ModifyEffectDescriptionWeaponShot(bool seeking) : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition is FeatureDefinitionPower power &&
+                   power.Name.StartsWith($"Power{Name}") &&
+                   power.Name.EndsWith(seeking ? "SeekingShot2024" : "PiercingShot2024");
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            var mode = GameLocationCharacter.GetFromActor(character)?.FindActionAttackMode(Id.AttackMain);
+            var weaponForm = mode?.EffectDescription?.EffectForms
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage)?.DamageForm;
+            var forms = effectDescription.EffectForms;
+
+            if (weaponForm != null)
+            {
+                forms[0].DamageForm.DamageType = weaponForm.DamageType;
+                forms[0].DamageForm.DieType = weaponForm.DieType;
+                forms[0].DamageForm.DiceNumber = weaponForm.DiceNumber;
+                forms[0].DamageForm.BonusDamage = weaponForm.BonusDamage;
+            }
+
+            forms[1].DamageForm.DieType = GetDieType(character);
+
+            if (seeking && mode != null)
+            {
+                effectDescription.rangeParameter = mode.maxRange;
+            }
+
+            return effectDescription;
+        }
+    }
+
+    //
+    // Magical Ammunition (level 7): Darkening (Darkness), Unlocking (Knock) and Vine (Entangle) effects at a point
+    // within range, once per Short or Long Rest, restored by expending a use of Second Wind
+    //
+
+    private static FeatureDefinition BuildMagicalAmmunition()
+    {
+        var master = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}MagicalAmmunition")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.Action, RechargeRate.ShortRest)
+            .AddToDB();
+
+        var darkening = BuildAmmunition(master, "Darkening", SpellDefinitions.Darkness);
+        var unlocking = BuildAmmunition(master, "Unlocking", SpellDefinitions.Knock);
+        var vine = BuildAmmunition(master, "Vine", SpellDefinitions.Entangle);
+
+        PowerBundle.RegisterPowerBundle(master, false, darkening, unlocking, vine);
+
+        var restore = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}MagicalAmmunitionRestore")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddToDB();
+
+        restore.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c =>
+                c.GetRemainingUsesOfPower(PowerProvider.Get(master, c)) == 0 &&
+                c.GetRemainingUsesOfPower(PowerProvider.Get(FeatureDefinitionPowers.PowerFighterSecondWind, c)) > 0),
+            new PowerOrSpellFinishedByMeRestoreAmmunition(master));
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}MagicalAmmunition")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(master, restore)
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildAmmunition(
+        FeatureDefinitionPower master, string key, SpellDefinition spell)
+    {
+        var effect = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+
+        effect.rangeType = RangeType.Distance;
+        effect.rangeParameter = 24;
+        effect.durationType = DurationType.Minute;
+        effect.durationParameter = key == "Vine" ? 10 : 1;
+
+        if (effect.HasSavingThrow)
+        {
+            effect.difficultyClassComputation = EffectDifficultyClassComputation.AbilityScoreAndProficiency;
+            effect.savingThrowDifficultyAbility = AttributeDefinitions.Intelligence;
+        }
+
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Name}MagicalAmmunition{key}")
+            .SetGuiPresentation(Category.Feature, spell, hidden: true)
+            .SetSharedPool(ActivationTime.Action, master)
+            .SetEffectDescription(effect)
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeRestoreAmmunition(FeatureDefinitionPower master)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var character = action.ActingCharacter.RulesetCharacter;
+
+            character.UpdateUsageForPower(FeatureDefinitionPowers.PowerFighterSecondWind, 1);
+            character.UpdateUsageForPower(master, -1);
+
+            yield break;
+        }
+    }
+
+    //
+    // Indomitable Teleport (level 15): after you use Indomitable Resistance you can teleport up to 60 feet
+    //
+
+    internal static ConditionDefinition ConditionIndomitableReady { get; private set; }
+
+    private static FeatureDefinition BuildIndomitableTeleport()
+    {
+        ConditionIndomitableReady = ConditionDefinitionBuilder
+            .Create($"Condition{Name}IndomitableTeleportReady")
+            .SetGuiPresentation($"Power{Name}IndomitableTeleport", Category.Feature,
+                ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        var power = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}IndomitableTeleport")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.MistyStep)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Instantaneous)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder.MotionForm(MotionForm.MotionType.TeleportToDestination),
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(ConditionIndomitableReady, ConditionForm.ConditionOperation.Remove)
+                            .Build())
+                    .SetParticleEffectParameters(SpellDefinitions.MistyStep)
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c => c.HasConditionOfType(ConditionIndomitableReady.Name)))
+            .AddToDB();
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}IndomitableTeleport")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(power)
+            .AddToDB();
+    }
+
+    // called when Indomitable Resistance is used
+    internal static void OnIndomitableUsed(RulesetCharacter character)
+    {
+        if (ConditionIndomitableReady == null ||
+            character.GetSubclassLevel(CharacterClassDefinitions.Fighter, Name) < 15 ||
+            !SubclassEditionContext.Uses2024)
+        {
+            return;
+        }
+
+        character.InflictCondition(
+            ConditionIndomitableReady.Name,
+            DurationType.Round,
+            1,
+            TurnOccurenceType.EndOfTurn,
+            AttributeDefinitions.TagEffect,
+            character.Guid,
+            character.CurrentFaction.Name,
+            1,
+            ConditionIndomitableReady.Name,
+            0,
+            0,
+            0);
     }
 
     private static FeatureDefinitionPower BuildOption(string key, Shot shot, SpellDefinition visual)
