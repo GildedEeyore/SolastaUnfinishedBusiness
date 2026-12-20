@@ -40,3 +40,4 @@ Reaction/&CustomReactionSoulknifePsiBolsteredKnackReactTitle=Add die
 Reaction/&CustomReactionSoulknifePsiBolsteredKnackTitle=Psi-Bolstered Knack
 Subclass/&RoguishSoulknifeDescription=A Soulknife strikes with the mind, cutting through barriers both physical and psychic. These Rogues discover psionic power within themselves and channel it to do their roguish work, manifesting Psychic Blades fueled by Psionic Energy Dice.
 Subclass/&RoguishSoulknifeTitle=Soulknife
+Tooltip/&PortraitPoolPowerRoguishSoulknifePsionicEnergyDicePointsFormat=Psionic Energy Dice: {0}/{1}

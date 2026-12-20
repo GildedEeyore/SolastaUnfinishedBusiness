@@ -223,9 +223,7 @@ internal static class Races2024Builder
             .Create($"SpellList{name}{Suffix}Choice")
             .SetGuiPresentationNoContent(true)
             .ClearSpells()
-            .SetSpellsAtLevel(1, level3)
-            .SetSpellsAtLevel(2, level5)
-            .FinalizeSpells(true, 2)
+            .FinalizeSpells(true, 0)
             .AddToDB();
 
         // explicitly re-use the class cantrip list so custom cantrips added to it show here
@@ -642,15 +640,34 @@ internal static class Races2024Builder
             });
         }
 
-        var condition = ConditionDefinitionBuilder
-            .Create($"Condition{race}{boon}{Suffix}")
-            .SetGuiPresentation($"Power{race}{boon}{Suffix}", Category.Feature,
-                ConditionDefinitions.ConditionDivineFavor)
-            .SetPossessive()
-            .SetConditionType(ConditionType.Beneficial)
-            .SetFeatures(additionalDamage)
-            .SetSpecialInterruptions(ConditionInterruption.AttacksAndDamages)
-            .AddToDB();
+        var tumble = appliedCondition == ConditionDefinitions.ConditionProne;
+        var behaviorTumble = new PhysicalAttackFinishedByMeTumble();
+
+        // the knock-prone boon needs no damage, so it is applied by a behavior when the attack hits instead
+        var condition = tumble
+            ? ConditionDefinitionBuilder
+                .Create($"Condition{race}{boon}{Suffix}")
+                .SetGuiPresentation($"Power{race}{boon}{Suffix}", Category.Feature,
+                    ConditionDefinitions.ConditionDivineFavor)
+                .SetPossessive()
+                .SetConditionType(ConditionType.Beneficial)
+                .SetFeatures(FeatureDefinitionBuilder
+                    .Create($"Feature{race}{boon}{Suffix}")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(behaviorTumble)
+                    .AddToDB())
+                .AddToDB()
+            : ConditionDefinitionBuilder
+                .Create($"Condition{race}{boon}{Suffix}")
+                .SetGuiPresentation($"Power{race}{boon}{Suffix}", Category.Feature,
+                    ConditionDefinitions.ConditionDivineFavor)
+                .SetPossessive()
+                .SetConditionType(ConditionType.Beneficial)
+                .SetFeatures(additionalDamage)
+                .SetSpecialInterruptions(ConditionInterruption.AttacksAndDamages)
+                .AddToDB();
+
+        behaviorTumble.Boon = condition;
 
         return FeatureDefinitionPowerBuilder
             .Create($"Power{race}{boon}{Suffix}")
@@ -664,6 +681,60 @@ internal static class Races2024Builder
                     .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
                     .Build())
             .AddToDB();
+    }
+
+    private sealed class PhysicalAttackFinishedByMeTumble : IPhysicalAttackFinishedByMe
+    {
+        internal ConditionDefinition Boon;
+
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                damageAmount <= 0 ||
+                rulesetDefender is not { IsDeadOrDyingOrUnconscious: false })
+            {
+                yield break;
+            }
+
+            // consumed on the first hit that deals damage, whatever the size of the target
+            foreach (var condition in rulesetAttacker.AllConditionsForEnumeration
+                         .Where(x => x.ConditionDefinition == Boon)
+                         .ToArray())
+            {
+                rulesetAttacker.RemoveCondition(condition);
+            }
+
+            var size = rulesetDefender.SizeDefinition;
+
+            if (size == CharacterSizeDefinitions.Huge || size == CharacterSizeDefinitions.Gargantuan)
+            {
+                yield break;
+            }
+
+            rulesetDefender.InflictCondition(
+                ConditionDefinitions.ConditionProne.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.EndOfSourceTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.Guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                ConditionDefinitions.ConditionProne.Name,
+                0,
+                0,
+                0);
+        }
     }
 
     private static FeatureDefinitionPower BuildStormsThunder()
@@ -796,7 +867,8 @@ internal static class Races2024Builder
         NewSubrace(parent, ElfHigh, "ElfHigh",
             [
                 MoveModeMove6,
-                CantripCast("ElfHigh", AttributeDefinitions.Intelligence, SpellDefinitions.Sparkle),
+                FixedCast("ElfHigh", AttributeDefinitions.Intelligence, [SpellDefinitions.Sparkle],
+                    SpellDefinitions.DetectMagic, SpellDefinitions.MistyStep),
                 .. ChoiceCast("ElfHigh", AttributeDefinitions.Intelligence, SpellListDefinitions.SpellListWizard,
                     SpellDefinitions.DetectMagic, SpellDefinitions.MistyStep)
             ]);
@@ -805,7 +877,8 @@ internal static class Races2024Builder
         WithSprite(NewSubrace(parent, ElfHigh, "ElfWood",
             [
                 MoveModeMove7,
-                CantripCast("ElfWood", AttributeDefinitions.Wisdom, SpellDefinitions.Guidance),
+                FixedCast("ElfWood", AttributeDefinitions.Wisdom, [SpellDefinitions.Guidance],
+                    SpellDefinitions.Longstrider, SpellDefinitions.PassWithoutTrace),
                 .. ChoiceCast("ElfWood", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
                     SpellDefinitions.Longstrider, SpellDefinitions.PassWithoutTrace)
             ]), ElfSylvan);
@@ -814,8 +887,8 @@ internal static class Races2024Builder
         WithSprite(NewSubrace(parent, ElfHigh, "ElfLorwyn",
             [
                 MoveModeMove6,
-                CantripCast("ElfLorwyn", AttributeDefinitions.Wisdom,
-                    Get<SpellDefinition>("ThornyVines")),
+                FixedCast("ElfLorwyn", AttributeDefinitions.Wisdom, [Get<SpellDefinition>("ThornyVines")],
+                    SpellDefinitions.Command, SpellDefinitions.Silence),
                 .. ChoiceCast("ElfLorwyn", AttributeDefinitions.Wisdom, SpellListDefinitions.SpellListDruid,
                     SpellDefinitions.Command, SpellDefinitions.Silence)
             ]), ElfSylvan);

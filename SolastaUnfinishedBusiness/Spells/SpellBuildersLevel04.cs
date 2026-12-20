@@ -2115,6 +2115,21 @@ internal static partial class SpellBuilders
             .AddCustomSubFeatures(behavior)
             .AddToDB();
 
+        // tints the emanation purple so it stands apart from Spirit Guardians
+        const float LifeInversionFieldHue = 0.78f;
+        const float LifeInversionFieldMinSaturation = 0.6f;
+        var conditionField = _conditionLifeInversionField;
+
+        RecoloredParticles.Recolor(conditionField.conditionStartParticleReference, $"{NAME}StartParticle",
+            LifeInversionFieldHue, LifeInversionFieldMinSaturation,
+            reference => conditionField.conditionStartParticleReference = reference);
+        RecoloredParticles.Recolor(conditionField.conditionParticleReference, $"{NAME}Particle",
+            LifeInversionFieldHue, LifeInversionFieldMinSaturation,
+            reference => conditionField.conditionParticleReference = reference);
+        RecoloredParticles.Recolor(conditionField.conditionEndParticleReference, $"{NAME}EndParticle",
+            LifeInversionFieldHue, LifeInversionFieldMinSaturation,
+            reference => conditionField.conditionEndParticleReference = reference);
+
         var spell = SpellDefinitionBuilder
             .Create(NAME)
             .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.LifeInversionField, 128))

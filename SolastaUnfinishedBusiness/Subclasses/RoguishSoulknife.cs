@@ -48,6 +48,10 @@ public sealed class RoguishSoulknife : AbstractSubclass
 
     public RoguishSoulknife()
     {
+        // shows the remaining Psionic Energy Dice next to the portrait, like the Sorcery Points
+        PowerEnergyDice.AddCustomSubFeatures(new PowerPortraitPointPool(
+            PowerEnergyDice, Sprites.GetSprite("PsionPictogram", Resources.PsionPictogram, 64)));
+
         BuildBlades();
 
         // LEVEL 3
