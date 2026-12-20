@@ -143,7 +143,7 @@ public static partial class Tabletop2024Context
 
     internal static void SwitchOneDndSpellBarkskin()
     {
-        if (Main.Settings.EnableOneDndBarkskinSpell)
+        if (SpellEditionContext.Uses2024)
         {
             Barkskin.requiresConcentration = false;
             Barkskin.castingTime = ActivationTime.BonusAction;
@@ -164,7 +164,7 @@ public static partial class Tabletop2024Context
     internal static void SwitchOneDndCantripChillTouch()
     {
         var effectDescription = ChillTouch.EffectDescription;
-        if (Main.Settings.EnableOneDndChillTouchCantrip)
+        if (SpellEditionContext.Uses2024)
         {
             effectDescription.FindFirstDamageForm().dieType = DieType.D10;
             effectDescription.rangeType = RangeType.MeleeHit;
@@ -181,7 +181,7 @@ public static partial class Tabletop2024Context
     internal static void SwitchOneDndCantripBladeWard()
     {
         var bladeWard = SpellsContext.BladeWard;
-        if (Main.Settings.EnableOneDndBladeWardCantrip)
+        if (SpellEditionContext.Uses2024)
         {
             bladeWard.requiresConcentration = true;
             bladeWard.effectDescription = SpellBuilders.BladeWardEffect2024;
@@ -241,40 +241,62 @@ public static partial class Tabletop2024Context
 
     internal static void SwitchOneDndSpellDivineFavor()
     {
-        DivineFavor.requiresConcentration = !Main.Settings.EnableOneDndDivineFavorSpell;
+        DivineFavor.requiresConcentration = !SpellEditionContext.Uses2024;
     }
 
     internal static void SwitchOneDndSpellLesserRestoration()
     {
-        LesserRestoration.castingTime = Main.Settings.EnableOneDndLesserRestorationSpell
+        LesserRestoration.castingTime = SpellEditionContext.Uses2024
             ? ActivationTime.BonusAction
             : ActivationTime.Action;
     }
 
+    private static string _spareTheDyingDescription2014;
+    private static EffectDescription _spareTheDyingEffect2014;
+    private static EffectDescription _spareTheDyingEffect2024;
+
     private static void LoadOneDndSpellSpareTheDying()
     {
-        // 2024 rules: V, S components, 15 feet range on any creature at 0 HP, also on the druid list
-        // use a copy so the Healer feat power that shares the vanilla effect keeps touch range
-        SpareTheDying.verboseComponent = true;
-        SpareTheDying.effectDescription = EffectDescriptionBuilder
-            .Create(SpareTheDying.EffectDescription)
-            .Build();
-        SpareTheDying.EffectDescription.targetSide = Side.All;
-        SpareTheDying.EffectDescription.rangeType = RangeType.Distance;
-        SpareTheDying.EffectDescription.rangeParameter = 3;
-        SpareTheDying.GuiPresentation.description = "Spell/&SpareTheDyingExtendedDescription";
+        // 2024 rules: V, S components, 15 feet range on any creature at 0 HP, range doubles at levels 5, 11 and 17
+        // use copies so the Healer feat power that shares the vanilla effect keeps touch range
+        _spareTheDyingDescription2014 = SpareTheDying.GuiPresentation.Description;
+        _spareTheDyingEffect2014 = EffectDescriptionBuilder.Create(SpareTheDying.EffectDescription).Build();
+        _spareTheDyingEffect2024 = EffectDescriptionBuilder.Create(SpareTheDying.EffectDescription).Build();
+        _spareTheDyingEffect2024.targetSide = Side.All;
+        _spareTheDyingEffect2024.rangeType = RangeType.Distance;
+        _spareTheDyingEffect2024.rangeParameter = 3;
+
         SpareTheDying.AddCustomSubFeatures(ModifyEffectDescriptionSpareTheDying.Instance);
-        SpellListDefinitions.SpellListDruid.AddSpell(SpareTheDying);
+    }
+
+    internal static void SwitchOneDndSpellSpareTheDying()
+    {
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        SpareTheDying.verboseComponent = uses2024;
+        SpareTheDying.effectDescription = uses2024 ? _spareTheDyingEffect2024 : _spareTheDyingEffect2014;
+        SpareTheDying.GuiPresentation.description = uses2024
+            ? "Spell/&SpareTheDyingExtendedDescription"
+            : _spareTheDyingDescription2014;
+
+        if (uses2024)
+        {
+            SpellListDefinitions.SpellListDruid.AddSpell(SpareTheDying);
+        }
+        else
+        {
+            SpellListDefinitions.SpellListDruid.SpellsByLevel.ForEach(x => x.Spells.Remove(SpareTheDying));
+        }
     }
 
     internal static void SwitchOneDndSpellSpiderClimb()
     {
         SpiderClimb.EffectDescription.EffectAdvancement.additionalTargetsPerIncrement =
-            Main.Settings.EnableOneDndSpiderClimbSpell
+            SpellEditionContext.Uses2024
                 ? 1
                 : 0;
         SpiderClimb.EffectDescription.EffectAdvancement.effectIncrementMethod =
-            Main.Settings.EnableOneDndSpiderClimbSpell
+            SpellEditionContext.Uses2024
                 ? EffectIncrementMethod.PerAdditionalSlotLevel
                 : EffectIncrementMethod.None;
     }
@@ -287,7 +309,7 @@ public static partial class Tabletop2024Context
         DamageAffinityStoneskinPiercing.TagsIgnoringAffinity.Clear();
         DamageAffinityStoneskinSlashing.TagsIgnoringAffinity.Clear();
 
-        if (Main.Settings.EnableOneDndStoneSkinSpell)
+        if (SpellEditionContext.Uses2024)
         {
             return;
         }
@@ -309,7 +331,7 @@ public static partial class Tabletop2024Context
             spell.implemented = false;
         }
 
-        if (Main.Settings.EnableOneDndGuidanceSpell)
+        if (SpellEditionContext.Uses2024)
         {
             Guidance.spellsBundle = true;
             Guidance.SubspellsList.SetRange(GuidanceSubSpells);
@@ -329,7 +351,7 @@ public static partial class Tabletop2024Context
     internal static void SwitchOneDndSpellHideousLaughter()
     {
         HideousLaughter.EffectDescription.EffectAdvancement.effectIncrementMethod =
-            Main.Settings.EnableOneDndHideousLaughterSpell
+            SpellEditionContext.Uses2024
                 ? EffectIncrementMethod.PerAdditionalSlotLevel
                 : EffectIncrementMethod.None;
     }
@@ -338,22 +360,22 @@ public static partial class Tabletop2024Context
     {
         FeatureDefinitionAdditionalDamages.AdditionalDamageHuntersMark.specificDamageType = DamageTypeForce;
         FeatureDefinitionAdditionalDamages.AdditionalDamageHuntersMark.additionalDamageType =
-            Main.Settings.EnableOneDndHuntersMarkSpell
+            SpellEditionContext.Uses2024
                 ? AdditionalDamageType.Specific
                 : AdditionalDamageType.SameAsBaseDamage;
         HuntersMark.GuiPresentation.description =
-            Main.Settings.EnableOneDndHuntersMarkSpell
+            SpellEditionContext.Uses2024
                 ? "Spell/&HuntersMarkExtendedDescription"
                 : "Spell/&HuntersMarkDescription";
         ConditionMarkedByHunter.GuiPresentation.description =
-            Main.Settings.EnableOneDndHuntersMarkSpell
+            SpellEditionContext.Uses2024
                 ? "Rules/&ConditionMarkedByHunterExtendedDescription"
                 : "Rules/&ConditionMarkedByHunterDescription";
     }
 
     internal static void SwitchOneDndSpellMagicWeapon()
     {
-        if (Main.Settings.EnableOneDndMagicWeaponSpell)
+        if (SpellEditionContext.Uses2024)
         {
             MagicWeapon.requiresConcentration = false;
             MagicWeapon.castingTime = ActivationTime.BonusAction;
@@ -379,7 +401,7 @@ public static partial class Tabletop2024Context
 
         PowerWordStun.GuiPresentation.description = "Spell/&PowerWordStunDescription";
 
-        if (!Main.Settings.EnableOneDndPowerWordStunSpell)
+        if (!SpellEditionContext.Uses2024)
         {
             return;
         }
@@ -432,20 +454,22 @@ public static partial class Tabletop2024Context
         }
     }
 
+    private static readonly object[] TrueStrikeMarkers2024 =
+    [
+        FixesContext.NoDistanced.Mark,
+        FixesContext.NoTwinned.Mark,
+        AttackAfterMagicEffect.MarkerAnyWeaponAttack
+    ];
+
+    private static string _trueStrikeDescription2014;
+    private static EffectDescription _trueStrikeEffect2014;
+    private static EffectDescription _trueStrikeEffect2024;
+
     private static void LoadOneDndSpellTrueStrike()
     {
-        if (!Main.Settings.EnableOneDndTrueStrikeCantrip)
-        {
-            return;
-        }
-
-        TrueStrike.AddCustomSubFeatures(
-            FixesContext.NoDistanced.Mark,
-            FixesContext.NoTwinned.Mark,
-            AttackAfterMagicEffect.MarkerAnyWeaponAttack);
-        TrueStrike.GuiPresentation.description = "Spell/&TrueStrike2024Description";
-        TrueStrike.requiresConcentration = false;
-        TrueStrike.effectDescription = EffectDescriptionBuilder
+        _trueStrikeDescription2014 = TrueStrike.GuiPresentation.Description;
+        _trueStrikeEffect2014 = EffectDescriptionBuilder.Create(TrueStrike.EffectDescription).Build();
+        _trueStrikeEffect2024 = EffectDescriptionBuilder
             .Create()
             .SetDurationData(DurationType.Round)
             // 24 seems to be the max range on Solasta ranged weapons
@@ -458,16 +482,34 @@ public static partial class Tabletop2024Context
             .Build();
     }
 
+    internal static void SwitchOneDndSpellTrueStrike()
+    {
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        TrueStrike.RemoveCustomSubFeatures(TrueStrikeMarkers2024);
+
+        if (uses2024)
+        {
+            TrueStrike.AddCustomSubFeatures(TrueStrikeMarkers2024);
+        }
+
+        TrueStrike.GuiPresentation.description = uses2024
+            ? "Spell/&TrueStrike2024Description"
+            : _trueStrikeDescription2014;
+        TrueStrike.requiresConcentration = !uses2024;
+        TrueStrike.effectDescription = uses2024 ? _trueStrikeEffect2024 : _trueStrikeEffect2014;
+    }
+
     internal static void SwitchOneDndSpellWitchBolt()
     {
-        SpellBuilders.WitchBoltPower.activationTime = Main.Settings.EnableOneDndWitchBoltSpell
+        SpellBuilders.WitchBoltPower.activationTime = SpellEditionContext.Uses2024
             ? ActivationTime.BonusAction
             : ActivationTime.Action;
     }
 
     internal static void SwitchOneDndHealingSpellsUpgrade()
     {
-        var dice = Main.Settings.EnableOneDndHealingSpellsUpgrade ? 2 : 1;
+        var dice = SpellEditionContext.Uses2024 ? 2 : 1;
 
         // Cure Wounds, Healing Word got buf on base damage and add dice
         CureWounds.EffectDescription.EffectForms[0].healingForm.diceNumber = dice;
@@ -479,11 +521,11 @@ public static partial class Tabletop2024Context
         // Mass Cure Wounds and Mass Healing Word only got buf on base damage
         MassHealingWord.EffectDescription.EffectForms[0].healingForm.diceNumber = dice;
 
-        dice = Main.Settings.EnableOneDndHealingSpellsUpgrade ? 5 : 3;
+        dice = SpellEditionContext.Uses2024 ? 5 : 3;
 
         MassCureWounds.EffectDescription.EffectForms[0].healingForm.diceNumber = dice;
 
-        var school = Main.Settings.EnableOneDndHealingSpellsUpgrade ? SchoolAbjuration : SchoolEvocation;
+        var school = SpellEditionContext.Uses2024 ? SchoolAbjuration : SchoolEvocation;
         SpellsContext.AuraOfVitality.schoolOfMagic = school;
         CureWounds.schoolOfMagic = school;
         Heal.schoolOfMagic = school;
@@ -497,7 +539,7 @@ public static partial class Tabletop2024Context
     {
         EffectProxyDefinitions.ProxyArcaneSword.AdditionalFeatures.Clear();
 
-        if (Main.Settings.EnableOneDndDamagingSpellsUpgrade)
+        if (SpellEditionContext.Uses2024)
         {
             EffectProxyDefinitions.ProxyArcaneSword.damageDie = DieType.D12;
             EffectProxyDefinitions.ProxyArcaneSword.damageDieNum = 4;
@@ -542,7 +584,8 @@ public static partial class Tabletop2024Context
         // so the Return to Life power must not change anything but itself and Spare the Dying
         public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
         {
-            return definition == SpareTheDying || definition.Name == "PowerDomainGraveReturnToLife";
+            return SpellEditionContext.Uses2024 &&
+                   (definition == SpareTheDying || definition.Name == "PowerDomainGraveReturnToLife");
         }
 
         // cantrip upgrade: range doubles at levels 5 (30 feet), 11 (60 feet) and 17 (120 feet)

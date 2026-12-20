@@ -1321,4 +1321,193 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Friends
+
+    // 2024 Player's Handbook cantrip
+    internal static SpellDefinition BuildFriends()
+    {
+        const string NAME = "Friends";
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, CharmPerson)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(0)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(false)
+            .SetSomaticComponent(true)
+            .SetRequiresConcentration(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Debuff)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 2, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    // the target succeeds automatically if it isn't a Humanoid
+                    .SetRestrictedCreatureFamilies(Humanoid.Name)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(ConditionDefinitions.ConditionCharmed, ConditionForm.ConditionOperation.Add)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build())
+                    .SetParticleEffectParameters(CharmPerson)
+                    .Build())
+            .AddCustomSubFeatures(new FilterTargetingCharacterFriends())
+            .AddToDB();
+    }
+
+    // the target succeeds automatically if you're fighting it: the spell can't be cast while a battle is in progress
+    private sealed class FilterTargetingCharacterFriends : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var isValid = Gui.Battle == null;
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&FriendsNotInCombat");
+            }
+
+            return isValid;
+        }
+    }
+
+    #endregion
+
+    #region Sorcerous Burst
+
+    // 2024 Player's Handbook cantrip
+    internal static SpellDefinition BuildSorcerousBurst()
+    {
+        const string NAME = "SorcerousBurst";
+
+        var subSpells = new List<SpellDefinition>();
+        var damagesAndEffects = new List<(string, IMagicEffect)>(DamagesAndEffects) { (DamageTypePsychic, ViciousMockery) };
+        var magicEffectBeforeHitConfirmed = new MagicEffectBeforeHitConfirmedOnEnemySorcerousBurst();
+
+        foreach (var (damageType, magicEffect) in damagesAndEffects)
+        {
+            var effectDescription = EffectDescriptionBuilder.Create(magicEffect.EffectDescription).Build();
+
+            if (damageType == DamageTypePoison)
+            {
+                effectDescription.EffectParticleParameters.impactParticleReference =
+                    effectDescription.EffectParticleParameters.effectParticleReference;
+
+                effectDescription.EffectParticleParameters.effectParticleReference = new AssetReference();
+            }
+
+            var subSpell = SpellDefinitionBuilder
+                .Create($"{NAME}{damageType}")
+                .SetGuiPresentation(Category.Spell, FireBolt)
+                .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+                .SetSpellLevel(0)
+                .SetCastingTime(ActivationTime.Action)
+                .SetMaterialComponent(MaterialComponentType.None)
+                .SetVerboseComponent(true)
+                .SetSomaticComponent(true)
+                .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetTargetingData(Side.Enemy, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                        .SetEffectAdvancement(EffectIncrementMethod.CasterLevelTable, additionalDicePerIncrement: 1)
+                        .SetEffectForms(EffectFormBuilder.DamageForm(damageType, 1, DieType.D8))
+                        .SetParticleEffectParameters(effectDescription.EffectParticleParameters)
+                        .Build())
+                .AddCustomSubFeatures(magicEffectBeforeHitConfirmed)
+                .AddToDB();
+
+            // listed only through the bundle
+            subSpell.implemented = false;
+            subSpells.Add(subSpell);
+        }
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, FireBolt)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(0)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetSubSpells([.. subSpells])
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.RangeHit, 24, TargetType.IndividualsUnique)
+                    .SetEffectAdvancement(EffectIncrementMethod.CasterLevelTable, additionalDicePerIncrement: 1)
+                    .Build())
+            .AddToDB();
+    }
+
+    // if a d8 of the spell rolls an 8, roll another d8 and add it. The engine rolls the spell damage on its own,
+    // so each die gets an independent extra roll with the same 1 in 8 chance, capped by the spellcasting modifier.
+    private sealed class MagicEffectBeforeHitConfirmedOnEnemySorcerousBurst : IMagicEffectBeforeHitConfirmedOnEnemy
+    {
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            if (rulesetEffect is not RulesetEffectSpell rulesetEffectSpell ||
+                !rulesetEffectSpell.SpellDefinition.Name.StartsWith("SorcerousBurst"))
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var damageForm = actualEffectForms.Find(x => x.FormType == EffectForm.EffectFormType.Damage)?.DamageForm;
+            var repertoire = rulesetAttacker?.SpellRepertoires.Find(x =>
+                x.spellCastingClass == CharacterClassDefinitions.Sorcerer);
+
+            if (damageForm == null || repertoire == null)
+            {
+                yield break;
+            }
+
+            var level = rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.CharacterLevel);
+            var dice = level switch { >= 17 => 4, >= 11 => 3, >= 5 => 2, _ => 1 };
+            var modifier = AttributeDefinitions.ComputeAbilityScoreModifier(
+                rulesetAttacker.TryGetAttributeValue(repertoire.SpellCastingAbility));
+            var extraDice = modifier;
+            var bonus = 0;
+
+            for (var i = 0; i < dice && extraDice > 0; i++)
+            {
+                if (RollDie(DieType.D8, AdvantageType.None, out _, out _) != 8)
+                {
+                    continue;
+                }
+
+                int roll;
+
+                do
+                {
+                    extraDice--;
+                    roll = RollDie(DieType.D8, AdvantageType.None, out _, out _);
+                    bonus += roll;
+                } while (roll == 8 && extraDice > 0);
+            }
+
+            damageForm.BonusDamage += bonus;
+        }
+    }
+
+    #endregion
 }

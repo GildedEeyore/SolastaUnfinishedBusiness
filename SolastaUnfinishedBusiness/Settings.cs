@@ -522,22 +522,8 @@ public class Settings : UnityModManager.ModSettings
     public bool UseHeightOneCylinderEffect { get; set; }
     [Tag(Type = TagType.T2014)] public bool FixEldritchBlastRange { get; set; }
     public bool ModifyGravitySlam { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndBarkskinSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndChillTouchCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndBladeWardCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndDamagingSpellsUpgrade { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHealingSpellsUpgrade { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndDivineFavorSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndGuidanceSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHideousLaughterSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHuntersMarkSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndLesserRestorationSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndMagicWeaponSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndPowerWordStunSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndSpiderClimbSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndStoneSkinSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndTrueStrikeCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndWitchBoltSpell { get; set; }
+    // 0: 2014 spells only, 1: 2024 spells only, 2: 2024 spells plus the 2014 ones not updated
+    public int SpellEditionMode { get; set; } = 2;
     public bool SwapShineCantrip { get; set; }
     public bool AllowHasteCasting { get; set; }
     public bool AllowStackedMaterialComponent { get; set; }
