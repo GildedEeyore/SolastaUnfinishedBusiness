@@ -64,12 +64,11 @@ internal static partial class SubclassEditionContext
     // available in every mode with their 2014 features instead of vanishing from the 2024 modes
     private static readonly HashSet<string> SubclassesPending2024 =
     [
-        "MartialArcaneArcher"
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "DomainSun", "DomainMischief", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel", "RoguishSwashbuckler", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "DomainSun", "DomainMischief", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel", "RoguishSwashbuckler", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand", "MartialArcaneArcher"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones

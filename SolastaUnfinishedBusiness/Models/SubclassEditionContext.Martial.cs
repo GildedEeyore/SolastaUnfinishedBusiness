@@ -282,6 +282,21 @@ internal static partial class SubclassEditionContext
             swap.Extra = SubclassEditionMonk.ApplyQuiveringPalm;
         }
 
+        // Arcane Archer: the 2024 version replaces everything from level 3 on except the lore and the cantrip
+        if (subclassDb.TryGetElement("MartialArcaneArcher", out var archer))
+        {
+            var swap = GetOrCreateSwap(archer);
+
+            foreach (var unlock in archer.FeatureUnlocks.ToList().Where(x =>
+                         x.FeatureDefinition.Name is not
+                             ("FeatureSetMartialArcaneArcherArcaneLore" or "CastSpellMartialArcaneArcherArcaneMagic")))
+            {
+                swap.Only2014.Add(unlock);
+            }
+
+            swap.Only2024.AddRange(Subclasses.MartialArcaneArcher2024.Build());
+        }
+
         // Thief: Use Magic Device
         if (subclassDb.TryGetElement("RoguishThief", out var thief))
         {

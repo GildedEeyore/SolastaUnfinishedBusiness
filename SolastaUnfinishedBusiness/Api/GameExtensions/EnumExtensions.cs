@@ -102,6 +102,7 @@ internal enum ExtraActionId
     WrapsOfUnarmedPowerToggle,
     LunarRadianceToggle,
     GuardianPullToggle,
+    ArcaneArcherToggle2024,
     PrioritizeAction = 10000
 }
 
