@@ -485,6 +485,18 @@ internal static partial class SubclassEditionContext
                 SpellGroup(5, Spells(["Daylight"], ["Revivify"])),
                 SpellGroup(7, Spells(["GuardianOfFaith"], ["WallOfFire"])),
                 SpellGroup(9, Spells(["GreaterRestoration"], ["SummonCelestial", "FlameStrike"])));
+
+            // Searing Vengeance 2024 also works for allies within 60 feet and blinds until the end of the turn
+            var searingVengeance = FindUnlock(celestial, "SearingVengeance");
+
+            if (searingVengeance != null)
+            {
+                var celestialSwap = GetOrCreateSwap(celestial);
+
+                celestialSwap.Only2014.Add(searingVengeance);
+                celestialSwap.Only2024.Add(
+                    new FeatureUnlockByLevel(PatronCelestial.PowerSearingVengeance2024, searingVengeance.Level));
+            }
         }
 
         // Fiend Patron. Suggestion and Geas do not exist in the game: Blindness and Flame Strike replace them.
@@ -604,7 +616,7 @@ internal static partial class SubclassEditionContext
                 var battleMagic = FeatureDefinitionFeatureSetBuilder
                     .Create("FeatureSetCollegeOfGutsBattleMagic")
                     .SetGuiPresentation(Category.Feature)
-                    .AddFeatureSet(Subclasses.CommonBuilders.PowerCasterFightingWarMagic)
+                    .AddFeatureSet(Subclasses.CommonBuilders.FeatureCasterFightingBattleMagic2024)
                     .AddToDB();
                 var swap = GetOrCreateSwap(valor);
 
@@ -640,9 +652,24 @@ internal static partial class SubclassEditionContext
         {
             GetOrCreateSwap(draconic).Only2014.Add(presence);
         }
+
+        // Wild Magic Sorcery: Tamed Surge (level 18) replaces Spell Bombardment
+        if (DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+            .TryGetElement("SorcerousWildMagic", out var wildMagic))
+        {
+            var bombardment = FindUnlock(wildMagic, "SpellBombardment");
+
+            if (bombardment != null)
+            {
+                var wildMagicSwap = GetOrCreateSwap(wildMagic);
+
+                wildMagicSwap.Only2014.Add(bombardment);
+                wildMagicSwap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.SorcerousWildMagic.PowerTamedSurge2024, 18));
+            }
+        }
     }
 
-    // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
+    // Moon: 2024 Circle Forms (Temporary Hit Points, Armor Class and Challenge Rating),
     // Circle of the Moon spells, Moonlight Step (also with a spell slot, with Shared Moonlight) and Lunar Radiance
     // (a toggle) and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
@@ -1127,9 +1154,24 @@ internal static partial class SubclassEditionContext
                     swap.Relevel.Add((unlock, levelRetaliation, levelIntimidatingPresence));
                 }
 
-                foreach (var unlock in intimidatingPresence)
+                // Intimidating Presence: the 2014 version (at its level) or the 2024 one (a Bonus Action that can be
+                // restored by expending a use of your Rage) at level 14
+                swap.Only2014.AddRange(intimidatingPresence);
+                swap.Only2024.Add(
+                    new FeatureUnlockByLevel(SubclassEditionBarbarian.BuildBerserkerIntimidatingPresence(), 14));
+
+                // Frenzy: extra damage dice equal to your Rage Damage bonus, no extra attack and no Exhaustion
+                var frenzy = berserker.FeatureUnlocks.Where(x => x.FeatureDefinition.Name.Contains("Frenzy")).ToArray();
+                var frenzy2024 = SubclassEditionInventor.Find<FeatureDefinition>("AdditionalDamagePathOfTheRavagerFrenzy");
+
+                if (frenzy.Length > 0 && frenzy2024)
                 {
-                    swap.Relevel.Add((unlock, levelIntimidatingPresence, levelRetaliation));
+                    swap.Only2014.AddRange(frenzy);
+                    swap.Only2024.Add(new FeatureUnlockByLevel(frenzy2024, frenzy[0].Level));
+                }
+                else
+                {
+                    Main.Error("SubclassEdition: PathBerserker Frenzy not found.");
                 }
             }
             else
@@ -1180,6 +1222,10 @@ internal static partial class SubclassEditionContext
                     GetOrCreateSwap(devotion).Only2014.Add(unlock);
                 }
             }
+
+            // Smite of Protection (15)
+            GetOrCreateSwap(devotion).Only2024.Add(
+                new FeatureUnlockByLevel(SubclassEditionPaladin.BuildSmiteOfProtection(), 15));
         }
     }
 
@@ -1219,6 +1265,24 @@ internal static partial class SubclassEditionContext
         {
             swap.Only2014.Add(turnFaithless);
         }
+
+        // 2024 oath spells. Speak with Animals, Plant Growth, Commune with Nature and Tree Stride do not exist in the
+        // game: Animal Friendship, Spirit Guardians, Mass Cure Wounds and Insect Plague (same levels) replace them
+        AddAutoPreparedSpellsSwap(
+            "OathOfAncients",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["EnsnaringStrike"], ["SpeakWithAnimals", "AnimalFriendship"])),
+            SpellGroup(5, Spells(["MistyStep"], ["Moonbeam", "MoonBeam"])),
+            SpellGroup(9, Spells(["PlantGrowth", "SpiritGuardians"], ["ProtectionFromEnergy"])),
+            SpellGroup(13, Spells(["IceStorm"], ["Stoneskin"])),
+            SpellGroup(17, Spells(["CommuneWithNature", "MassCureWounds"], ["TreeStride", "InsectPlague"])));
+
+        // Nature's Wrath (each creature within 15 feet), Undying Sentinel (also heals) and Elder Champion
+        ReplaceUnlock(swap, ancients, "PowerOathOfAncientsNaturesWrath", Subclasses.OathOfAncients.PowerNaturesWrath2024);
+        ReplaceUnlock(swap, ancients, "DamageAffinityOathOfAncientsUndyingSentinel",
+            Subclasses.OathOfAncients.FeatureUndyingSentinel2024);
+        ReplaceUnlock(swap, ancients, "PowerOathOfAncientsElderChampion", Subclasses.OathOfAncients.PowerElderChampion2024);
+        swap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.OathOfAncients.PowerElderChampionRestore2024, 20));
     }
 
     private static void Apply2024Champion(bool is2024)
@@ -1231,6 +1295,7 @@ internal static partial class SubclassEditionContext
     {
         Main.Settings.SwapAbjurationSavant = is2024;
         Subclasses.WizardAbjuration.SwapSavantAndSavant2024();
+        Subclasses.WizardAbjuration.SwapImprovedAbjurationAndSpellBreaker(is2024);
     }
 
     private static void Apply2024Draconic(bool is2024)

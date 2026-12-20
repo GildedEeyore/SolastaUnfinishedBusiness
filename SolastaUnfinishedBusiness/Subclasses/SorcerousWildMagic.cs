@@ -61,6 +61,17 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
         .AddToDB();
 
+    // 2024 level 18: replaces Spell Bombardment
+    internal static readonly FeatureDefinitionPower PowerTamedSurge2024 = FeatureDefinitionPowerBuilder
+        .Create($"Power{Name}TamedSurge2024")
+        .SetGuiPresentation(Category.Feature)
+        .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+        .SetShowCasting(false)
+        .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+        .AddToDB();
+
+    private static FeatureDefinitionFeatureSet _featureSetTidesOfChaos;
+
     private static readonly FeatureDefinition FeatureSpellBombardment = FeatureDefinitionBuilder
         .Create($"Feature{Name}SpellBombardment")
         .SetGuiPresentation(Category.Feature)
@@ -271,6 +282,7 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             .AddCustomSubFeatures(
                 new ValidateDefinitionApplication(
                     c =>
+                        !_use2024 && // 2024: Tides of Chaos is regained by casting a spell with a spell slot
                         !c.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect, ConditionChaos.Name) &&
                         !c.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect,
                             ConditionTidesOfChaosRechargeMark.Name),
@@ -282,6 +294,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             .SetGuiPresentation(PowerTidesOfChaos.GuiPresentation)
             .AddFeatureSet(actionAffinityTidesOfChaosRecharge, PowerTidesOfChaos)
             .AddToDB();
+
+        _featureSetTidesOfChaos = featureSetTidesOfChaos;
 
         // LEVEL 06
 
@@ -413,6 +427,16 @@ public sealed class SorcerousWildMagic : AbstractSubclass
     {
         _use2024 = is2024;
         SwitchWildSurgeChanceDieThreshold();
+
+        if (_featureSetTidesOfChaos != null)
+        {
+            var tidesDescription = is2024
+                ? "Feature/&PowerSorcerousWildMagicTidesOfChaos2024Description"
+                : "Feature/&PowerSorcerousWildMagicTidesOfChaosDescription";
+
+            PowerTidesOfChaos.GuiPresentation.description = tidesDescription;
+            _featureSetTidesOfChaos.GuiPresentation.description = tidesDescription;
+        }
 
         if (_powerBendLuck == null)
         {
@@ -588,6 +612,51 @@ public sealed class SorcerousWildMagic : AbstractSubclass
     }
 
     //
+    // Tamed Surge (2024)
+    //
+
+    private static IEnumerator HandleTamedSurge(GameLocationCharacter attacker, RulesetUsablePower usableTamed)
+    {
+        var rulesetAttacker = attacker.RulesetCharacter;
+        var usablePowerPool = PowerProvider.Get(PowerControlledChaos, rulesetAttacker);
+
+        // every row of the table but the last one
+        var usableChoices = new List<RulesetUsablePower>();
+
+        for (var i = 0; i < WildSurgePowers.Count - 1; i++)
+        {
+            usableChoices.Add(PowerProvider.Get(WildSurgePowers[i], rulesetAttacker));
+        }
+
+        rulesetAttacker.UsablePowers.AddRange(usableChoices);
+
+        yield return attacker.MyReactToSpendPowerBundle(
+            usablePowerPool,
+            [attacker],
+            attacker,
+            "ControlledChaos",
+            reactionValidated: ReactionValidated);
+
+        foreach (var usableChoice in usableChoices)
+        {
+            rulesetAttacker.UsablePowers.Remove(usableChoice);
+        }
+
+        yield break;
+
+        void ReactionValidated(ReactionRequestSpendBundlePower reactionRequest)
+        {
+            var selectedRoll = reactionRequest.SelectedSubOption + 1;
+            var selectedPower = WildSurgePowers.ElementAt(reactionRequest.SelectedSubOption);
+
+            rulesetAttacker.UsePower(usableTamed);
+            ApplyWildSurge(
+                attacker, selectedRoll, PowerTamedSurge2024, selectedPower, "Feedback/&ControlledChaosDieChoice",
+                EffectByRow2024[selectedRoll - 1]);
+        }
+    }
+
+    //
     // Spell Bombardment 
     //
 
@@ -648,6 +717,34 @@ public sealed class SorcerousWildMagic : AbstractSubclass
                 AttributeDefinitions.TagEffect, ConditionWildSurgeMark.Name);
             var hasChaos = rulesetAttacker.HasConditionOfCategoryAndType(
                 AttributeDefinitions.TagEffect, ConditionChaos.Name);
+
+            // 2024: Tides of Chaos and Tamed Surge work after a sorcerer spell cast with a spell slot
+            if (_use2024 &&
+                action is CharacterActionCastSpell slotCast &&
+                !slotCast.Countered &&
+                !slotCast.ExecutionFailed &&
+                slotCast.ActiveSpell.SlotLevel > 0 &&
+                slotCast.ActiveSpell.SpellRepertoire != null &&
+                slotCast.ActiveSpell.SpellRepertoire.SpellCastingClass == CharacterClassDefinitions.Sorcerer)
+            {
+                // regain Tides of Chaos and roll on the Wild Magic Surge table automatically
+                var usableTides = PowerProvider.Get(PowerTidesOfChaos, rulesetAttacker);
+
+                if (rulesetAttacker.GetRemainingUsesOfPower(usableTides) <= 0)
+                {
+                    usableTides.RepayUse();
+                    yield return HandleWildSurge(attacker, hasChaos);
+                }
+
+                // Tamed Surge: choose the effect instead of rolling, any row but the last one
+                var levels = rulesetAttacker.GetSubclassLevel(CharacterClassDefinitions.Sorcerer, Name);
+                var usableTamed = levels >= 18 ? PowerProvider.Get(PowerTamedSurge2024, rulesetAttacker) : null;
+
+                if (usableTamed != null && rulesetAttacker.GetRemainingUsesOfPower(usableTamed) > 0)
+                {
+                    yield return HandleTamedSurge(attacker, usableTamed);
+                }
+            }
 
             if (hasUsedWildMarkThisTurn ||
                 action is not CharacterActionCastSpell actionCastSpell ||

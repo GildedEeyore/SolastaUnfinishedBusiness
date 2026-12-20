@@ -61,7 +61,7 @@ public sealed class CircleOfTheCosmos : AbstractSubclass
         var powerGuidingBolt = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}GuidingBolt")
             .SetGuiPresentation(GuidingBolt.GuiPresentation)
-            .SetUsesProficiencyBonus(ActivationTime.Action)
+            .SetUsesAbilityBonus(ActivationTime.Action, RechargeRate.LongRest, AttributeDefinitions.Wisdom)
             .SetUseSpellAttack()
             .SetEffectDescription(
                 EffectDescriptionBuilder

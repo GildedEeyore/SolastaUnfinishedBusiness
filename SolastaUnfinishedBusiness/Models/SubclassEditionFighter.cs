@@ -1,7 +1,9 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
@@ -391,6 +393,159 @@ internal static class SubclassEditionFighter
             }
 
             rulesetCharacter.LogCharacterUsedFeature(feature);
+        }
+    }
+
+    //
+    // Psi Warrior: Protective Field. When you or another creature you can see within 30 feet of you takes damage,
+    // you can take a Reaction to expend one Psionic Energy Die, roll it and reduce the damage by the number rolled
+    // plus your Intelligence modifier (minimum of 1)
+    //
+
+    internal const string ProtectiveFieldConditionName = "ConditionMartialForceKnightProtectiveField2024";
+
+    internal static FeatureDefinitionPower BuildProtectiveField(FeatureDefinitionPower pool)
+    {
+        var condition = ConditionDefinitionBuilder
+            .Create(ProtectiveFieldConditionName)
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetConditionType(ConditionType.Beneficial)
+            .SetSpecialInterruptions(
+                (ConditionInterruption)ExtraConditionInterruption.AfterWasAttacked,
+                ConditionInterruption.Damaged,
+                ConditionInterruption.AnyBattleTurnEnd)
+            .SetPossessive()
+            .AddCustomSubFeatures(ProtectiveFieldModifyDamage())
+            .AddToDB();
+
+        var power = FeatureDefinitionPowerSharedPoolBuilder
+            .Create("PowerMartialForceKnightProtectiveField2024")
+            .SetGuiPresentation(Category.Feature, hidden: true)
+            .SetSharedPool(ActivationTime.NoCost, pool)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        power.AddCustomSubFeatures(new ProtectiveFieldBehavior(power, condition));
+
+        return power;
+    }
+
+    private static ModifySustainedDamageHandler ProtectiveFieldModifyDamage()
+    {
+        return (RulesetCharacter character, ref int damage, string _, bool _, ulong _, RollInfo _) =>
+        {
+            if (!character.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, ProtectiveFieldConditionName, out var activeCondition))
+            {
+                return;
+            }
+
+            damage -= Math.Min(damage, activeCondition.Amount);
+        };
+    }
+
+    private sealed class ProtectiveFieldBehavior(FeatureDefinitionPower power, ConditionDefinition condition)
+        : ITryAlterOutcomeAttack, ITryAlterOutcomeSavingThrow
+    {
+        public int HandlerPriority => 20;
+
+        public IEnumerator OnTryAlterOutcomeAttack(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            RulesetEffect rulesetEffect)
+        {
+            if (action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                defender.RulesetCharacter == null)
+            {
+                yield break;
+            }
+
+            // any reaction within an attack flow must use the attacker as waiter
+            yield return HandleReaction(battleManager, attacker, defender, helper);
+        }
+
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            if (defender.RulesetCharacter == null)
+            {
+                yield break;
+            }
+
+            var effectDescription = savingThrowData.EffectDescription;
+            var canForceHalfDamage = attacker != null
+                                     && savingThrowData.SourceDefinition is SpellDefinition spell
+                                     && attacker.RulesetCharacter.CanForceHalfDamage(spell);
+            var hasSpecialHalfDamage =
+                defender.RulesetCharacter.HasSpecialHalfDamage(effectDescription.SavingThrowAbility);
+
+            if (!effectDescription.HasNotNegatedDamageForm(savingThrowData, canForceHalfDamage, hasSpecialHalfDamage))
+            {
+                yield break;
+            }
+
+            // any reaction within a saving flow must use the yielder as waiter
+            yield return HandleReaction(battleManager, helper, defender, helper);
+        }
+
+        private IEnumerator HandleReaction(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter waiter,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+
+            if (rulesetHelper is not { IsDeadOrDyingOrUnconscious: false } ||
+                helper.IsOppositeSide(defender.Side) ||
+                !helper.CanReact() ||
+                (helper != defender && (!helper.IsWithinRange(defender, 6) || !helper.CanPerceiveTarget(defender))) ||
+                // must use GetRemainingPowerUses as a shared pool power
+                rulesetHelper.GetRemainingPowerUses(power) == 0 ||
+                defender.RulesetCharacter.HasConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, condition.Name))
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(power, rulesetHelper);
+
+            yield return helper.MyReactToSpendPower(
+                usablePower,
+                waiter,
+                "ProtectiveField",
+                "SpendPowerProtectiveFieldDescription".Formatted(Category.Reaction, defender.Name, helper.Name),
+                ReactionValidated,
+                battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                var dieType = MartialForceKnight.GetForcePoweredStrikeSize(rulesetHelper);
+                var roll = rulesetHelper.RollDie(dieType, RollContext.None, false, AdvantageType.None, out _, out _);
+                var intMod = AttributeDefinitions.ComputeAbilityScoreModifier(
+                    rulesetHelper.TryGetAttributeValue(AttributeDefinitions.Intelligence));
+                var reduction = Math.Max(1, roll + intMod);
+                var activeCondition = RulesetCondition.CreateCondition(defender.Guid, condition);
+
+                activeCondition.sourceGuid = rulesetHelper.Guid;
+                activeCondition.Amount = reduction;
+
+                rulesetHelper.LogCharacterUsedFeature(power);
+                defender.RulesetCharacter.AddConditionOfCategory(AttributeDefinitions.TagEffect, activeCondition);
+            }
         }
     }
 }

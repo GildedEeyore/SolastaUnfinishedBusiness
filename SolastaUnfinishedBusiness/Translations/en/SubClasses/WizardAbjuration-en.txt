@@ -1,5 +1,5 @@
 Condition/&ConditionWizardAbjurationArcaneWardTitle=Arcane Ward
-Feature/&MagicAffinityWizardAbjurationSavant2024Description=Choose two Wizard spells from the Abjuration school, and add them to your spellbook for free. In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spell book for free.
+Feature/&MagicAffinityWizardAbjurationSavant2024Description=Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free. In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Abjuration school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.
 Feature/&MagicAffinityWizardAbjurationSavant2024Title=Abjuration Savant
 Feature/&MagicAffinityWizardAbjurationScriberDescription=Beginning when you select this school at 2nd level, the gold and time you must spend to copy an Evocation spell into your spellbook is halved.
 Feature/&MagicAffinityWizardAbjurationScriberTitle=Abjuration Savant
@@ -32,3 +32,5 @@ Subclass/&WizardAbjurationTitle=Abjurer
 Tag/&AbjurerSpellSpecialTagTitle=Subclass Spells
 Tooltip/&PortraitPoolPowerWizardAbjurationArcaneWardBG3PointsFormat=You have {0} of {1} Arcane Ward.\nWhen you take damage, the ward blocks an amount of damage equal to its intensity, and its intensity decreases by 1. After you cast an Abjuration spell the intensity of the ward increases by the spell's Level, up to a maximum of 2x your Wizard level.
 Tooltip/&PortraitPoolPowerWizardAbjurationArcaneWardPointsFormat=You have {0} of {1} Arcane Ward.\nWhenever you take damage, the ward reduces damage by its value and is decreased by damage amount prevented. Whenever you cast an abjuration spell of 1st+ level, the ward regains a number of hit points equal to 2x the level of the expended spell slot.
+Feature/&FeatureSetWizardAbjurationSpellBreaker2024Title=Spell Breaker
+Feature/&FeatureSetWizardAbjurationSpellBreaker2024Description=You always have the Counterspell and Dispel Magic spells prepared. In addition, you can add your Proficiency Bonus to the ability check of Dispel Magic.

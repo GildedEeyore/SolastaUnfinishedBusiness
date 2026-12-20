@@ -1,12 +1,15 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using JetBrains.Annotations;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Properties;
+using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionActionAffinitys;
@@ -29,6 +32,11 @@ public sealed class OathOfAncients : AbstractSubclass
     internal static FeatureDefinitionPower PowerTurnFaithlessFeature { get; private set; }
     internal static FeatureDefinitionPower PowerAuraWardingFeature { get; private set; }
     internal static FeatureDefinitionPower PowerAuraWarding18Feature { get; private set; }
+    internal static FeatureDefinitionPower PowerNaturesWrath2024 { get; private set; }
+    internal static FeatureDefinition FeatureUndyingSentinel2024 { get; private set; }
+    internal static FeatureDefinitionPower PowerElderChampion2024 { get; private set; }
+    internal static FeatureDefinitionPower PowerElderChampionRestore2024 { get; private set; }
+    internal const string ConditionElderChampion2024Name = $"Condition{Name}ElderChampion2024";
 
     internal const string ConditionElderChampionName = $"Condition{Name}ElderChampion";
 
@@ -103,6 +111,34 @@ public sealed class OathOfAncients : AbstractSubclass
                         EffectDifficultyClassComputation.FixedValue,
                         AttributeDefinitions.Wisdom,
                         16)
+                    .Build())
+            .AddToDB();
+
+        // 2024 version: Magic action, each creature of your choice within 15 feet, Strength saving throw against
+        // your spell save DC or Restrained for 1 minute
+        PowerNaturesWrath2024 = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}NaturesWrath2024")
+            .SetGuiPresentation(Category.Feature, Entangle)
+            .SetUsesFixed(ActivationTime.Action, RechargeRate.ChannelDivinity)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Self, 0, TargetType.Sphere, 3)
+                    .SetParticleEffectParameters(Entangle)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .SetConditionForm(
+                                conditionNaturesWrath,
+                                ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetSavingThrowData(
+                        false,
+                        AttributeDefinitions.Strength,
+                        false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
                     .Build())
             .AddToDB();
 
@@ -286,6 +322,68 @@ public sealed class OathOfAncients : AbstractSubclass
                     .Build())
             .AddToDB();
 
+        // 2024 Undying Sentinel: also regain Hit Points equal to three times your Paladin level
+        var damageAffinityUndyingSentinel2024 = FeatureDefinitionDamageAffinityBuilder
+            .Create(DamageAffinityHalfOrcRelentlessEndurance, $"DamageAffinity{Name}UndyingSentinel2024")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
+        var featureUndyingSentinelHealing = FeatureDefinitionBuilder
+            .Create($"Feature{Name}UndyingSentinelHealing2024")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new UndyingSentinelHealing2024(damageAffinityUndyingSentinel2024))
+            .AddToDB();
+
+        FeatureUndyingSentinel2024 = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}UndyingSentinel2024")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(damageAffinityUndyingSentinel2024, featureUndyingSentinelHealing)
+            .AddToDB();
+
+        // 2024 Elder Champion: Bonus Action, 1 minute, Regeneration (10 Hit Points at the start of each of your turns)
+        // and Diminish Defiance (enemies near you have Disadvantage on saving throws against your spells and
+        // Channel Divinity options). It can be restored by expending a level 5 spell slot.
+        var conditionElderChampion2024 = ConditionDefinitionBuilder
+            .Create(ConditionElderChampion2024Name)
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionPactChainImp)
+            .SetPossessive()
+            .AddCustomSubFeatures(new CustomBehaviorElderChampion2024())
+            .AddToDB();
+
+        PowerElderChampion2024 = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}ElderChampion2024")
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite(Name, Resources.PowerElderChampion, 256, 128))
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetParticleEffectParameters(PowerRangerSwiftBladeBattleFocus)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetConditionForm(conditionElderChampion2024, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .Build())
+            .AddToDB();
+
+        PowerElderChampionRestore2024 = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}ElderChampionRestore2024")
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite(Name, Resources.PowerElderChampion, 256, 128))
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddToDB();
+
+        PowerElderChampionRestore2024.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => CanRestoreElderChampion(c, PowerElderChampion2024)),
+            new PowerOrSpellFinishedByMeRestoreElderChampion(PowerElderChampion2024));
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite("OathOfAncients", Resources.OathOfAncients, 256))
@@ -381,6 +479,155 @@ public sealed class OathOfAncients : AbstractSubclass
                 0,
                 0,
                 0);
+        }
+    }
+
+    private sealed class CustomBehaviorElderChampion2024 : ICharacterTurnStartListener
+    {
+        public void OnCharacterTurnStarted(GameLocationCharacter locationCharacter)
+        {
+            locationCharacter.RulesetCharacter.ReceiveHealing(10, true, locationCharacter.Guid);
+        }
+    }
+
+    private static bool CanRestoreElderChampion(RulesetCharacter character, FeatureDefinitionPower power)
+    {
+        if (character.GetRemainingUsesOfPower(PowerProvider.Get(power, character)) > 0)
+        {
+            return false;
+        }
+
+        var repertoire = character.GetClassSpellRepertoire(CharacterClassDefinitions.Paladin);
+
+        if (repertoire == null)
+        {
+            return false;
+        }
+
+        repertoire.GetSlotsNumber(5, out var remaining, out _);
+
+        return remaining > 0;
+    }
+
+    private sealed class PowerOrSpellFinishedByMeRestoreElderChampion(FeatureDefinitionPower power)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var character = action.ActingCharacter.RulesetCharacter;
+            var repertoire = character.GetClassSpellRepertoire(CharacterClassDefinitions.Paladin);
+
+            if (repertoire == null)
+            {
+                yield break;
+            }
+
+            repertoire.SpendSpellSlot(5);
+            character.UpdateUsageForPower(power, -1);
+        }
+    }
+
+    // when the damage affinity keeps you at 1 Hit Point, you also regain 3 x your Paladin level Hit Points
+    private sealed class UndyingSentinelHealing2024(FeatureDefinitionDamageAffinity affinity)
+        : IPhysicalAttackBeforeHitConfirmedOnMe, IMagicEffectBeforeHitConfirmedOnMe,
+            IPhysicalAttackFinishedOnMe, IMagicEffectFinishedOnMe
+    {
+        private readonly string _tag = affinity.Name + "Prevented";
+
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            Subscribe(defender);
+
+            yield break;
+        }
+
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            Subscribe(defender);
+
+            yield break;
+        }
+
+        public IEnumerator OnMagicEffectFinishedOnMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            List<GameLocationCharacter> targets)
+        {
+            Heal(defender);
+
+            yield break;
+        }
+
+        public IEnumerator OnPhysicalAttackFinishedOnMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            Heal(defender);
+
+            yield break;
+        }
+
+        private void Subscribe(GameLocationCharacter defender)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            defender.UsedSpecialFeatures[_tag] = 0;
+            rulesetDefender.KnockOutPrevented -= KnockOutPreventedHandler;
+            rulesetDefender.KnockOutPrevented += KnockOutPreventedHandler;
+        }
+
+        private void KnockOutPreventedHandler(RulesetCharacter rulesetCharacter, BaseDefinition source)
+        {
+            var character = GameLocationCharacter.GetFromActor(rulesetCharacter);
+
+            if (character == null || source != affinity)
+            {
+                return;
+            }
+
+            character.UsedSpecialFeatures[_tag] = 1;
+        }
+
+        private void Heal(GameLocationCharacter defender)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            rulesetDefender.KnockOutPrevented -= KnockOutPreventedHandler;
+
+            if (!defender.UsedSpecialFeatures.TryGetValue(_tag, out var value) || value == 0)
+            {
+                return;
+            }
+
+            defender.UsedSpecialFeatures[_tag] = 0;
+
+            var amount = rulesetDefender.GetClassLevel(CharacterClassDefinitions.Paladin) * 3;
+
+            rulesetDefender.ReceiveHealing(amount, true, defender.Guid);
         }
     }
 }

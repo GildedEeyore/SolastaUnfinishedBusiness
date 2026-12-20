@@ -582,7 +582,7 @@ public sealed class MartialForceKnight : AbstractSubclass
         return Math.Max(1, intMod);
     }
 
-    private static DieType GetForcePoweredStrikeSize(RulesetCharacter character)
+    internal static DieType GetForcePoweredStrikeSize(RulesetCharacter character)
     {
         var level = character.GetSubclassLevel(CharacterClassDefinitions.Fighter, Name);
 

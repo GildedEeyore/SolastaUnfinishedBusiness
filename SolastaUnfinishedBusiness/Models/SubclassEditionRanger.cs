@@ -575,6 +575,8 @@ internal static class SubclassEditionRanger
                         ConditionDefinitions.ConditionShielded)
                     .SetPossessive()
                     .SetFeatures(affinity)
+                    // until the end of the current turn
+                    .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
                     .AddToDB());
         }
 
@@ -668,8 +670,8 @@ internal static class SubclassEditionRanger
                     rulesetDefender.InflictCondition(
                         condition.Name,
                         DurationType.Round,
-                        1,
-                        TurnOccurenceType.StartOfTurn,
+                        0,
+                        TurnOccurenceType.EndOfTurn,
                         AttributeDefinitions.TagEffect,
                         rulesetDefender.guid,
                         rulesetDefender.CurrentFaction.Name,

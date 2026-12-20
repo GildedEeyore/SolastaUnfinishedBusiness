@@ -13,6 +13,7 @@ using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
+using static SolastaUnfinishedBusiness.Builders.Features.FeatureDefinitionAutoPreparedSpellsBuilder;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.SpellDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionDamageAffinitys;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionPowers;
@@ -64,6 +65,9 @@ public sealed class WizardAbjuration : AbstractSubclass
             .AddToDB();
 
     private static CharacterSubclassDefinition _subclass;
+
+    private static FeatureDefinitionFeatureSet _featureSetImprovedAbjuration;
+    private static FeatureDefinitionFeatureSet _featureSetSpellBreaker2024;
 
     public WizardAbjuration()
     {
@@ -138,6 +142,25 @@ public sealed class WizardAbjuration : AbstractSubclass
             .Create($"FeatureSet{Name}ImprovedAbjuration")
             .SetGuiPresentation($"Power{Name}ImprovedAbjuration", Category.Feature)
             .SetFeatureSet(powerCounterSpellAffinity, powerCounterDispelAffinity)
+            .AddToDB();
+
+        _featureSetImprovedAbjuration = featureSetImprovedAbjuration;
+
+        // 2024 Spell Breaker: Counterspell and Dispel Magic are always prepared and Dispel Magic adds the
+        // Proficiency Bonus to its ability check (casting Dispel Magic as a Bonus Action and not expending the slot
+        // when the spell fails to stop a spell are not supported)
+        var autoPreparedSpellsSpellBreaker = FeatureDefinitionAutoPreparedSpellsBuilder
+            .Create($"AutoPreparedSpells{Name}SpellBreaker2024")
+            .SetGuiPresentationNoContent(true)
+            .SetAutoTag(SpellTag)
+            .SetPreparedSpellGroups(BuildSpellGroup(10, Counterspell, DispelMagic))
+            .SetSpellcastingClass(CharacterClassDefinitions.Wizard)
+            .AddToDB();
+
+        _featureSetSpellBreaker2024 = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}SpellBreaker2024")
+            .SetGuiPresentation(Category.Feature)
+            .SetFeatureSet(autoPreparedSpellsSpellBreaker, powerCounterDispelAffinity)
             .AddToDB();
 
 
@@ -245,6 +268,18 @@ public sealed class WizardAbjuration : AbstractSubclass
             _subclass.FeatureUnlocks.Add(new FeatureUnlockByLevel(MagicAffinitySavant, level));
         }
 
+        _subclass.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
+    }
+
+    // level 10: Improved Abjuration (2014) or Spell Breaker (2024)
+    internal static void SwapImprovedAbjurationAndSpellBreaker(bool is2024)
+    {
+        _subclass.FeatureUnlocks.RemoveAll(x =>
+            x.FeatureDefinition == _featureSetImprovedAbjuration ||
+            x.FeatureDefinition == _featureSetSpellBreaker2024);
+
+        _subclass.FeatureUnlocks.Add(
+            new FeatureUnlockByLevel(is2024 ? _featureSetSpellBreaker2024 : _featureSetImprovedAbjuration, 10));
         _subclass.FeatureUnlocks.Sort(Sorting.CompareFeatureUnlock);
     }
 
