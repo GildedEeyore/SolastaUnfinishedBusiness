@@ -57,7 +57,6 @@ internal static class SpellsContext
     internal static readonly SpellDefinition Command = BuildCommand();
     internal static readonly SpellDefinition CorruptingBolt = BuildCorruptingBolt();
     internal static readonly SpellDefinition CausticZap = BuildCausticZap();
-    internal static readonly SpellDefinition Friends = BuildFriends();
     internal static readonly SpellDefinition SorcerousBurst = BuildSorcerousBurst();
     internal static readonly SpellDefinition ColorBurst = BuildColorBurst();
     internal static readonly SpellDefinition DivineWrath = BuildDivineWrath();
@@ -296,7 +295,6 @@ internal static class SpellsContext
         RegisterSpell(BuildCreateBonfire(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
         RegisterSpell(EnduringSting, 0, SpellListWizard);
-        RegisterSpell(Friends, 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildIlluminatingSphere(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildInfestation(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildLightningLure(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard,

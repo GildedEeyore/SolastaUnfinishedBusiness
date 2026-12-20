@@ -40,6 +40,7 @@ public static partial class Tabletop2024Context
         SwitchOneDndSpellStoneSkin();
         SwitchOneDndSpellTrueStrike();
         SwitchOneDndSpellWitchBolt();
+        SwitchSpellEditionLevel1And2();
     }
 
     private static void LoadOneDndCantrips()
@@ -50,6 +51,7 @@ public static partial class Tabletop2024Context
         LoadOneDndCantripResistance();
         LoadOneDndCantripShillelagh();
         LoadOneDndCantripShockingGrasp();
+        LoadOneDndLevel1And2Spells();
     }
 
     //

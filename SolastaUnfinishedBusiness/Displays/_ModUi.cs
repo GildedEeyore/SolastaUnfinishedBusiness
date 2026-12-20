@@ -297,7 +297,6 @@ internal static class ModUi
         "ForestGuardian",
         "FountOfMoonlight",
         "FracturedAwareness",
-        "Friends",
         "Glibness",
         "GogglesOfNight",
         "GiftOfAlacrity",

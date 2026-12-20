@@ -1322,65 +1322,6 @@ internal static partial class SpellBuilders
 
     #endregion
 
-    #region Friends
-
-    // 2024 Player's Handbook cantrip
-    internal static SpellDefinition BuildFriends()
-    {
-        const string NAME = "Friends";
-
-        return SpellDefinitionBuilder
-            .Create(NAME)
-            .SetGuiPresentation(Category.Spell, CharmPerson)
-            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
-            .SetSpellLevel(0)
-            .SetCastingTime(ActivationTime.Action)
-            .SetMaterialComponent(MaterialComponentType.Mundane)
-            .SetVerboseComponent(false)
-            .SetSomaticComponent(true)
-            .SetRequiresConcentration(true)
-            .SetVocalSpellSameType(VocalSpellSemeType.Debuff)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Minute, 1)
-                    .SetTargetingData(Side.Enemy, RangeType.Distance, 2, TargetType.IndividualsUnique)
-                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
-                        EffectDifficultyClassComputation.SpellCastingFeature)
-                    // the target succeeds automatically if it isn't a Humanoid
-                    .SetRestrictedCreatureFamilies(Humanoid.Name)
-                    .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .SetConditionForm(ConditionDefinitions.ConditionCharmed, ConditionForm.ConditionOperation.Add)
-                            .HasSavingThrow(EffectSavingThrowType.Negates)
-                            .Build())
-                    .SetParticleEffectParameters(CharmPerson)
-                    .Build())
-            .AddCustomSubFeatures(new FilterTargetingCharacterFriends())
-            .AddToDB();
-    }
-
-    // the target succeeds automatically if you're fighting it: the spell can't be cast while a battle is in progress
-    private sealed class FilterTargetingCharacterFriends : IFilterTargetingCharacter
-    {
-        public bool EnforceFullSelection => false;
-
-        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
-        {
-            var isValid = Gui.Battle == null;
-
-            if (!isValid)
-            {
-                __instance.actionModifier.FailureFlags.Add("Failure/&FriendsNotInCombat");
-            }
-
-            return isValid;
-        }
-    }
-
-    #endregion
-
     #region Sorcerous Burst
 
     // 2024 Player's Handbook cantrip

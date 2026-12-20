@@ -18,7 +18,6 @@ internal static class SpellEditionContext
     // spells that exist only in the 2024 rules (new in the 2024 Player's Handbook)
     private static readonly HashSet<string> Spells2024 =
     [
-        "Friends",
         "SorcerousBurst"
     ];
 
@@ -65,5 +64,6 @@ internal static class SpellEditionContext
     {
         Tabletop2024Context.SwitchSpellEdition();
         SpellsContext.RefreshSpellEditionAvailability();
+        SmiteSpells2024Context.SwitchSmiteSpells();
     }
 }
