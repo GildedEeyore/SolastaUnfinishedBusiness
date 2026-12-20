@@ -17,9 +17,10 @@ namespace SolastaUnfinishedBusiness.Models;
 
 // 2024 Oath of Devotion features that the 2014 version doesn't have
 //
-// Deviations: Smite of Protection gives Half Cover to the allies that are in your Aura of Protection when you cast
-// Divine Smite until the start of your next turn (an ally that leaves the aura keeps it), and the Holy Nimbus
-// damage is rolled once, when you activate it, and uses the Charisma modifier you have then.
+// Smite of Protection: every ally gets a marker until the start of your next turn, and the Half Cover applies only
+// while that ally is inside your Aura of Protection (IModifyCoverType, evaluated on every attack).
+// Deviation: the Holy Nimbus damage (Charisma modifier plus Proficiency Bonus) is read when you activate it, because
+// the engine stores the recurring effect description when the power is used.
 internal static class SubclassEditionPaladin
 {
     private const string SmiteOfProtectionName = "FeatureOathOfDevotionSmiteOfProtection2024";
@@ -27,17 +28,20 @@ internal static class SubclassEditionPaladin
     // level 15: whenever you cast Divine Smite, you and your allies have Half Cover while in your Aura of Protection
     internal static FeatureDefinition BuildSmiteOfProtection()
     {
+        // the cover applies only while the character is inside the Aura of Protection of the Paladin who cast the smite
+        var coverFeature = FeatureDefinitionBuilder
+            .Create("FeatureOathOfDevotionSmiteOfProtectionCover2024")
+            .SetGuiPresentation(SmiteOfProtectionName, Category.Feature)
+            .AddToDB();
+
+        coverFeature.AddCustomSubFeatures(new ModifyCoverTypeSmiteOfProtection("ConditionOathOfDevotionSmiteOfProtection2024"));
+
         var condition = ConditionDefinitionBuilder
             .Create("ConditionOathOfDevotionSmiteOfProtection2024")
             .SetGuiPresentation(SmiteOfProtectionName, Category.Feature, ConditionDefinitions.ConditionShielded)
             .SetPossessive()
             .SetSpecialDuration(DurationType.Round, 1, (TurnOccurenceType)ExtraTurnOccurenceType.StartOfSourceTurn)
-            .SetFeatures(
-                FeatureDefinitionCombatAffinityBuilder
-                    .Create("CombatAffinityOathOfDevotionSmiteOfProtection2024")
-                    .SetGuiPresentation(SmiteOfProtectionName, Category.Feature, "UI/&HasHalfCover")
-                    .SetPermanentCover(CoverType.Half)
-                    .AddToDB())
+            .SetFeatures(coverFeature)
             .AddToDB();
 
         var feature = FeatureDefinitionBuilder
@@ -48,6 +52,48 @@ internal static class SubclassEditionPaladin
         feature.AddCustomSubFeatures(new MagicEffectFinishedByMeSmiteOfProtection(condition));
 
         return feature;
+    }
+
+    private sealed class ModifyCoverTypeSmiteOfProtection(string conditionName) : IModifyCoverType
+    {
+        public void ModifyCoverType(
+            GameLocationCharacter attacker,
+            TA.int3 attackerPosition,
+            GameLocationCharacter defender,
+            TA.int3 defenderPosition,
+            ActionModifier attackModifier,
+            ref CoverType bestCoverType,
+            bool ignoreCoverFromCharacters)
+        {
+            if (bestCoverType >= CoverType.Half ||
+                defender.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetDefender)
+            {
+                return;
+            }
+
+            foreach (var activeCondition in rulesetDefender.AllConditions.Where(x => x.ConditionDefinition.Name == conditionName))
+            {
+                if (!RulesetEntity.TryGetEntity<RulesetCharacter>(activeCondition.SourceGuid, out var rulesetSource) ||
+                    rulesetSource.IsDeadOrDyingOrUnconscious)
+                {
+                    continue;
+                }
+
+                var source = GameLocationCharacter.GetFromActor(rulesetSource);
+
+                // the Aura of Protection is 10 feet and 30 feet from level 18
+                var range = rulesetSource.GetClassLevel(CharacterClassDefinitions.Paladin) >= 18 ? 6 : 2;
+
+                if (source == null || !defender.IsWithinRange(source, range))
+                {
+                    continue;
+                }
+
+                bestCoverType = CoverType.Half;
+
+                return;
+            }
+        }
     }
 
     private sealed class MagicEffectFinishedByMeSmiteOfProtection(ConditionDefinition condition)
@@ -68,10 +114,10 @@ internal static class SubclassEditionPaladin
                 yield break;
             }
 
-            // the Aura of Protection is 10 feet and 30 feet from level 18
-            var range = rulesetAttacker.GetClassLevel(CharacterClassDefinitions.Paladin) >= 18 ? 6 : 2;
+            // every ally gets the marker: ModifyCoverTypeSmiteOfProtection grants the cover only while the ally is
+            // inside the Aura of Protection, so allies that enter or leave the aura are handled
             var recipients = Gui.Battle
-                .GetContenders(attacker, isOppositeSide: false, excludeSelf: false, withinRange: range)
+                .GetContenders(attacker, isOppositeSide: false, excludeSelf: false)
                 .ToList();
 
             if (!recipients.Contains(attacker))

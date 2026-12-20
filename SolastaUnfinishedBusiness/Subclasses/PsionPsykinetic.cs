@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
@@ -67,6 +68,8 @@ public sealed class PsionPsykinetic : AbstractSubclass
             .AddToDB();
 
         conditionDestructiveTrance.ConditionTags.Clear();
+        conditionDestructiveTrance.AddCustomSubFeatures(
+            new MagicEffectBeforeHitConfirmedOnEnemyDestructiveTrance(conditionDestructiveTrance));
 
         var powerDestructiveTrance = FeatureDefinitionPowerSharedPoolBuilder
             .Create($"Power{Name}DestructiveTrance")
@@ -118,6 +121,16 @@ public sealed class PsionPsykinetic : AbstractSubclass
         var powerHeightenedTelekinesis = PsionClass.BuildSpellPower(
             $"Power{Name}HeightenedTelekinesis", GetDefinition<SpellDefinition>("Telekinesis"), 4, 1);
 
+        // Stronger Telekinesis (level 3): Mage Hand range +30 feet
+
+        var featureStrongerTelekinesis = FeatureDefinitionBuilder
+            .Create($"Feature{Name}StrongerTelekinesis")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        featureStrongerTelekinesis.AddCustomSubFeatures(
+            new ModifyEffectDescriptionStrongerTelekinesis(featureStrongerTelekinesis));
+
         // Telekinetic Techniques: effects when a creature fails its save against Telekinetic Propel
 
         _conditionBoosted = ConditionDefinitionBuilder
@@ -154,7 +167,8 @@ public sealed class PsionPsykinetic : AbstractSubclass
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.PsionPsykinetic, 256))
-            .AddFeaturesAtLevel(3, _autoPreparedSpells, featureSetTechniques, featureTechniqueEffects)
+            .AddFeaturesAtLevel(3, _autoPreparedSpells, featureStrongerTelekinesis, featureSetTechniques,
+                featureTechniqueEffects)
             .AddFeaturesAtLevel(6, powerDestructiveTrance, featureReboundingField)
             .AddFeaturesAtLevel(10, featureEnhancedTelekineticCrush)
             .AddFeaturesAtLevel(14, powerHeightenedTelekinesis)
@@ -175,6 +189,32 @@ public sealed class PsionPsykinetic : AbstractSubclass
         PsionClass.AddLateAutoPreparedSpells(
             _autoPreparedSpells,
             (3, "CloudOfDaggers"), (5, "TelekineticCrush"), (9, "Telekinesis"), (9, "WallOfForce"));
+    }
+
+    //
+    // Stronger Telekinesis
+    //
+
+    private sealed class ModifyEffectDescriptionStrongerTelekinesis(FeatureDefinition feature)
+        : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition is SpellDefinition { Name: "MageHand" or "MageHandLegerdemian" } &&
+                   character.HasAnyFeature(feature);
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            // +30 feet
+            effectDescription.rangeParameter += 6;
+
+            return effectDescription;
+        }
     }
 
     //
@@ -257,6 +297,46 @@ public sealed class PsionPsykinetic : AbstractSubclass
                     TurnOccurenceType.StartOfTurn,
                     source.Guid,
                     source.CurrentFaction.Name));
+        }
+    }
+
+    //
+    // Destructive Trance: when you cast a Psion spell that expends a spell slot, roll your Psionic Energy Die and add
+    // the number to one damage roll of that spell. The roll doesn't expend the die
+    //
+
+    private sealed class MagicEffectBeforeHitConfirmedOnEnemyDestructiveTrance(ConditionDefinition condition)
+        : IMagicEffectBeforeHitConfirmedOnEnemy
+    {
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (!firstTarget ||
+                rulesetEffect is not RulesetEffectSpell { SlotLevel: > 0 } spell ||
+                spell.SpellRepertoire?.SpellCastingClass != PsionClass.Class ||
+                !rulesetAttacker.HasConditionOfType(condition.Name))
+            {
+                yield break;
+            }
+
+            var damageForm = actualEffectForms.FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage);
+
+            if (damageForm == null)
+            {
+                yield break;
+            }
+
+            damageForm.DamageForm.BonusDamage +=
+                PsionClass.RollPsionicDice(rulesetAttacker, 1, condition.GuiPresentation.Title);
         }
     }
 
@@ -368,6 +448,9 @@ public sealed class PsionPsykinetic : AbstractSubclass
                 yield break;
             }
 
+            // the number rolled is added to one damage roll of the spell
+            var damaged = false;
+
             foreach (var target in targets)
             {
                 if (target.RulesetActor is not { IsDeadOrDyingOrUnconscious: false })
@@ -375,7 +458,11 @@ public sealed class PsionPsykinetic : AbstractSubclass
                     continue;
                 }
 
-                PsionDisciplines.InflictDamage(attacker, target, bonus, DamageTypeForce);
+                if (!damaged)
+                {
+                    damaged = true;
+                    PsionDisciplines.InflictDamage(attacker, target, bonus, DamageTypeForce);
+                }
 
                 // Speed is halved until the start of your next turn
                 target.RulesetCharacter.AddConditionOfCategory(

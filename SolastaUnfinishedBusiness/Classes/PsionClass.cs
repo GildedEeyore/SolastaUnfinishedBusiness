@@ -28,7 +28,7 @@ internal static class PsionClass
     internal static readonly HashSet<string> ModSpellNames =
     [
         // cantrips
-        "BladeWard", "MindSpike", "TelekineticFling",
+        "BladeWard", "MageHand", "MindSpike", "TelekineticFling",
         // level 1
         "CommandSpell", "DissonantWhispers", "Sanctuary", "LifeSiphon",
         // level 2

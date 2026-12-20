@@ -318,7 +318,7 @@ internal static class SubclassEditionRanger
         return FeatureDefinitionBuilder
             .Create($"Feature{GloomName}UmbralSight2024")
             .SetGuiPresentation(Category.Feature)
-            .AddCustomSubFeatures(new RangerGloomStalker.CustomBehaviorUmbralSight(senseDarkvision24))
+            .AddCustomSubFeatures(new RangerGloomStalker.CustomBehaviorUmbralSight(senseDarkvision24, true))
             .AddToDB();
     }
 

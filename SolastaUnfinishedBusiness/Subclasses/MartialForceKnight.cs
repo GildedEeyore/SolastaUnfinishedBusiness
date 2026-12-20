@@ -715,6 +715,13 @@ public sealed class MartialForceKnight : AbstractSubclass
 
             damageForm.BonusDamage = intMod;
             damageForm.DieType = dieType;
+
+            // 2024: Psionic Strike only works on a target within 30 feet of you
+            if (SubclassEditionContext.Uses2024 && !attacker.IsWithinRange(defender, 6))
+            {
+                damageForm.DiceNumber = 0;
+                damageForm.BonusDamage = 0;
+            }
         }
     }
 
