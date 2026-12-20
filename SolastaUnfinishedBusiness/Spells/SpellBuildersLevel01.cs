@@ -1580,6 +1580,49 @@ internal static partial class SpellBuilders
                     .Build())
             .AddToDB();
 
+        // Drop (2024): the target drops what it holds and ends its turn. Items can't be dropped from a condition in
+        // the engine (the mod's Cunning Strike Disarm uses a condition too), so the effect is the lost turn.
+
+        var conditionDrop = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Drop")
+            .SetGuiPresentation($"{NAME}Drop", Category.Spell, ConditionPossessed)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetPossessive()
+            .SetSpecialDuration()
+            .AddCustomSubFeatures(new CharacterBeforeTurnStartListenerCommandDrop())
+            .AddToDB();
+
+        var spellDrop = SpellDefinitionBuilder
+            .Create($"{NAME}Drop")
+            .SetGuiPresentation(Category.Spell, Command)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(1)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(false)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel,
+                        additionalTargetsPerIncrement: 1)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionDrop, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(Command)
+                    .SetEffectEffectParameters(SpareTheDying)
+                    .SetConditionEffectParameters()
+                    .Build())
+            .AddToDB();
+
         // Halt
 
         var conditionHalt = ConditionDefinitionBuilder
@@ -1632,9 +1675,11 @@ internal static partial class SpellBuilders
         // MAIN
 
         var behavior =
-            new PowerOrSpellFinishedByMeCommand(conditionApproach, conditionFlee, conditionGrovel, conditionHalt);
+            new PowerOrSpellFinishedByMeCommand(
+                conditionApproach, conditionDrop, conditionFlee, conditionGrovel, conditionHalt);
 
         spellApproach.AddCustomSubFeatures(behavior);
+        spellDrop.AddCustomSubFeatures(behavior);
         spellFlee.AddCustomSubFeatures(behavior);
         spellGrovel.AddCustomSubFeatures(behavior);
         spellHalt.AddCustomSubFeatures(behavior);
@@ -1649,7 +1694,7 @@ internal static partial class SpellBuilders
             .SetVerboseComponent(true)
             .SetSomaticComponent(false)
             .SetVocalSpellSameType(VocalSpellSemeType.Attack)
-            .SetSubSpells(spellApproach, spellFlee, spellGrovel, spellHalt)
+            .SetSubSpells(spellApproach, spellDrop, spellFlee, spellGrovel, spellHalt)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
@@ -1800,6 +1845,19 @@ internal static partial class SpellBuilders
                 actingCharacter.SpendActionType(ActionType.FreeOnce);
                 actingCharacter.SpendActionType(ActionType.Reaction);
             }
+        }
+    }
+
+    private sealed class CharacterBeforeTurnStartListenerCommandDrop : ICharacterTurnStartListener
+    {
+        public void OnCharacterTurnStarted(GameLocationCharacter locationCharacter)
+        {
+            locationCharacter.SpendActionType(ActionType.Main);
+            locationCharacter.SpendActionType(ActionType.Bonus);
+            locationCharacter.SpendActionType(ActionType.Move);
+            locationCharacter.SpendActionType(ActionType.NoCost);
+            locationCharacter.SpendActionType(ActionType.FreeOnce);
+            locationCharacter.SpendActionType(ActionType.Reaction);
         }
     }
 

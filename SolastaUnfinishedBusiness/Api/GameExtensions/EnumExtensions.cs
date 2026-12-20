@@ -101,6 +101,7 @@ internal enum ExtraActionId
     WrapsOfUnarmedPowerToggle,
     LunarRadianceToggle,
     GuardianPullToggle,
+    ProxyCloudOfDaggers,
     PrioritizeAction = 10000
 }
 

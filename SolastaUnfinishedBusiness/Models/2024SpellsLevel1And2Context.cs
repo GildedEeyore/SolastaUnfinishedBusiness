@@ -1,9 +1,13 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
+using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.Interfaces;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -20,12 +24,16 @@ public static partial class Tabletop2024Context
         LoadOneDndSpellShiningSmite();
         LoadOneDndSpellSpiritualWeapon();
         LoadOneDndSpellChromaticOrb();
+        LoadOneDndSpellCloudOfDaggers();
+        LoadOneDndSpellColorSpray();
     }
 
     // level 1 and 2 spells swapped by the spell edition mode
     private static void SwitchSpellEditionLevel1And2()
     {
         SwitchOneDndSpellChromaticOrb();
+        SwitchOneDndSpellCloudOfDaggers();
+        SwitchOneDndSpellColorSpray();
         SwitchOneDndSpellShiningSmite();
         SwitchOneDndSpellSleep();
         SwitchOneDndSpellSpiritualWeapon();
@@ -82,6 +90,13 @@ public static partial class Tabletop2024Context
     private static void LoadOneDndSpellChromaticOrb()
     {
         _chromaticOrbRanges = [];
+
+        var leapBehavior = new MagicEffectBeforeHitConfirmedOnEnemyChromaticOrb();
+
+        foreach (var subSpell in SpellsContext.ChromaticOrb.SubspellsList)
+        {
+            subSpell.AddCustomSubFeatures(leapBehavior);
+        }
     }
 
     internal static void SwitchOneDndSpellChromaticOrb()
@@ -99,6 +114,208 @@ public static partial class Tabletop2024Context
         {
             effect.rangeParameter = SpellEditionContext.Uses2024 ? 18 : range2014;
         }
+    }
+
+    //
+    // Chromatic Orb leap (Tier 2): the engine rolls the damage itself, so the spell rolls its own d8s here, replaces the
+    // damage dice with that total, and when two or more dice match the orb hits another enemy within 30 feet with a new
+    // spell attack roll and a new damage roll. Leaps are limited to the slot level, each creature is hit once, and the
+    // target is picked automatically (nearest valid enemy, as the engine has no target prompt in the middle of a hit).
+    //
+
+    private sealed class MagicEffectBeforeHitConfirmedOnEnemyChromaticOrb : IMagicEffectBeforeHitConfirmedOnEnemy
+    {
+        private readonly HashSet<ulong> _hitTargets = [];
+
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            if (!SpellEditionContext.Uses2024 ||
+                rulesetEffect is not RulesetEffectSpell rulesetEffectSpell ||
+                !SpellsContext.ChromaticOrb.SubspellsList.Contains(rulesetEffectSpell.SpellDefinition))
+            {
+                yield break;
+            }
+
+            var damageForm = actualEffectForms
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage)?.DamageForm;
+
+            if (damageForm == null)
+            {
+                yield break;
+            }
+
+            _hitTargets.Clear();
+            _hitTargets.Add(defender.Guid);
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var slotLevel = Math.Max(1, rulesetEffectSpell.EffectLevel);
+            var damageType = damageForm.DamageType;
+            var leaps = 0;
+            var current = defender;
+            var rolls = RollOrbDice(slotLevel + 2);
+
+            // the hit target takes the dice rolled here, doubled on a critical hit
+            damageForm.DiceNumber = 0;
+            damageForm.BonusDamage = rolls.Sum() * (criticalHit ? 2 : 1);
+
+            while (leaps < slotLevel && rolls.Distinct().Count() < rolls.Count)
+            {
+                var next = battleManager.Battle?
+                    .GetContenders(attacker, hasToPerceiveTarget: true, withinRange: 6)
+                    .Where(x => !_hitTargets.Contains(x.Guid) &&
+                                DistanceCalculation.GetDistanceFromCharacters(current, x) <= 6)
+                    .OrderBy(x => DistanceCalculation.GetDistanceFromCharacters(current, x))
+                    .FirstOrDefault();
+
+                if (next == null)
+                {
+                    yield break;
+                }
+
+                leaps++;
+                _hitTargets.Add(next.Guid);
+
+                rulesetAttacker.LogCharacterActivatesAbility(
+                    "Spell/&ChromaticOrbTitle",
+                    "Feedback/&ChromaticOrbLeap",
+                    extra:
+                    [
+                        (ConsoleStyleDuplet.ParameterType.Positive, next.Name)
+                    ]);
+
+                var attackModifier = new ActionModifier();
+                var attackRoll = rulesetAttacker.RollMagicAttack(
+                    rulesetEffect,
+                    next.RulesetActor,
+                    rulesetEffect.GetEffectSource(),
+                    attackModifier.AttacktoHitTrends,
+                    attackModifier.AttackAdvantageTrends,
+                    false,
+                    attackModifier.AttackRollModifier,
+                    out var outcome,
+                    out _,
+                    -1,
+                    true);
+
+                current = next;
+                rolls = RollOrbDice(slotLevel + 2);
+
+                if (outcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess))
+                {
+                    // a missed leap ends the chain: the orb is spent
+                    yield break;
+                }
+
+                var total = rolls.Sum() * (outcome == RollOutcome.CriticalSuccess ? 2 : 1);
+
+                PsionDisciplines.InflictDamage(attacker, next, total, damageType);
+            }
+        }
+
+        private static List<int> RollOrbDice(int number)
+        {
+            var rolls = new List<int>();
+
+            for (var i = 0; i < number; i++)
+            {
+                rolls.Add(RollDie(DieType.D8, AdvantageType.None, out _, out _));
+            }
+
+            return rolls;
+        }
+    }
+
+    //
+    // Cloud of Daggers: on later turns a Magic action teleports the Cube up to 30 feet (Tier 2: modeled like Moonbeam,
+    // the zone follows a movable effect proxy that has a 30-foot move and its own Magic action)
+    //
+
+    private static string _cloudOfDaggersDescription2014;
+    private static EffectDescription _cloudOfDaggersEffect2014;
+    private static EffectDescription _cloudOfDaggersEffect2024;
+
+    private static void LoadOneDndSpellCloudOfDaggers()
+    {
+        var spell = GetDefinition<SpellDefinition>("CloudOfDaggers");
+
+        _cloudOfDaggersDescription2014 = spell.GuiPresentation.Description;
+        _cloudOfDaggersEffect2014 = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+
+        var proxy = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyDarkness, "ProxyCloudOfDaggers")
+            .SetOrUpdateGuiPresentation("ProxyCloudOfDaggers", Category.Proxy)
+            .SetPortrait(spell.GuiPresentation.SpriteReference)
+            .SetActionId(ExtraActionId.ProxyCloudOfDaggers)
+            .SetCanMove()
+            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove6, FeatureDefinitionMoveModes.MoveModeFly6)
+            .AddToDB();
+
+        _cloudOfDaggersEffect2024 = EffectDescriptionBuilder
+            .Create(spell.EffectDescription)
+            .AddEffectForms(EffectFormBuilder.SummonEffectProxyForm(proxy))
+            .Build();
+    }
+
+    internal static void SwitchOneDndSpellCloudOfDaggers()
+    {
+        var spell = GetDefinition<SpellDefinition>("CloudOfDaggers");
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        spell.effectDescription = uses2024 ? _cloudOfDaggersEffect2024 : _cloudOfDaggersEffect2014;
+        spell.GuiPresentation.description = uses2024
+            ? "Spell/&CloudOfDaggers2024Description"
+            : _cloudOfDaggersDescription2014;
+    }
+
+    //
+    // Color Spray: each creature in the 15-foot Cone makes a Constitution saving throw and is Blinded until the end of
+    // your next turn on a failure (the 2014 6d10 hit point pool is gone)
+    //
+
+    private static string _colorSprayDescription2014;
+    private static EffectDescription _colorSprayEffect2014;
+    private static EffectDescription _colorSprayEffect2024;
+
+    private static void LoadOneDndSpellColorSpray()
+    {
+        var spray = SpellDefinitions.ColorSpray;
+
+        _colorSprayDescription2014 = spray.GuiPresentation.Description;
+        _colorSprayEffect2014 = EffectDescriptionBuilder.Create(spray.EffectDescription).Build();
+        _colorSprayEffect2024 = EffectDescriptionBuilder
+            .Create(spray.EffectDescription)
+            .SetSavingThrowData(false, AttributeDefinitions.Constitution, false,
+                EffectDifficultyClassComputation.SpellCastingFeature)
+            .Build();
+
+        _colorSprayEffect2024.targetFilteringMethod = TargetFilteringMethod.AllCharacterAndGadgets;
+        _colorSprayEffect2024.poolFilterDiceNumber = 0;
+        _colorSprayEffect2024.poolFilterDieType = DieType.D1;
+
+        foreach (var effectForm in _colorSprayEffect2024.EffectForms)
+        {
+            effectForm.HasSavingThrow = true;
+            effectForm.SavingThrowAffinity = EffectSavingThrowType.Negates;
+        }
+    }
+
+    internal static void SwitchOneDndSpellColorSpray()
+    {
+        var spray = SpellDefinitions.ColorSpray;
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        spray.effectDescription = uses2024 ? _colorSprayEffect2024 : _colorSprayEffect2014;
+        spray.GuiPresentation.description = uses2024
+            ? "Spell/&ColorSpray2024Description"
+            : _colorSprayDescription2014;
     }
 
     //
