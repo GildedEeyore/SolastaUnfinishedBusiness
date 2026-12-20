@@ -182,7 +182,33 @@ public static class CharacterActionCastSpellPatcher
                          .Where(effectForm => effectForm.FormType == EffectForm.EffectFormType.Counter)
                          .Select(effectForm => effectForm.CounterForm))
             {
-                if (counterForm.AutomaticSpellLevel + characterActionCastSpell.addSpellLevel >= slotLevel)
+                if (SpellEditionContext.Uses2024 &&
+                    characterActionCastSpell.ActiveSpell.SpellDefinition == DatabaseHelper.SpellDefinitions.Counterspell)
+                {
+                    //PATCH: 2024 Counterspell, the caster of the targeted spell makes a Constitution saving throw
+                    var rulesetTarget = targetAction.ActingCharacter.RulesetCharacter;
+                    var saveDc = characterActionCastSpell.ActiveSpell.SpellRepertoire.SaveDC;
+                    var constitutionModifier = AttributeDefinitions.ComputeAbilityScoreModifier(
+                        rulesetTarget.TryGetAttributeValue(AttributeDefinitions.Constitution));
+
+                    rulesetTarget.RollSavingThrow(
+                        0,
+                        AttributeDefinitions.Constitution,
+                        null,
+                        new List<TrendInfo>(),
+                        new List<TrendInfo>(),
+                        constitutionModifier,
+                        saveDc,
+                        true,
+                        out var saveOutcome,
+                        out _);
+
+                    if (saveOutcome is RollOutcome.Failure or RollOutcome.CriticalFailure)
+                    {
+                        targetAction.Countered = true;
+                    }
+                }
+                else if (counterForm.AutomaticSpellLevel + characterActionCastSpell.addSpellLevel >= slotLevel)
                 {
                     targetAction.Countered = true;
                 }

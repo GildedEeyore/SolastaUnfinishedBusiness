@@ -26,6 +26,7 @@ public static partial class Tabletop2024Context
         LoadOneDndSpellChromaticOrb();
         LoadOneDndSpellCloudOfDaggers();
         LoadOneDndSpellColorSpray();
+        LoadOneDndLevel3And4Spells();
     }
 
     // level 1 and 2 spells swapped by the spell edition mode
@@ -34,6 +35,7 @@ public static partial class Tabletop2024Context
         SwitchOneDndSpellChromaticOrb();
         SwitchOneDndSpellCloudOfDaggers();
         SwitchOneDndSpellColorSpray();
+        SwitchSpellEditionLevel3And4();
         SwitchOneDndSpellShiningSmite();
         SwitchOneDndSpellSleep();
         SwitchOneDndSpellSpiritualWeapon();
