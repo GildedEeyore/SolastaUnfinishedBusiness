@@ -32,6 +32,8 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
     private const string OriginTag = "Origin";
     private const string SummonBeastName = "SummonBeast";
     private const int BeastsSlotLevel = 2;
+    private const int BeastsMaxSlotLevel = 6;
+    private static readonly string[] BeastForms = ["Air", "Land", "Water"];
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
     private static ConditionDefinition _conditionBeastsOfIllOmen;
@@ -61,13 +63,19 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         // Power of Shadow
 
         // Eyes of the Dark: Darkvision 120 ft and Blindsight 10 ft
+        // marker: you see through the Darkness you cast yourself
+        var featureOwnDarkness = FeatureDefinitionBuilder
+            .Create($"Feature{Name}OwnDarkness")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
         var featureSetEyesOfTheDark = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}EyesOfTheDark")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
                 FeatureDefinitionSenses.SenseDarkvision24,
                 GetDefinition<FeatureDefinitionSense>("SenseBlindSight2"),
-                FeatureDefinitionConditionAffinitys.ConditionAffinityInvocationDevilsSight)
+                featureOwnDarkness)
             .AddToDB();
 
         // Strength of the Grave
@@ -106,19 +114,30 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .SetSilent(Silent.WhenAddedOrRemoved)
             .AddToDB();
 
-        var powerBeastsAir = BuildPowerBeasts("Air", false);
-        var powerBeastsLand = BuildPowerBeasts("Land", false);
-        var powerBeastsWater = BuildPowerBeasts("Water", false);
-        var powerBeastsAirSlot = BuildPowerBeasts("Air", true);
-        var powerBeastsLandSlot = BuildPowerBeasts("Land", true);
-        var powerBeastsWaterSlot = BuildPowerBeasts("Water", true);
+        var beastPowers = new List<FeatureDefinitionPower>();
+        var powerBeasts = BuildBeastsMaster(string.Empty);
+        var powerBeastsSlot = BuildBeastsMaster("Slot");
+        var subPowers = new List<FeatureDefinitionPower>();
+        var subPowersSlot = new List<FeatureDefinitionPower>();
+
+        foreach (var form in BeastForms)
+        {
+            subPowers.Add(BuildPowerBeasts(form, 0));
+
+            for (var slotLevel = BeastsSlotLevel; slotLevel <= BeastsMaxSlotLevel; slotLevel++)
+            {
+                subPowersSlot.Add(BuildPowerBeasts(form, slotLevel));
+            }
+        }
+
+        PowerBundle.RegisterPowerBundle(powerBeasts, true, subPowers);
+        PowerBundle.RegisterPowerBundle(powerBeastsSlot, true, subPowersSlot);
+        beastPowers.AddRange([powerBeasts, .. subPowers, powerBeastsSlot, .. subPowersSlot]);
 
         var featureSetBeastsOfIllOmen = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}BeastsOfIllOmen")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(
-                powerBeastsAir, powerBeastsLand, powerBeastsWater,
-                powerBeastsAirSlot, powerBeastsLandSlot, powerBeastsWaterSlot)
+            .SetFeatureSet([.. beastPowers])
             .AddToDB();
 
         // LEVEL 14
@@ -183,9 +202,26 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
     // Summon Beast without a slot, preparation or material component, as a Bonus Action for 3 Sorcery Points. The beast is
     // summoned at the spell's base level, lasts 1 minute and needs no Concentration
-    private static FeatureDefinitionPower BuildPowerBeasts(string form, bool slot)
+    private static FeatureDefinitionPower BuildBeastsMaster(string suffix)
     {
-        var suffix = slot ? "Slot" : string.Empty;
+        return FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}BeastsOfIllOmen{suffix}")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerBeastsOfIllOmen", Resources.PowerBeastsOfIllOmen, 128))
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildPowerBeasts(string form, int slotLevel)
+    {
+        var slot = slotLevel > 0;
+        var suffix = slot ? $"Slot{slotLevel}" : string.Empty;
         var builder = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}BeastsOfIllOmen{form}{suffix}")
             .SetGuiPresentation(Category.Feature,
@@ -193,7 +229,7 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
                     .Build());
 
         builder = slot
@@ -202,37 +238,26 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
         var power = builder.AddToDB();
 
-        if (slot)
-        {
-            power.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c => GetSlotLevels(c).Count > 0));
-        }
-
-        power.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBeasts(form, slot));
+        power.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new ValidatorsValidatePowerUse(c => !slot || HasSlot(c, slotLevel)),
+            new PowerOrSpellFinishedByMeBeasts(form, slotLevel));
 
         return power;
     }
 
-    private static List<int> GetSlotLevels(RulesetCharacter character)
+    private static bool HasSlot(RulesetCharacter character, int level)
     {
-        var levels = new List<int>();
         var repertoire = character.GetClassSpellRepertoire(Sorcerer);
 
-        if (repertoire == null)
+        if (repertoire == null || level > repertoire.MaxSpellLevelOfSpellCastingLevel)
         {
-            return levels;
+            return false;
         }
 
-        for (var level = BeastsSlotLevel; level <= System.Math.Min(9, repertoire.MaxSpellLevelOfSpellCastingLevel); level++)
-        {
-            repertoire.GetSlotsNumber(level, out var remaining, out _);
+        repertoire.GetSlotsNumber(level, out var remaining, out _);
 
-            if (remaining > 0)
-            {
-                levels.Add(level);
-            }
-        }
-
-        return levels;
+        return remaining > 0;
     }
 
     // casting it again dismisses the beasts of a previous casting, so they can't be stacked
@@ -262,44 +287,16 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         }
     }
 
-    private sealed class PowerOrSpellFinishedByMeBeasts(string form, bool slot) : IPowerOrSpellFinishedByMe
+    private sealed class PowerOrSpellFinishedByMeBeasts(string form, int slotLevel) : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
             var attacker = action.ActingCharacter;
             var rulesetCaster = attacker.RulesetCharacter;
-            var level = BeastsSlotLevel;
+            var level = slotLevel > 0 ? slotLevel : BeastsSlotLevel;
 
-            if (slot)
+            if (slotLevel > 0)
             {
-                var levels = GetSlotLevels(rulesetCaster);
-
-                if (levels.Count == 0)
-                {
-                    yield break;
-                }
-
-                level = levels[0];
-
-                if (levels.Count > 1)
-                {
-                    var chosen = -1;
-
-                    yield return attacker.MyReactToSelectOption(
-                        attacker,
-                        "BeastsOfIllOmen",
-                        "CustomReactionBeastsOfIllOmenDescription".Formatted(Category.Reaction),
-                        levels.Select(x => ($"Level {x}", true)).ToList(),
-                        option => chosen = option);
-
-                    if (chosen < 0)
-                    {
-                        yield break;
-                    }
-
-                    level = levels[chosen];
-                }
-
                 var repertoire = rulesetCaster.GetClassSpellRepertoire(Sorcerer);
 
                 repertoire.usedSpellsSlots.TryGetValue(level, out var used);

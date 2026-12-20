@@ -363,7 +363,6 @@ internal static class OtherFeats
                         .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 1, spellList,
                             FeatMagicInitiateTag, 1, 1)
                         .AddToDB())
-                .SetFeatFamily(NAME)
                 .AddToDB();
 
             magicInitiateFeats.Add(featMagicInitiate);

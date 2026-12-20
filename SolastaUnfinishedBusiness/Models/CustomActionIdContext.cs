@@ -94,6 +94,7 @@ public static class CustomActionIdContext
         (Id)ExtraActionId.ProxyDarkness,
         (Id)ExtraActionId.ProxyDawn,
         (Id)ExtraActionId.ProxyHoundWeapon,
+        (Id)ExtraActionId.ProxyMageHand,
         (Id)ExtraActionId.ProxyPactWeapon,
         (Id)ExtraActionId.ProxyPetalStorm
     ];
@@ -159,6 +160,14 @@ public static class CustomActionIdContext
             .Create(ProxyFlamingSphere, "ActionProxyDawn")
             .SetActionId(ExtraActionId.ProxyDawn)
             .SetActionType(ActionType.Bonus)
+            .AddToDB();
+
+        ActionDefinitionBuilder
+            .Create(ProxyFlamingSphere, "ActionProxyMageHand")
+            .SetGuiPresentation("Action/&ActionProxyMageHandTitle", "Action/&ActionProxyMageHandDescription",
+                ProxyFlamingSphere.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyMageHand)
+            .SetActionType(ActionType.Main)
             .AddToDB();
 
         ActionDefinitionBuilder

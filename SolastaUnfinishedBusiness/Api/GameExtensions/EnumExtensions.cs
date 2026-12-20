@@ -54,6 +54,7 @@ internal enum ExtraActionId
     ProxyBladeOfDisaster,
     ProxyDawn,
     ProxyHoundWeapon,
+    ProxyMageHand,
     ProxyPactWeapon,
     ProxyPactWeaponFree,
     ProxyPetalStorm,

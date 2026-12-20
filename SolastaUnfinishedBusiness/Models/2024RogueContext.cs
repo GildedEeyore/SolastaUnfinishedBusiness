@@ -727,6 +727,10 @@ public static partial class Tabletop2024Context
                 {
                     yield return HandleWithdraw(action, attacker);
                 }
+                else if (selectedPower.Name == "PowerRogueCunningStrikeTrip")
+                {
+                    HandleVersatileTrickster(attacker, defender);
+                }
                 else if (rollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
                 {
                     if (selectedPower == PowerCunningStrikeAwe)
@@ -745,6 +749,63 @@ public static partial class Tabletop2024Context
             }
 
             _selectedPowers.Clear();
+        }
+
+        // Versatile Trickster: the Trip option also affects another creature within 5 feet of the Mage Hand
+        private static void HandleVersatileTrickster(GameLocationCharacter attacker, GameLocationCharacter defender)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            if (!rulesetAttacker.HasAnyFeature(SubclassEditionRogue.VersatileTricksterMarkerName))
+            {
+                return;
+            }
+
+            var hand = Spells.SpellBuilders.GetMageHand(rulesetAttacker);
+
+            if (hand == null || Gui.Battle == null)
+            {
+                return;
+            }
+
+            var dc = 8 +
+                     AttributeDefinitions.ComputeAbilityScoreModifier(
+                         rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.Dexterity)) +
+                     rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.ProficiencyBonus);
+
+            foreach (var enemy in Gui.Battle.GetContenders(attacker).ToArray())
+            {
+                var rulesetEnemy = enemy.RulesetCharacter;
+
+                if (enemy == defender ||
+                    rulesetEnemy is not { IsDeadOrDyingOrUnconscious: false } ||
+                    DistanceCalculation.GetDistanceFromCharacters(hand, enemy) > 1)
+                {
+                    continue;
+                }
+
+                var outcome = rulesetEnemy.MakeSimpleSavingThrow(
+                    AttributeDefinitions.Dexterity, dc, PowerCunningStrikeAwe);
+
+                if (outcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
+                {
+                    continue;
+                }
+
+                rulesetEnemy.InflictCondition(
+                    ConditionDefinitions.ConditionProne.Name,
+                    DurationType.Round,
+                    1,
+                    TurnOccurenceType.EndOfSourceTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetAttacker.Guid,
+                    rulesetAttacker.CurrentFaction.Name,
+                    1,
+                    ConditionDefinitions.ConditionProne.Name,
+                    0,
+                    0,
+                    0);
+            }
         }
 
         // Awe: each enemy within 30 feet must succeed on a Wisdom save or be Charmed until the end of the rogue's next turn

@@ -77,6 +77,10 @@ internal static class PsionClass
 
     internal static void Build()
     {
+        // shows the remaining Psionic Energy Dice next to the portrait, like the Sorcery Points
+        PowerPsionicEnergyDice.AddCustomSubFeatures(new PowerPortraitPointPool(
+            PowerPsionicEnergyDice, Sprites.GetSprite("PsionPictogram", Resources.PsionPictogram, 64)));
+
         var builder = CharacterClassDefinitionBuilder
             .Create(ClassName)
             .SetGuiPresentation(Category.Class, Sprites.GetSprite(ClassName, Resources.Psion, 1024, 576), hidden: true)

@@ -44,80 +44,24 @@ internal static class SubclassEditionRogue
     }
 
     //
-    // Versatile Trickster (level 13): a Bonus Action to distract a creature next to your Mage Hand, giving you
-    // Advantage on attack rolls against it until the end of the turn
+    // Versatile Trickster (level 13): the Trip option of Cunning Strike also hits a creature within 5 feet of the
+    // Mage Hand. The effect itself is applied by the Cunning Strike behavior when this marker feature is present
     //
+
+    internal const string VersatileTricksterMarkerName = $"Feature{Name}VersatileTricksterMarker";
 
     internal static FeatureDefinition BuildVersatileTrickster()
     {
-        var conditionSelf = ConditionDefinitionBuilder
-            .Create($"Condition{Name}VersatileTricksterSelf")
+        var marker = FeatureDefinitionBuilder
+            .Create(VersatileTricksterMarkerName)
             .SetGuiPresentationNoContent(true)
-            .SetSilent(Silent.WhenAddedOrRemoved)
-            .AddToDB();
-
-        var conditionTarget = ConditionDefinitionBuilder
-            .Create($"Condition{Name}VersatileTrickster")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionMarkedByHunter)
-            .SetConditionType(ConditionType.Detrimental)
-            .SetSilent(Silent.None)
-            .AddFeatures(
-                FeatureDefinitionCombatAffinityBuilder
-                    .Create($"CombatAffinity{Name}VersatileTrickster")
-                    .SetGuiPresentationNoContent(true)
-                    .SetAttackOnMeAdvantage(AdvantageType.Advantage)
-                    .SetSituationalContext(SituationalContext.SourceHasCondition, conditionSelf)
-                    .AddToDB())
-            .AddToDB();
-
-        var power = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}VersatileTrickster")
-            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerRoguishHoodlumDirtyFighting)
-            .SetUsesFixed(ActivationTime.BonusAction)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
-                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
-                    .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .SetConditionForm(conditionTarget, ConditionForm.ConditionOperation.Add)
-                            .Build(),
-                        EffectFormBuilder
-                            .Create()
-                            .SetConditionForm(conditionSelf, ConditionForm.ConditionOperation.Add, true, true)
-                            .Build())
-                    .Build())
-            .AddCustomSubFeatures(
-                new ValidatorsValidatePowerUse(c => SpellBuilders.GetMageHand(c) != null),
-                new FilterTargetingCharacterVersatileTrickster())
             .AddToDB();
 
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}VersatileTrickster")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(power)
+            .AddFeatureSet(marker)
             .AddToDB();
-    }
-
-    private sealed class FilterTargetingCharacterVersatileTrickster : IFilterTargetingCharacter
-    {
-        public bool EnforceFullSelection => false;
-
-        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
-        {
-            var hand = SpellBuilders.GetMageHand(__instance.ActionParams.ActingCharacter.RulesetCharacter);
-
-            var isValid = hand != null && DistanceCalculation.GetDistanceFromCharacters(hand, target) <= 1;
-
-            if (!isValid)
-            {
-                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeWithinMageHandRange");
-            }
-
-            return isValid;
-        }
     }
 
     //

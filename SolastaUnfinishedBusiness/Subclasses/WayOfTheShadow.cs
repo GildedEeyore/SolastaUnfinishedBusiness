@@ -107,7 +107,9 @@ public sealed class WayOfShadow : AbstractSubclass
         var featureSetShadowArts = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ShadowArts")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(SenseDarkvision, powerDarkness)
+            .AddFeatureSet(
+                SenseDarkvision,
+                powerDarkness)
             .AddToDB();
 
         // LEVEL 06 - Shadow Step
