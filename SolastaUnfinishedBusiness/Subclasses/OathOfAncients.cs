@@ -1,9 +1,11 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -36,6 +38,7 @@ public sealed class OathOfAncients : AbstractSubclass
     internal static FeatureDefinition FeatureUndyingSentinel2024 { get; private set; }
     internal static FeatureDefinitionPower PowerElderChampion2024 { get; private set; }
     internal static FeatureDefinitionPower PowerElderChampionRestore2024 { get; private set; }
+    internal static FeatureDefinitionFeatureSet FeatureSetSwiftSpells2024 { get; private set; }
     internal const string ConditionElderChampion2024Name = $"Condition{Name}ElderChampion2024";
 
     internal const string ConditionElderChampionName = $"Condition{Name}ElderChampion";
@@ -384,6 +387,58 @@ public sealed class OathOfAncients : AbstractSubclass
             new ValidatorsValidatePowerUse(c => CanRestoreElderChampion(c, PowerElderChampion2024)),
             new PowerOrSpellFinishedByMeRestoreElderChampion(PowerElderChampion2024));
 
+        // Swift Spells: while the Elder Champion benefits last, a spell that takes an action can be cast as a Bonus Action
+        // instead. It is a free Quickened Spell option (the game has no hook to change a casting time otherwise, as the
+        // Embodiment of the Law of the Order Domain also does) that only works while Elder Champion is active
+        var metamagicSwiftSpells = MetamagicOptionDefinitionBuilder
+            .Create(MetamagicOptionDefinitions.MetamagicQuickenedSpell, $"Metamagic{Name}SwiftSpells2024")
+            .SetGuiPresentation(Category.Feature, hidden: true)
+            .SetType(MetamagicType.QuickenedSpell)
+            .SetCost(MetamagicCostMethod.FixedValue, 0)
+            .AddCustomSubFeatures(
+                new ValidateMetamagicApplication(
+                    (RulesetCharacter rulesetCharacter,
+                        RulesetEffectSpell spell,
+                        MetamagicOptionDefinition _,
+                        ref bool result,
+                        ref string failure) =>
+                    {
+                        if (spell.ActionType == ActionDefinitions.ActionType.Main &&
+                            rulesetCharacter.HasConditionOfType(ConditionElderChampion2024Name))
+                        {
+                            return;
+                        }
+
+                        failure = "Failure/&FailureFlagOnlyElderChampion";
+                        result = false;
+                    }))
+            .AddToDB();
+
+        var featureSwiftSpells = FeatureDefinitionBuilder
+            .Create($"Feature{Name}SwiftSpells2024")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new CustomBehaviorSwiftSpells(metamagicSwiftSpells))
+            .AddToDB();
+
+        // required to get the Metamagic panel to show up
+        var sorceryPointsSwiftSpells = FeatureDefinitionAttributeModifierBuilder
+            .Create(FeatureDefinitionAttributeModifiers.AttributeModifierSorcererSorceryPointsBase,
+                $"AttributeModifier{Name}SwiftSpellsSorceryPoints2024")
+            .SetGuiPresentationNoContent(true)
+            .SetModifier(
+                FeatureDefinitionAttributeModifier.AttributeModifierOperation.ForceIfBetter,
+                AttributeDefinitions.SorceryPoints, 1)
+            .AddToDB();
+
+        FeatureSetSwiftSpells2024 = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}SwiftSpells2024")
+            .SetGuiPresentation(Category.Feature)
+            .SetFeatureSet(
+                featureSwiftSpells,
+                FeatureDefinitionActionAffinitys.ActionAffinitySorcererMetamagicToggle,
+                sorceryPointsSwiftSpells)
+            .AddToDB();
+
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite("OathOfAncients", Resources.OathOfAncients, 256))
@@ -479,6 +534,25 @@ public sealed class OathOfAncients : AbstractSubclass
                 0,
                 0,
                 0);
+        }
+    }
+
+    private sealed class CustomBehaviorSwiftSpells(MetamagicOptionDefinition metamagic) : ICustomLevelUpLogic
+    {
+        public void ApplyFeature(RulesetCharacterHero hero, [UsedImplicitly] string tag)
+        {
+            if (hero.trainedMetamagicOptions.Contains(metamagic))
+            {
+                return;
+            }
+
+            hero.trainedMetamagicOptions.Add(metamagic);
+            hero.trainedMetamagicOptions.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
+        }
+
+        public void RemoveFeature(RulesetCharacterHero hero, [UsedImplicitly] string tag)
+        {
+            hero.trainedMetamagicOptions.Remove(metamagic);
         }
     }
 

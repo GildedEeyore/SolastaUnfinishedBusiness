@@ -13,6 +13,7 @@ using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Subclasses;
 using SolastaUnfinishedBusiness.Subclasses.Builders;
 using SolastaUnfinishedBusiness.Validators;
+using TA;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
@@ -451,6 +452,138 @@ internal static class SubclassEditionFighter
     // you can take a Reaction to expend one Psionic Energy Die, roll it and reduce the damage by the number rolled
     // plus your Intelligence modifier (minimum of 1)
     //
+
+    //
+    // Psi Warrior: Telekinetic Movement. As a Magic action, one willing creature other than you that you can see within
+    // 30 feet is transported up to 30 feet to an unoccupied space you can see. Once you take this action, you can't do so
+    // again until you finish a Short or Long Rest unless you expend a Psionic Energy Die (no action required). Loose
+    // objects can't be moved: the game has no hook to relocate items on the ground (checked: nothing in the mod or the
+    // game's targeting accepts an item as a target of a power), so only creatures are supported
+    //
+
+    internal static FeatureDefinitionFeatureSet BuildTelekineticMovement(FeatureDefinitionPower pool)
+    {
+        var power = FeatureDefinitionPowerBuilder
+            .Create("PowerMartialForceKnightTelekineticMovement2024")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerDomainSunHeraldOfTheSun)
+            .SetUsesFixed(ActivationTime.Action, RechargeRate.ShortRest)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .ExcludeCaster()
+                    .SetParticleEffectParameters(SpellDefinitions.MistyStep)
+                    .Build())
+            .AddToDB();
+
+        power.AddCustomSubFeatures(new TelekineticMovementBehavior());
+
+        var powerRestore = FeatureDefinitionPowerSharedPoolBuilder
+            .Create("PowerMartialForceKnightTelekineticMovementRestore2024")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerDomainSunHeraldOfTheSun)
+            .SetSharedPool(ActivationTime.NoCost, pool)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        powerRestore.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => c.GetRemainingUsesOfPower(PowerProvider.Get(power, c)) == 0),
+            new PowerOrSpellFinishedByMeTelekineticMovementRestore(power));
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create("FeatureSetMartialForceKnightTelekineticMovement2024")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(power, powerRestore)
+            .AddToDB();
+    }
+
+    private sealed class PowerOrSpellFinishedByMeTelekineticMovementRestore(FeatureDefinitionPower power)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+
+            rulesetCharacter.RepayPowerUse(PowerProvider.Get(power, rulesetCharacter));
+
+            yield break;
+        }
+    }
+
+    private sealed class TelekineticMovementBehavior :
+        IFilterTargetingCharacter, ISelectPositionAfterCharacter, IFilterTargetingPosition, IPowerOrSpellFinishedByMe
+    {
+        public bool EnforceFullSelection => false;
+
+        public int PositionRange => 12;
+
+        public bool EnforcePositionSelection(CursorLocationSelectPosition cursorLocationSelectPosition)
+        {
+            return true;
+        }
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            if (target.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false })
+            {
+                return false;
+            }
+
+            // the creature must be willing, so not a restrained, paralyzed or otherwise helpless one
+            var isValid = !target.RulesetCharacter.IsIncapacitated &&
+                          !target.RulesetCharacter.HasAnyConditionOfTypeOrSubType(ConditionParalyzed, ConditionRestrained);
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&SelfOrTargetCannotAct");
+            }
+
+            return isValid;
+        }
+
+        // unoccupied spaces that the character can see, up to 30 feet from the target
+        public IEnumerator ComputeValidPositions(CursorLocationSelectPosition cursorLocationSelectPosition)
+        {
+            cursorLocationSelectPosition.validPositionsCache.Clear();
+
+            var caster = cursorLocationSelectPosition.ActionParams.ActingCharacter;
+            var target = cursorLocationSelectPosition.ActionParams.TargetCharacters[0];
+            var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+            var visibilityService = ServiceRepository.GetService<IGameLocationVisibilityService>();
+            var boxInt = new BoxInt(target.LocationPosition, int3.zero, int3.zero);
+
+            boxInt.Inflate(6);
+
+            foreach (var position in boxInt.EnumerateAllPositionsWithin())
+            {
+                if (int3.Distance(target.LocationPosition, position) <= 6 &&
+                    positioningService.CanPlaceCharacter(target, position, CellHelpers.PlacementMode.Station) &&
+                    positioningService.CanCharacterStayAtPosition_Floor(
+                        target, position, onlyCheckCellsWithRealGround: false) &&
+                    visibilityService.MyIsCellPerceivedByCharacter(position, caster, requireLineOfSight: true))
+                {
+                    cursorLocationSelectPosition.validPositionsCache.Add(position);
+                }
+
+                if (cursorLocationSelectPosition.stopwatch.Elapsed.TotalMilliseconds > 0.5)
+                {
+                    yield return null;
+                }
+            }
+        }
+
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var target = action.ActionParams.TargetCharacters[0];
+            var position = action.ActionParams.Positions[0];
+            var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+
+            target.Pushed = true;
+            positioningService.TeleportCharacter(target, position, target.Orientation);
+            target.Pushed = false;
+
+            yield break;
+        }
+    }
 
     internal const string ProtectiveFieldConditionName = "ConditionMartialForceKnightProtectiveField2024";
 

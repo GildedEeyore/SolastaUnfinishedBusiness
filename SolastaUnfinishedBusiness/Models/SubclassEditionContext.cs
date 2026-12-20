@@ -1284,6 +1284,7 @@ internal static partial class SubclassEditionContext
             Subclasses.OathOfAncients.FeatureUndyingSentinel2024);
         ReplaceUnlock(swap, ancients, "PowerOathOfAncientsElderChampion", Subclasses.OathOfAncients.PowerElderChampion2024);
         swap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.OathOfAncients.PowerElderChampionRestore2024, 20));
+        swap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.OathOfAncients.FeatureSetSwiftSpells2024, 20));
     }
 
     private static void Apply2024Champion(bool is2024)

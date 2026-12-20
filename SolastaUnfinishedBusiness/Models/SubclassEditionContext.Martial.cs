@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Subclasses.Builders;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
 namespace SolastaUnfinishedBusiness.Models;
 
@@ -147,6 +148,7 @@ internal static partial class SubclassEditionContext
             // Protective Field replaces Kinetic Barrier and Force Drive, Psi-Powered Leap has no Disengage, the
             // Telekinetic Thrust moves a target 10 feet instead of 15 and several features take the PHB names
             var protectiveField = SubclassEditionFighter.BuildProtectiveField(pool);
+            var telekineticMovement = SubclassEditionFighter.BuildTelekineticMovement(pool);
 
             swap.Extra = is2024 =>
             {
@@ -191,10 +193,12 @@ internal static partial class SubclassEditionContext
                     }
 
                     initiate.FeatureSet.Remove(protectiveField);
+                    initiate.FeatureSet.Remove(telekineticMovement);
 
                     if (is2024)
                     {
                         initiate.FeatureSet.Add(protectiveField);
+                        initiate.FeatureSet.Add(telekineticMovement);
                     }
                 }
 

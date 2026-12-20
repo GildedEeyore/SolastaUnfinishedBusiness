@@ -44,14 +44,15 @@ public sealed class PatronUndead : AbstractSubclass
         // LEVEL 01 - Undead Spells
 
         // the 2024 table grants spells at warlock levels 3, 5, 7 and 9, whatever level the patron is learned at;
-        // spells the game doesn't have are swapped for ones of the same level
+        // spells the game doesn't have are swapped for ones of the same level: Phantasmal Force -> Ray of Enfeeblement,
+        // Speak with Dead -> Vampiric Touch, Antilife Shell -> Contagion
         var autoPreparedSpellsUndead = FeatureDefinitionAutoPreparedSpellsBuilder
             .Create($"AutoPreparedSpells{Name}")
             .SetGuiPresentation($"AutoPreparedSpells{Name}", Category.Feature)
             .SetAutoTag("Patron")
             .SetPreparedSpellGroups(
                 BuildSpellGroup(3, Bane, Blindness, RayOfEnfeeblement, SpellsContext.RayOfSickness),
-                BuildSpellGroup(5, VampiricTouch, SpellsContext.SpiritShroud),
+                BuildSpellGroup(5, VampiricTouch, SpellsContext.SummonUndead),
                 BuildSpellGroup(7, GreaterInvisibility, PhantasmalKiller),
                 BuildSpellGroup(9, Contagion, CloudKill))
             .SetSpellcastingClass(Warlock)
@@ -239,6 +240,9 @@ public sealed class PatronUndead : AbstractSubclass
             .AddToDB();
 
         _conditionSuperiorDread = conditionSuperiorDread;
+
+        // Ghostly Flight: you can move through creatures
+        IncorporealMovement.Register(conditionSuperiorDread.Name);
 
         var featureSuperiorDread = FeatureDefinitionBuilder
             .Create($"Feature{Name}SuperiorDread")

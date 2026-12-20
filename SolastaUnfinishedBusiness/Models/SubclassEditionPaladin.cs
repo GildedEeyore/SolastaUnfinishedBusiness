@@ -4,6 +4,7 @@ using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Interfaces;
@@ -192,21 +193,21 @@ internal static class SubclassEditionPaladin
         // a feature at level 20 of Oath of Devotion in 2014 and the 2024 ones in the 2024 modes
         void Apply(bool is2024)
         {
-            DatabaseHelper.CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.RemoveAll(x =>
+            CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.RemoveAll(x =>
                 x.FeatureDefinition == power2014 ||
                 x.FeatureDefinition == power ||
                 x.FeatureDefinition == powerRestore);
 
             if (is2024)
             {
-                DatabaseHelper.CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
+                CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
                     new FeatureUnlockByLevel(power, 20));
-                DatabaseHelper.CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
+                CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
                     new FeatureUnlockByLevel(powerRestore, 20));
             }
             else
             {
-                DatabaseHelper.CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
+                CharacterSubclassDefinitions.OathOfDevotion.FeatureUnlocks.Add(
                     new FeatureUnlockByLevel(power2014, 20));
             }
         }

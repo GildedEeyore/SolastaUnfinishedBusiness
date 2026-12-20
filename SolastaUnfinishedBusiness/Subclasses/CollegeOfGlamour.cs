@@ -5,6 +5,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -88,12 +89,6 @@ public sealed class CollegeOfGlamour : AbstractSubclass
 
         // LEVEL 03 - Mantle of Inspiration
 
-        var conditionMantleOfInspiration = ConditionDefinitionBuilder
-            .Create(ConditionDefinitions.ConditionDisengaging, $"Condition{Name}MantleOfInspiration")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
-            .SetPossessive()
-            .AddToDB();
-
         var powerMantleOfInspiration = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}MantleOfInspiration")
             .SetGuiPresentation(Category.Feature, PowerBardGiveBardicInspiration)
@@ -101,10 +96,8 @@ public sealed class CollegeOfGlamour : AbstractSubclass
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
                     .SetTargetingData(Side.Ally, RangeType.Distance, RangeInCells, TargetType.IndividualsUnique)
                     .ExcludeCaster()
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionMantleOfInspiration))
                     .SetParticleEffectParameters(PowerBardGiveBardicInspiration)
                     .Build())
             .AddToDB();
@@ -460,6 +453,31 @@ public sealed class CollegeOfGlamour : AbstractSubclass
                 rulesetTarget.ReceiveTemporaryHitPoints(
                     tempHitPoints, DurationType.UntilLongRest, 0, TurnOccurenceType.StartOfTurn,
                     rulesetCharacter.Guid);
+            }
+
+            // and then each can use its Reaction to move up to its Speed without provoking Opportunity Attacks
+            foreach (var target in action.ActionParams.TargetCharacters.ToArray())
+            {
+                if (Gui.Battle == null ||
+                    target.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } ||
+                    !target.CanReact())
+                {
+                    continue;
+                }
+
+                var validated = false;
+
+                yield return target.MyReactToDoNothing(
+                    ExtraActionId.DoNothingReaction,
+                    target,
+                    "MantleOfInspiration",
+                    "CustomReactionMantleOfInspirationDescription".Localized(Category.Reaction),
+                    () => validated = true);
+
+                if (validated)
+                {
+                    yield return ReactionMove.Move(target, false);
+                }
             }
         }
     }

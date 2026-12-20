@@ -67,7 +67,10 @@ internal static class SubclassEditionBard
 
     //
     // Lore: Cutting Words (2024): Reaction, subtract the Bardic Inspiration die from a creature's successful attack
-    // roll or ability check. Damage rolls are not supported
+    // roll or ability check, or from a creature's damage with a weapon attack. The game has no hook between the damage
+    // roll and the damage being applied (checked: IPhysicalAttackBeforeHitConfirmedOnMe/OnEnemy only reach the attacker
+    // and the target), so the damage is reduced after it is dealt by healing the target for the die (limited to the damage
+    // dealt). Damage from spells is not reduced as IMagicEffectFinishedByMeOrAlly has no per-target damage
     //
 
     internal static FeatureDefinition BuildCuttingWords()
@@ -84,7 +87,8 @@ internal static class SubclassEditionBard
         return feature;
     }
 
-    private sealed class CuttingWordsBehavior : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck
+    private sealed class CuttingWordsBehavior
+        : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck, IPhysicalAttackFinishedOnMeOrAlly
     {
         internal FeatureDefinition Feature;
 
@@ -149,6 +153,60 @@ internal static class SubclassEditionBard
                     action.AttackRollOutcome = RollOutcome.Failure;
                 }
 
+                rulesetHelper.LogCharacterUsedFeature(
+                    Feature,
+                    "Feedback/&CollegeOfLoreCuttingWordsRoll",
+                    true,
+                    (ConsoleStyleDuplet.ParameterType.AbilityInfo, Gui.FormatDieTitle(dieType)),
+                    (ConsoleStyleDuplet.ParameterType.Negative, dieRoll.ToString()));
+            }
+        }
+
+        public IEnumerator OnPhysicalAttackFinishedOnMeOrAlly(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (damageAmount <= 0 ||
+                rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                rulesetDefender is not { IsDead: false } ||
+                !attacker.IsOppositeSide(helper.Side) ||
+                !helper.CanReact() ||
+                !HasBardicInspiration(helper) ||
+                !helper.IsWithinRange(attacker, RangeInCells) ||
+                !helper.CanPerceiveTarget(attacker))
+            {
+                yield break;
+            }
+
+            var rulesetHelper = helper.RulesetCharacter;
+            var dieType = rulesetHelper.GetBardicInspirationDieValue();
+
+            yield return helper.MyReactToDoNothing(
+                ExtraActionId.DoNothingReaction,
+                attacker,
+                Type,
+                "CustomReactionCollegeOfLoreCuttingWordsDamageDescription".Formatted(Category.Reaction, attacker.Name),
+                ReactionValidated,
+                battleManager: battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                SpendBardicInspiration(helper);
+
+                var dieRoll = RollDie(dieType, AdvantageType.None, out _, out _);
+                var reduction = System.Math.Min(dieRoll, damageAmount);
+
+                rulesetDefender.ReceiveHealing(reduction, true, rulesetHelper.Guid);
                 rulesetHelper.LogCharacterUsedFeature(
                     Feature,
                     "Feedback/&CollegeOfLoreCuttingWordsRoll",
