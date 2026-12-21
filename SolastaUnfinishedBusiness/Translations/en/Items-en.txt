@@ -1020,25 +1020,25 @@ Condition/&ConditionTrollsBloodElixirSupremeDescription=At the start of each of 
 Item/&ManifoldToolTitle=Manifold Tool
 Item/&ManifoldToolDescription=Take a Magic action to turn this tool into a type of Artisan's Tools of your choice. You have proficiency with it while you hold it.
 Feature/&PowerManifoldToolSmithsToolsTitle=Smith's Tools
-Become Smith's Tools.
+Feature/&PowerManifoldToolSmithsToolsDescription=Become Smith's Tools.
 Condition/&ConditionManifoldToolSmithsToolsTitle=Manifold Tool: Smith's Tools
-Proficient with Smith's Tools while held.
+Condition/&ConditionManifoldToolSmithsToolsDescription=Proficient with Smith's Tools while held.
 Feature/&PowerManifoldToolHerbalismKitTitle=Herbalism Kit
-Become Herbalism Kit.
+Feature/&PowerManifoldToolHerbalismKitDescription=Become Herbalism Kit.
 Condition/&ConditionManifoldToolHerbalismKitTitle=Manifold Tool: Herbalism Kit
-Proficient with Herbalism Kit while held.
+Condition/&ConditionManifoldToolHerbalismKitDescription=Proficient with Herbalism Kit while held.
 Feature/&PowerManifoldToolPoisonersKitTitle=Poisoner's Kit
-Become Poisoner's Kit.
+Feature/&PowerManifoldToolPoisonersKitDescription=Become Poisoner's Kit.
 Condition/&ConditionManifoldToolPoisonersKitTitle=Manifold Tool: Poisoner's Kit
-Proficient with Poisoner's Kit while held.
+Condition/&ConditionManifoldToolPoisonersKitDescription=Proficient with Poisoner's Kit while held.
 Feature/&PowerManifoldToolScrollKitTitle=Scroll Kit
-Become Scroll Kit.
+Feature/&PowerManifoldToolScrollKitDescription=Become Scroll Kit.
 Condition/&ConditionManifoldToolScrollKitTitle=Manifold Tool: Scroll Kit
-Proficient with Scroll Kit while held.
+Condition/&ConditionManifoldToolScrollKitDescription=Proficient with Scroll Kit while held.
 Feature/&PowerManifoldToolEnchantingToolTitle=Enchanting Tool
-Become Enchanting Tool.
+Feature/&PowerManifoldToolEnchantingToolDescription=Become Enchanting Tool.
 Condition/&ConditionManifoldToolEnchantingToolTitle=Manifold Tool: Enchanting Tool
-Proficient with Enchanting Tool while held.
+Condition/&ConditionManifoldToolEnchantingToolDescription=Proficient with Enchanting Tool while held.
 Feature/&ConditionAffinityRingOfWarmthChilledTitle=Moderate Cold
 Feature/&ConditionAffinityRingOfWarmthChilledDescription=You are immune to the Chilled condition caused by moderate cold weather.
 Feature/&ConditionAffinityRingOfWarmthFrozenTitle=Extreme Cold

@@ -1075,7 +1075,7 @@ internal static partial class SpellBuilders
         const string NAME = "HomunculusServant";
 
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
-        var baseAttack = GetDefinition<MonsterAttackDefinition>("Attack_DLC1_Mana_Crafter_Dagger_Ranged");
+        var baseAttack = GetSummonSpiritBaseAttack(MonsterDefinitions.Eagle_Matriarch, "Attack_DLC1_Mana_Crafter_Dagger_Ranged");
 
         // Channel Magic: while the homunculus can react and is within 120 feet, the caster's touch spells can be
         // delivered through it

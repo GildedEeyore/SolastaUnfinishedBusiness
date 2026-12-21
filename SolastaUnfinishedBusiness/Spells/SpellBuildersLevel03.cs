@@ -2063,6 +2063,12 @@ internal static partial class SpellBuilders
 
     private static FeatureDefinition BuildSummonSpiritInitiative(string name)
     {
+        // one feature is shared by every summon of the spell, so reuse it when it was already built
+        if (TryGetDefinition<FeatureDefinition>($"Feature{name}Initiative", out var existing))
+        {
+            return existing;
+        }
+
         return FeatureDefinitionBuilder
             .Create($"Feature{name}Initiative")
             .SetGuiPresentationNoContent(true)
