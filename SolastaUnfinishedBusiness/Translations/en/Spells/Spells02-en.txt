@@ -190,3 +190,7 @@ Action/&ProxyCloudOfDaggersTitle=Teleport Cube
 Proxy/&ProxyCloudOfDaggersDescription=A Cube of spinning daggers. A Magic action teleports it up to 30 feet.
 Proxy/&ProxyCloudOfDaggersTitle=Cloud of Daggers
 Spell/&CloudOfDaggers2024Description=You conjure spinning daggers in a 5-foot Cube centered on a point within range. Each creature in that area takes 4d4 slashing damage. A creature also takes this damage if it enters the Cube or ends its turn there or if the Cube moves into its space. A creature takes this damage only once per turn. On your later turns, you can take a Magic action to teleport the Cube up to 30 feet. When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 2d4 for each slot level above 2nd.
+Spell/&DisruptiveTuneTitle=Disruptive Tune
+Spell/&DisruptiveTuneDescription=A distracting melody fills a 20-foot-radius sphere centered on a point you choose within range. Each creature in the sphere makes a Constitution saving throw. On a failed save, a target loses Concentration, and it has Disadvantage on Constitution saving throws to maintain Concentration for the spell's duration.
+Condition/&ConditionDisruptiveTuneTitle=Disruptive Tune
+Condition/&ConditionDisruptiveTuneDescription=Has Disadvantage on Constitution saving throws to maintain Concentration.

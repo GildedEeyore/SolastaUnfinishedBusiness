@@ -525,6 +525,13 @@ internal static class SpellsContext
         RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildDoomtide(), 0, SpellListBard, SpellListCleric, SpellListWarlock);
         RegisterSpell(BuildSpellfireStorm(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildPowerWordPain(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildWailOfTheBanshee(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDisruptiveTune(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildEnervation(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDetonate(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildVisionOfElapsingEons(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildTransfix(), 0, SpellListBard, SpellListWarlock, SpellListWizard);
 
         // Arcana Unleashed and Player's Handbook
         RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);
