@@ -98,6 +98,7 @@ Failure/&FailureFlagMaterialComponentHandsFull=No free hand to use material spel
 Failure/&FailureFlagMustKnowLanguage=You must be proficient in {0} language to command this creature
 Failure/&FailureFlagNoPowerUses=No remaining uses
 Failure/&FailureFlagTargetIsNotAnAlly=Target is not an ally.
+Failure/&FailureFlagTargetMustBeLargeOrSmaller=Target must be Large or smaller
 Failure/&FailureFlagTargetMustNotBeSurprised=Target must not be surprised
 Failure/&FailureFlagTargetMustUnderstandYou=Target must understand your command
 Failure/&SecondTargetNotWithinRange=Can't select this target as not within range of first

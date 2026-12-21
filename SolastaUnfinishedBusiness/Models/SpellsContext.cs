@@ -431,6 +431,7 @@ internal static class SpellsContext
         RegisterSpell(BuildGraspingVine(), 0, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildGravitySinkhole(), 0, SpellListWizard);
         RegisterSpell(BuildIrresistiblePerformance(), 0, SpellListBard);
+        RegisterSpell(BuildOtilukesResilientSphere(), 0, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildLifeInversionField(), 0, SpellListCleric, SpellListSorcerer);
         RegisterSpell(Polymorph, 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(PsychicLance, 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);

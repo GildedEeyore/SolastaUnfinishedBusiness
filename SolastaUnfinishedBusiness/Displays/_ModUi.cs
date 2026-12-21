@@ -401,6 +401,7 @@ internal static class ModUi
         "OathOfVengeance",
         "OllamhHarp",
         "OrbOfSorcery",
+        "OtilukesResilientSphere",
         "PathOfTheBattlerager",
         "PathOfTheBeast",
         "PathOfTheRavager",
