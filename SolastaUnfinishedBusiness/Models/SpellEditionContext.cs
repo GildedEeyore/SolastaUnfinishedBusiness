@@ -26,6 +26,7 @@ internal static class SpellEditionContext
     private static readonly HashSet<string> Spells2014 =
     [
         "BoomingBlade",
+        "ConjureGoblinoids",
         "CreateBonfire",
         "EnduringSting",
         "Infestation",

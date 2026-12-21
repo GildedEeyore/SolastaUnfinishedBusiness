@@ -17,12 +17,14 @@ public static partial class Tabletop2024Context
     {
         LoadOneDndSpellBefuddlement();
         LoadOneDndSpellConjureCelestial();
+        LoadOneDndSpellDamageChanges();
     }
 
     private static void SwitchSpellEditionLevel5To9()
     {
         SwitchOneDndSpellBefuddlement();
         SwitchOneDndSpellConjureCelestial();
+        SwitchSpellEditionDamage();
     }
 
     //
