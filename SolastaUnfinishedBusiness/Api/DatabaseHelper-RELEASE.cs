@@ -26,6 +26,9 @@ internal static partial class DatabaseHelper
 
     internal static class ActionDefinitions
     {
+        internal static ActionDefinition ProxyMoonBeam { get; } =
+            GetDefinition<ActionDefinition>("ProxyMoonBeam");
+
         internal static ActionDefinition ActionSurge { get; } = GetDefinition<ActionDefinition>("ActionSurge");
         internal static ActionDefinition AttackFree { get; } = GetDefinition<ActionDefinition>("AttackFree");
         internal static ActionDefinition CastMain { get; } = GetDefinition<ActionDefinition>("CastMain");
@@ -132,6 +135,9 @@ internal static partial class DatabaseHelper
 
     internal static class CharacterFamilyDefinitions
     {
+        internal static CharacterFamilyDefinition Aberration { get; } =
+            GetDefinition<CharacterFamilyDefinition>("Aberration");
+
         internal static CharacterFamilyDefinition Construct { get; } =
             GetDefinition<CharacterFamilyDefinition>("Construct");
 
@@ -308,6 +314,12 @@ internal static partial class DatabaseHelper
 
     internal static class ConditionDefinitions
     {
+        internal static ConditionDefinition ConditionDeafened1hour { get; } =
+            GetDefinition<ConditionDefinition>("ConditionDeafened1hour");
+
+        internal static ConditionDefinition ConditionMagicallyAsleep { get; } =
+            GetDefinition<ConditionDefinition>("ConditionMagicallyAsleep");
+
         internal static ConditionDefinition ConditionShadowMurder { get; } =
             GetDefinition<ConditionDefinition>("ConditionShadowMurder");
 
@@ -988,6 +1000,9 @@ internal static partial class DatabaseHelper
 
     internal static class FeatureDefinitionAbilityCheckAffinitys
     {
+        internal static FeatureDefinitionAbilityCheckAffinity AbilityCheckAffinityPoisoned { get; } =
+            GetDefinition<FeatureDefinitionAbilityCheckAffinity>("AbilityCheckAffinityPoisoned");
+
         internal static FeatureDefinitionAbilityCheckAffinity AbilityCheckAffinityChampionRemarkableAthlete { get; } =
             GetDefinition<FeatureDefinitionAbilityCheckAffinity>("AbilityCheckAffinityChampionRemarkableAthlete");
 
@@ -1162,6 +1177,9 @@ internal static partial class DatabaseHelper
 
     internal static class FeatureDefinitionAttackModifiers
     {
+        internal static FeatureDefinitionAttackModifier AttackModifierShillelagh { get; } =
+            GetDefinition<FeatureDefinitionAttackModifier>("AttackModifierShillelagh");
+
         internal static FeatureDefinitionAttackModifier AttackModifierFeatAmbidextrous { get; } =
             GetDefinition<FeatureDefinitionAttackModifier>("AttackModifierFeatAmbidextrous");
 
@@ -1770,6 +1788,12 @@ internal static partial class DatabaseHelper
 
     internal static class FeatureDefinitionMagicAffinitys
     {
+        internal static FeatureDefinitionMagicAffinity MagicAffinityCantConcentrate { get; } =
+            GetDefinition<FeatureDefinitionMagicAffinity>("MagicAffinityCantConcentrate");
+
+        internal static FeatureDefinitionMagicAffinity MagicAffinityCantUseMagic { get; } =
+            GetDefinition<FeatureDefinitionMagicAffinity>("MagicAffinityCantUseMagic");
+
         internal static FeatureDefinitionMagicAffinity MagicAffinityBattleMagic { get; } =
             GetDefinition<FeatureDefinitionMagicAffinity>("MagicAffinityBattleMagic");
 
@@ -3994,6 +4018,15 @@ internal static partial class DatabaseHelper
 
     internal static class SpellDefinitions
     {
+        internal static SpellDefinition ConjureCelestial { get; } =
+            GetDefinition<SpellDefinition>("ConjureCelestial");
+
+        internal static SpellDefinition WaterWalk { get; } =
+            GetDefinition<SpellDefinition>("WaterWalk");
+
+        internal static SpellDefinition WaterBreathing { get; } =
+            GetDefinition<SpellDefinition>("WaterBreathing");
+
         internal static SpellDefinition GlobeOfInvulnerability { get; } =
             GetDefinition<SpellDefinition>("GlobeOfInvulnerability");
 
