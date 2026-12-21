@@ -1454,7 +1454,8 @@ internal static partial class SpellBuilders
         ConditionDefinition conditionLightningArrow)
         : IPhysicalAttackBeforeHitConfirmedOnEnemy, IPhysicalAttackFinishedByMe
     {
-        private const int MainTargetDiceNumber = 3;
+        // 2024: 4d8 on the target, replacing the damage of the attack
+        private static int MainTargetDiceNumber => SpellEditionContext.Uses2024 ? 4 : 3;
 
         public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
             GameLocationBattleManager battleManager,
@@ -1494,6 +1495,15 @@ internal static partial class SpellBuilders
             var effectForm = EffectFormBuilder.DamageForm(DamageTypeLightning, diceNumber, DieType.D8);
 
             effectForm.DamageForm.IgnoreCriticalDoubleDice = true;
+
+            if (SpellEditionContext.Uses2024)
+            {
+                // the target doesn't take any damage from the attack itself
+                actualEffectForms.RemoveAll(x => x.FormType == EffectForm.EffectFormType.Damage);
+                actualEffectForms.Insert(0, effectForm);
+
+                yield break;
+            }
 
             actualEffectForms.Insert(index + 1, effectForm);
         }

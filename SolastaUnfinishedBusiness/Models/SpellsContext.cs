@@ -523,6 +523,8 @@ internal static class SpellsContext
         RegisterSpell(BuildSimbulsSynostodweomer(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildHolyStarOfMystra(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDoomtide(), 0, SpellListBard, SpellListCleric, SpellListWarlock);
+        RegisterSpell(BuildSpellfireStorm(), 0, SpellListSorcerer, SpellListWizard);
 
         // Arcana Unleashed and Player's Handbook
         RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);

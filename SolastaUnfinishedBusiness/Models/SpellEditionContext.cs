@@ -18,8 +18,32 @@ internal static class SpellEditionContext
     // spells that exist only in the 2024 rules (new in the 2024 Player's Handbook)
     private static readonly HashSet<string> Spells2024 =
     [
+        "AlustrielsMooncloak",
+        "AstralFlood",
+        "Backlash",
+        "BladeOfDisaster",
+        "BuzzingBee",
+        "CacophonicShield",
+        "ChillingFog",
+        "ConjureTools",
         "ConjureWoodlandBeings",
-        "SorcerousBurst"
+        "DeathArmor",
+        "Dirge",
+        "Doomtide",
+        "ElminstersEffulgentSpheres",
+        "ElminstersElusion",
+        "HolyStarOfMystra",
+        "InsidiousRhythm",
+        "LaeralsSilverLance",
+        "SearingOrb",
+        "SimbulsSynostodweomer",
+        "SongalsElementalSuffusion",
+        "SorcerousBurst",
+        "SpellfireFlare",
+        "SpellfireStorm",
+        "SylunesViper",
+        "VoidStar",
+        "Wardaway"
     ];
 
     // 2014 spells from other books that the 2024 Player's Handbook doesn't include

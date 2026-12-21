@@ -24,12 +24,36 @@ public static partial class Tabletop2024Context
         LoadOneDndSpellConjureAnimals();
         LoadOneDndSpellConjureMinorElementals();
         LoadOneDndLevel5To9Spells();
+
+        _lightningArrow = GetDefinition<SpellDefinition>("LightningArrow");
+        _lightningArrowDescription2014 = _lightningArrow.GuiPresentation.Description;
+        _lightningArrowConcentration2014 = _lightningArrow.requiresConcentration;
+    }
+
+    //
+    // Lightning Arrow: 4d8 on the target instead of the damage of the attack, no concentration. The 2024 Bonus Action
+    // is taken after the attack; here it is taken before the ranged attack it applies to (Tier 2).
+    //
+
+    private static SpellDefinition _lightningArrow;
+    private static string _lightningArrowDescription2014;
+    private static bool _lightningArrowConcentration2014;
+
+    private static void SwitchOneDndSpellLightningArrow()
+    {
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        _lightningArrow.requiresConcentration = !uses2024 && _lightningArrowConcentration2014;
+        _lightningArrow.GuiPresentation.description = uses2024
+            ? "Spell/&LightningArrow2024Description"
+            : _lightningArrowDescription2014;
     }
 
     private static void SwitchSpellEditionLevel3And4()
     {
         SwitchOneDndSpellCounterspell();
         SwitchOneDndSpellBanishment();
+        SwitchOneDndSpellLightningArrow();
         SwitchOneDndSpellConjureAnimals();
         SwitchOneDndSpellConjureMinorElementals();
         SwitchSpellEditionLevel5To9();
