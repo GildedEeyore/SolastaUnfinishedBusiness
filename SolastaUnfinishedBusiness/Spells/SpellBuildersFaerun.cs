@@ -1312,7 +1312,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, CloudKill)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("Doomtide", Properties.Resources.Doomtide, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
             .SetSpellLevel(4)
             .SetCastingTime(ActivationTime.Action)
@@ -1368,7 +1368,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpiritGuardians)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SpellfireStorm", Properties.Resources.SpellfireStorm, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
             .SetSpellLevel(4)
             .SetCastingTime(ActivationTime.Action)

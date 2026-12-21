@@ -12,6 +12,7 @@ using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
+using TA;
 using TA.AI;
 using TA.AI.Activities;
 using static ActionDefinitions;
@@ -146,7 +147,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, PowerWordStun)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("PowerWordPain", Properties.Resources.PowerWordPain, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
             .SetSpellLevel(7)
             .SetCastingTime(ActivationTime.Action)
@@ -213,7 +214,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, FingerOfDeath)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("WailOfTheBanshee", Properties.Resources.WailOfTheBanshee, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolNecromancy)
             .SetSpellLevel(9)
             .SetCastingTime(ActivationTime.Action)
@@ -306,7 +307,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, Counterspell)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("DisruptiveTune", Properties.Resources.DisruptiveTune, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
             .SetSpellLevel(2)
             .SetCastingTime(ActivationTime.Action)
@@ -368,7 +369,7 @@ internal static partial class SpellBuilders
 
         var power = FeatureDefinitionPowerBuilder
             .Create($"Power{NAME}")
-            .SetGuiPresentation(NAME, Category.Spell, VampiricTouch)
+            .SetGuiPresentation(NAME, Category.Spell, Sprites.GetSprite("Enervation", Properties.Resources.Enervation, 128))
             .SetUsesFixed(ActivationTime.BonusAction)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -582,7 +583,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, Fireball)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("Detonate", Properties.Resources.Detonate, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
             .SetSpellLevel(9)
             .SetCastingTime(ActivationTime.Action)
@@ -675,7 +676,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, PhantasmalKiller)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("VisionOfElapsingEons", Properties.Resources.VisionOfElapsingEons, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolIllusion)
             .SetSpellLevel(9)
             .SetCastingTime(ActivationTime.Action)
@@ -705,9 +706,99 @@ internal static partial class SpellBuilders
                     .Build())
             .AddToDB();
 
-        condition.AddCustomSubFeatures(new CharacterBeforeTurnEndListenerVisionOfElapsingEons(condition, spell));
+        // an ally within 5 feet of the target can take an action to shake it free from the illusion
+        var powerShakeFree = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}ShakeFree")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerOathOfDevotionTurnUnholy)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Touch, 0, TargetType.IndividualsUnique)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(condition, ConditionForm.ConditionOperation.Remove))
+                    .Build())
+            .AddToDB();
+
+        var conditionShakeFree = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}ShakeFree")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetFeatures(powerShakeFree)
+            .AddToDB();
+
+        conditionShakeFree.AddCustomSubFeatures(AddUsablePowersFromCondition.Marker);
+        powerShakeFree.AddCustomSubFeatures(new FilterTargetingCharacterVisionShakeFree(condition));
+        condition.AddCustomSubFeatures(
+            new CharacterBeforeTurnEndListenerVisionOfElapsingEons(condition, spell),
+            new OnConditionAddedOrRemovedVisionOfElapsingEons(conditionShakeFree));
 
         return spell;
+    }
+
+    // only a creature held by the vision is a valid target of the Shake Free action
+    private sealed class FilterTargetingCharacterVisionShakeFree(ConditionDefinition condition)
+        : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            return target.RulesetCharacter != null &&
+                   target.RulesetCharacter.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect, condition.Name);
+        }
+    }
+
+    // while the target is held, every ally of the caster can act to shake it free
+    private sealed class OnConditionAddedOrRemovedVisionOfElapsingEons(ConditionDefinition conditionShakeFree)
+        : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var rulesetCaster = EffectHelpers.GetCharacterByGuid(rulesetCondition.SourceGuid);
+            var targetCharacter = GameLocationCharacter.GetFromActor(target);
+
+            if (rulesetCaster == null || targetCharacter == null)
+            {
+                return;
+            }
+
+            foreach (var ally in ServiceRepository.GetService<IGameLocationCharacterService>().ValidCharacters
+                         .Where(x => x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                                     x != targetCharacter &&
+                                     x.IsOppositeSide(targetCharacter.Side))
+                         .ToList())
+            {
+                ally.RulesetCharacter.InflictCondition(
+                    conditionShakeFree.Name,
+                    DurationType.Permanent,
+                    0,
+                    TurnOccurenceType.EndOfTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name,
+                    1,
+                    conditionShakeFree.Name,
+                    0,
+                    0,
+                    0);
+            }
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            foreach (var character in ServiceRepository.GetService<IGameLocationCharacterService>().ValidCharacters
+                         .Where(x => x.RulesetCharacter != null)
+                         .ToList())
+            {
+                if (character.RulesetCharacter.TryGetConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, conditionShakeFree.Name, out var activeCondition) &&
+                    activeCondition.SourceGuid == rulesetCondition.SourceGuid)
+                {
+                    character.RulesetCharacter.RemoveCondition(activeCondition);
+                }
+            }
+        }
     }
 
     // at the end of each of its turns the Paralyzed target repeats the saving throw: a failure adds a level of
@@ -830,7 +921,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, HoldPerson)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("Transfix", Properties.Resources.Transfix, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
             .SetSpellLevel(7)
             .SetCastingTime(ActivationTime.Action)
@@ -868,8 +959,32 @@ internal static partial class SpellBuilders
 
     // the target that ends its turn within 5 feet of the caster takes 4d8 psychic damage
     private sealed class CharacterBeforeTurnEndListenerTransfix(ConditionDefinition condition, SpellDefinition spell)
-        : ICharacterBeforeTurnEndListener
+        : ICharacterBeforeTurnEndListener, IMoveStepStarted
     {
+        // before it moves into damaging terrain (zones such as Spike Growth, Wall of Fire or Cloudkill, pits, lava) the
+        // target repeats the saving throw and, on a success, the spell ends on it
+        public void MoveStepStarted(GameLocationCharacter mover, int3 source, int3 destination)
+        {
+            var rulesetMover = mover.RulesetCharacter;
+            var positioningService = ServiceRepository.GetService<IGameLocationPositioningService>();
+
+            if (rulesetMover == null ||
+                !positioningService.IsDangerousPosition(mover, destination) ||
+                positioningService.IsDangerousPosition(mover, source) ||
+                !TryGetConditionCaster(rulesetMover, condition, out var activeCondition, out var rulesetCaster))
+            {
+                return;
+            }
+
+            var outcome = RollSaveAgainstSpell(
+                rulesetMover, GetSpellSaveDcOf(rulesetCaster, spell), AttributeDefinitions.Charisma, spell);
+
+            if (!IsFailure(outcome))
+            {
+                rulesetMover.RemoveCondition(activeCondition);
+            }
+        }
+
         public void OnCharacterBeforeTurnEnded(GameLocationCharacter locationCharacter)
         {
             var rulesetCharacter = locationCharacter.RulesetCharacter;
@@ -961,6 +1076,18 @@ internal static partial class SpellBuilders
 
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
         var baseAttack = GetDefinition<MonsterAttackDefinition>("Attack_DLC1_Mana_Crafter_Dagger_Ranged");
+
+        // Channel Magic: while the homunculus can react and is within 120 feet, the caster's touch spells can be
+        // delivered through it
+        var conditionChannelMagic = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}ChannelMagic")
+            .SetGuiPresentationNoContent(true)
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .AddToDB();
+
+        var channelMagic = new ChannelMagicHomunculusServant();
+
+        conditionChannelMagic.AddCustomSubFeatures(channelMagic);
         var subSpells = new List<SpellDefinition>();
 
         // RAW the spell's level sets the homunculus' stats, so one homunculus is built per slot level
@@ -1025,7 +1152,7 @@ internal static partial class SpellBuilders
 
             var subSpell = SpellDefinitionBuilder
                 .Create($"{NAME}{level}")
-                .SetGuiPresentation(NAME, Category.Spell, ConjureAnimalsOneBeast)
+                .SetGuiPresentation(NAME, Category.Spell, Sprites.GetSprite("HomunculusServant", Properties.Resources.HomunculusServant, 128))
                 .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
                 .SetSpellLevel(2)
                 .SetCastingTime(ActivationTime.Hours1)
@@ -1044,7 +1171,8 @@ internal static partial class SpellBuilders
                             EffectFormBuilder
                                 .Create()
                                 .SetSummonCreatureForm(1, homunculus.Name)
-                                .Build())
+                                .Build(),
+                            EffectFormBuilder.AddConditionForm(conditionChannelMagic, true))
                         .SetParticleEffectParameters(ConjureAnimalsOneBeast)
                         .Build())
                 .AddCustomSubFeatures(
@@ -1058,7 +1186,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, ConjureAnimalsOneBeast)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("HomunculusServant", Properties.Resources.HomunculusServant, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
             .SetSpellLevel(2)
             .SetCastingTime(ActivationTime.Hours1)
@@ -1085,6 +1213,93 @@ internal static partial class SpellBuilders
 
     #endregion
 
+    // the homunculus uses its reaction to deliver a touch spell the caster casts from up to 120 feet away
+    private sealed class ChannelMagicHomunculusServant
+        : IModifyEffectDescription, IFilterTargetingByCaster, IPowerOrSpellFinishedByMe
+    {
+        private const string HomunculusName = "HomunculusServant";
+
+        private static GameLocationCharacter FindHomunculus(RulesetCharacter rulesetCaster)
+        {
+            return ServiceRepository.GetService<IGameLocationCharacterService>().ValidCharacters
+                .FirstOrDefault(x =>
+                    x.RulesetCharacter is RulesetCharacterMonster
+                    {
+                        IsDeadOrDyingOrUnconscious: false
+                    } monster &&
+                    monster.MonsterDefinition.Name.StartsWith(HomunculusName) &&
+                    EffectHelpers.GetSummoner(monster) == rulesetCaster);
+        }
+
+        private static bool IsTouchSpell(BaseDefinition definition)
+        {
+            return definition is SpellDefinition spell &&
+                   spell.EffectDescription.RangeType == RangeType.Touch &&
+                   spell.EffectDescription.TargetType != TargetType.Self;
+        }
+
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            if (!IsTouchSpell(definition) || effectDescription.RangeType != RangeType.Touch)
+            {
+                return false;
+            }
+
+            var homunculus = FindHomunculus(character);
+            var caster = GameLocationCharacter.GetFromActor(character);
+
+            return homunculus != null && caster != null && homunculus.CanReact() && caster.IsWithinRange(homunculus, 24);
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.RangeType = RangeType.Distance;
+            effectDescription.rangeParameter = 24;
+
+            return effectDescription;
+        }
+
+        // a target outside the caster's own reach must be within reach of the homunculus
+        public bool IsValid(CursorLocationSelectTarget cursor, GameLocationCharacter caster, GameLocationCharacter target)
+        {
+            var source = cursor.ActionParams.activeEffect?.SourceDefinition;
+
+            if (!IsTouchSpell(source) || cursor.effectDescription is not { RangeType: RangeType.Distance } ||
+                caster.IsWithinRange(target, 1))
+            {
+                return true;
+            }
+
+            var homunculus = FindHomunculus(caster.RulesetCharacter);
+
+            if (homunculus != null && homunculus.CanReact() && homunculus.IsWithinRange(target, 1))
+            {
+                return true;
+            }
+
+            cursor.actionModifier.FailureFlags.Add("Failure/&FailureFlagNotWithinReachOfHomunculus");
+
+            return false;
+        }
+
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var caster = action.ActingCharacter;
+
+            if (!IsTouchSpell(baseDefinition) || action.Countered || action.ExecutionFailed ||
+                !action.ActionParams.TargetCharacters.Any(x => !caster.IsWithinRange(x, 1)))
+            {
+                yield break;
+            }
+
+            FindHomunculus(caster.RulesetCharacter)?.SpendActionType(ActionType.Reaction);
+        }
+    }
+
     #region Ego Whip
 
     internal static SpellDefinition BuildEgoWhip()
@@ -1093,7 +1308,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, Counterspell)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("EgoWhip", Properties.Resources.EgoWhip, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
             .SetSpellLevel(2)
             .SetCastingTime(ActivationTime.Reaction)
@@ -1256,7 +1471,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SpellRaiseGhost", Properties.Resources.SpellRaiseGhost, 128))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SummonAstralEntity", Properties.Resources.SummonAstralEntity, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
             .SetSpellLevel(3)
             .SetCastingTime(ActivationTime.Action)
@@ -1414,7 +1629,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, PowerWordStun)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("ThoughtForm", Properties.Resources.ThoughtForm, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
             .SetSpellLevel(6)
             .SetCastingTime(ActivationTime.BonusAction)

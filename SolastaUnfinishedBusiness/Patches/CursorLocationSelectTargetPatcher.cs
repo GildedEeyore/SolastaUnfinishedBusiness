@@ -74,6 +74,23 @@ public static class CursorLocationSelectTargetPatcher
                 __result = filterTargetingMagicEffect.IsValid(__instance, target);
             }
 
+            //PATCH: supports `IFilterTargetingByCaster`
+            if (__result && actingCharacter.RulesetCharacter != null)
+            {
+                foreach (var filterByCaster in actingCharacter.RulesetCharacter
+                             .GetSubFeaturesByType<IFilterTargetingByCaster>())
+                {
+                    if (filterByCaster.IsValid(__instance, actingCharacter, target))
+                    {
+                        continue;
+                    }
+
+                    __result = false;
+
+                    break;
+                }
+            }
+
 #if false
             //TODO: need to review below. sounds fishy
             //PATCH: supports Find Familiar specific case for any caster as spell can be granted to other classes

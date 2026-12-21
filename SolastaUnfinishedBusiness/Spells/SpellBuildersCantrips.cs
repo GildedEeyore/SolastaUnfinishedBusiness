@@ -1347,7 +1347,7 @@ internal static partial class SpellBuilders
 
             var subSpell = SpellDefinitionBuilder
                 .Create($"{NAME}{damageType}")
-                .SetGuiPresentation(Category.Spell, FireBolt)
+                .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SorcerousBurst", Properties.Resources.SorcerousBurst, 128))
                 .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
                 .SetSpellLevel(0)
                 .SetCastingTime(ActivationTime.Action)
@@ -1373,7 +1373,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, FireBolt)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SorcerousBurst", Properties.Resources.SorcerousBurst, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
             .SetSpellLevel(0)
             .SetCastingTime(ActivationTime.Action)
