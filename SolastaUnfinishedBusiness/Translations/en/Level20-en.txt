@@ -167,3 +167,4 @@ Screen/&SignatureSpellsExtraSpellDescription=This Signature spell is always prep
 Screen/&SignatureSpellsExtraSpellTitle=Signature
 Screen/&SpellMasteryExtraSpellDescription=This Mastery spell is always prepared and doesn't consume a spell slot when cast at level.
 Screen/&SpellMasteryExtraSpellTitle=Mastery
+Feature/&PointPoolWarlockMysticArcanum9Title=Mystic Arcanum (9th level)

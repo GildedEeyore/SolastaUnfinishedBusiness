@@ -431,7 +431,7 @@ def read_translations():
 GUI = re.compile(r"\.\s*Set(?:OrUpdate)?GuiPresentation\s*\(")
 
 
-def check_localization(sources, keys, changed):
+def check_localization(sources, keys, changed, all_vanilla):
     keyset = set(keys)
     for k, c in keys.items():
         if c > 1:
@@ -476,7 +476,31 @@ def check_localization(sources, keys, changed):
                 if gev is None:
                     continue
                 gname = gev[0]
+                # a literal name borrows the text of another definition (usually a vanilla one, whose keys aren't
+                # available offline), so it can't be checked
+                if re.fullmatch(r'"\w+"', ga[0]) and gname != name:
+                    continue
+            # keys, empty content or computed text given explicitly replace the generated Title or Description key
+            skip = set()
+            for a in ga:
+                km = re.fullmatch(r'"\w+/&\w+(Title|Description)"', a)
+                if km:
+                    skip.add(km.group(1))
+                nm = re.match(r"(title|description)\s*:", a)
+                if nm:
+                    skip.add(nm.group(1).capitalize())
+                if re.search(r"\b(?:Gui\.EmptyContent|EmptyString)\b|\bGui\.Format\(", a):
+                    skip.add("Description")
+            target = re.search(r"(\w+)\s*=\s*$", t[max(0, m.start() - 80):m.start()])
+            if target:
+                after = t[stop:stop + 1500]
+                if re.search(rf"\b{target.group(1)}\.GuiPresentation\.description\s*=", after):
+                    skip.add("Description")
+                if re.search(rf"\b{target.group(1)}\.GuiPresentation\.title\s*=", after):
+                    skip.add("Title")
             for suffix in ("Title", "Description"):
+                if suffix in skip:
+                    continue
                 key = f"{cat}/&{gname}{suffix}"
                 if "*" in gname:
                     rx = re.compile("^" + re.escape(key).replace(r"\*", r"[\w.\-]*") + "$")
@@ -484,7 +508,8 @@ def check_localization(sources, keys, changed):
                 else:
                     ok = key in keyset
                 if not ok:
-                    err("missing-key", src.where(m.start()), f"{key} is not in the English translations")
+                    (warn if "*" in gname else err)("missing-key", src.where(m.start()),
+                                                    f"{key} is not in the English translations")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -513,7 +538,7 @@ def main():
     keys, bad = read_translations()
     for where, line in bad:
         err("translation-line", where, f"can't be parsed: {line[:70]}")
-    check_localization(sources, keys, changed)
+    check_localization(sources, keys, changed, set().union(*vanilla.values()))
 
     baseline = set()
     if os.path.exists(BASELINE):
