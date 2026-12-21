@@ -103,6 +103,7 @@ internal enum ExtraActionId
     GuardianPullToggle,
     ProxyCloudOfDaggers,
     ProxyConjureAnimals,
+    ProxyConjureCelestial,
     PrioritizeAction = 10000
 }
 

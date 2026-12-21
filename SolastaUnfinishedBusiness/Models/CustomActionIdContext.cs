@@ -93,6 +93,7 @@ public static class CustomActionIdContext
         (Id)ExtraActionId.ProxyBladeOfDisaster,
         (Id)ExtraActionId.ProxyCloudOfDaggers,
         (Id)ExtraActionId.ProxyConjureAnimals,
+        (Id)ExtraActionId.ProxyConjureCelestial,
         (Id)ExtraActionId.ProxyDarkness,
         (Id)ExtraActionId.ProxyDawn,
         (Id)ExtraActionId.ProxyHoundWeapon,
@@ -173,6 +174,15 @@ public static class CustomActionIdContext
                 "Action/&ProxyConjureAnimalsTitle", "Action/&ProxyConjureAnimalsDescription",
                 ProxyMoonBeam.GuiPresentation.spriteReference)
             .SetActionId(ExtraActionId.ProxyConjureAnimals)
+            .AddToDB();
+
+        // 2024 Conjure Celestial: the pillar of light moves 30 feet
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyConjureCelestial")
+            .SetGuiPresentation(
+                "Action/&ProxyConjureCelestialTitle", "Action/&ProxyConjureCelestialDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyConjureCelestial)
             .AddToDB();
 
         ActionDefinitionBuilder

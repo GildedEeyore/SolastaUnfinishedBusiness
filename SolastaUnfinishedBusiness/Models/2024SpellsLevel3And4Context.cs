@@ -23,6 +23,7 @@ public static partial class Tabletop2024Context
         LoadOneDndSpellBanishment();
         LoadOneDndSpellConjureAnimals();
         LoadOneDndSpellConjureMinorElementals();
+        LoadOneDndLevel5To9Spells();
     }
 
     private static void SwitchSpellEditionLevel3And4()
@@ -31,6 +32,7 @@ public static partial class Tabletop2024Context
         SwitchOneDndSpellBanishment();
         SwitchOneDndSpellConjureAnimals();
         SwitchOneDndSpellConjureMinorElementals();
+        SwitchSpellEditionLevel5To9();
     }
 
     //
@@ -116,8 +118,7 @@ public static partial class Tabletop2024Context
         _conjureAnimalsEffect2024 = EffectDescriptionBuilder
             .Create()
             .SetDurationData(DurationType.Minute, 10)
-            .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.Sphere, 2)
-            .ExcludeCaster()
+            .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.Sphere, 2)
             .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
             .SetSavingThrowData(false, AttributeDefinitions.Dexterity, false,
                 EffectDifficultyClassComputation.SpellCastingFeature)
