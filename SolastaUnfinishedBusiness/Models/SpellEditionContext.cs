@@ -33,6 +33,7 @@ internal static class SpellEditionContext
         "Dirge",
         "Doomtide",
         "EctoplasmicTrail",
+        "EgoWhip",
         "ElminstersEffulgentSpheres",
         "ElminstersElusion",
         "EnemiesAbound",
@@ -52,9 +53,11 @@ internal static class SpellEditionContext
         "SorcerousBurst",
         "SpellfireFlare",
         "SpellfireStorm",
+        "SummonAstralEntity",
         "SylunesViper",
         "TelekineticCrush",
         "TelekineticFling",
+        "ThoughtForm",
         "VoidStar",
         "Wardaway"
     ];

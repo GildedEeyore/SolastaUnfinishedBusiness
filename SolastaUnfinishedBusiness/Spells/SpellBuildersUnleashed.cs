@@ -9,6 +9,7 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Classes;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using TA.AI;
@@ -1080,6 +1081,414 @@ internal static partial class SpellBuilders
         ForceGlobalUniqueEffects.AddToGroup(ForceGlobalUniqueEffects.Group.HomunculusServant, [.. subSpells]);
 
         return spell;
+    }
+
+    #endregion
+
+    #region Ego Whip
+
+    internal static SpellDefinition BuildEgoWhip()
+    {
+        const string NAME = "EgoWhip";
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Counterspell)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Reaction)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetSomaticComponent(false)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Debuff)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Charisma, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetParticleEffectParameters(Counterspell)
+                    .Build())
+            .AddToDB();
+
+        spell.AddCustomSubFeatures(new TryAlterOutcomeSavingThrowEgoWhip(spell));
+
+        return spell;
+    }
+
+    // reaction when a creature within 30 feet makes a Charisma saving throw: it makes a Charisma saving throw and, on
+    // a failure, subtracts 1d8 from the result
+    private sealed class TryAlterOutcomeSavingThrowEgoWhip(SpellDefinition spell) : ITryAlterOutcomeSavingThrow
+    {
+        public IEnumerator OnTryAlterOutcomeSavingThrow(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            SavingThrowData savingThrowData,
+            bool hasHitVisual)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+
+            // a roll that can't be turned into a failure by 1d8 isn't worth the reaction
+            if (savingThrowData.SavingThrowAbility != AttributeDefinitions.Charisma ||
+                savingThrowData.SaveOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                savingThrowData.SaveOutcomeDelta >= 8 ||
+                helper == defender ||
+                !defender.IsOppositeSide(helper.Side) ||
+                rulesetHelper is not { IsDeadOrDyingOrUnconscious: false } ||
+                !helper.CanReact() ||
+                !helper.IsWithinRange(defender, 6) ||
+                !helper.CanPerceiveTarget(defender) ||
+                !rulesetHelper.AreSpellComponentsValid(spell))
+            {
+                yield break;
+            }
+
+            // any reaction within a saving flow must use the yielder as waiter
+            yield return helper.MyReactToCastSpell(spell, defender, helper, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                var outcome = RollSaveAgainstSpell(
+                    defender.RulesetCharacter,
+                    GetSpellSaveDcOf(rulesetHelper, spell),
+                    AttributeDefinitions.Charisma,
+                    spell);
+
+                if (!IsFailure(outcome))
+                {
+                    return;
+                }
+
+                var reduction = RollDiceSum(1, DieType.D8);
+
+                savingThrowData.SaveOutcomeDelta -= reduction;
+                savingThrowData.SaveOutcome = savingThrowData.SaveOutcomeDelta >= 0
+                    ? RollOutcome.Success
+                    : RollOutcome.Failure;
+
+                rulesetHelper.LogCharacterActivatesAbility(
+                    "Spell/&EgoWhipTitle",
+                    "Feedback/&EgoWhipUsed",
+                    extra:
+                    [
+                        (ConsoleStyleDuplet.ParameterType.Player, helper.Name),
+                        (ConsoleStyleDuplet.ParameterType.Player, defender.Name),
+                        (ConsoleStyleDuplet.ParameterType.Negative, reduction.ToString())
+                    ]);
+            }
+        }
+    }
+
+    #endregion
+
+    #region Summon Astral Entity
+
+    internal static SpellDefinition BuildSummonAstralEntity()
+    {
+        const string NAME = "SummonAstralEntity";
+
+        var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
+
+        var commonFeatures = new[]
+        {
+            BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove6,
+            FeatureDefinitionSenses.SenseNormalVision, FeatureDefinitionSenses.SenseDarkvision12,
+            FeatureDefinitionDamageAffinitys.DamageAffinityPsychicImmunity
+        };
+
+        var attackCrystal = GetSummonSpiritBaseAttack(MonsterDefinitions.Ghoul, "Attack_Ghoul_Claw");
+        var attackSplash = GetSummonSpiritBaseAttack(MonsterDefinitions.Skeleton_Archer, "Attack_Skeleton_ShortBow");
+        var attackRay = GetSummonSpiritBaseAttack(MonsterDefinitions.Skeleton_Archer, "Attack_Skeleton_ShortBow");
+
+        var subSpells = new List<SpellDefinition>();
+
+        // RAW the spell's level sets the spirit's stats, so build one spirit per form and slot level
+        for (var level = 3; level <= 9; level++)
+        {
+            var bonus = 3 + level;
+
+            var crystal = BuildAstralSpirit(
+                "Crystal", level, MonsterDefinitions.Ghoul, 13 + level,
+                BuildSummonSpiritAttack(
+                    attackCrystal, $"Attack{NAME}Crystal{level}", $"Attack{NAME}CrystalStrike",
+                    EffectFormBuilder.DamageForm(DamageTypePiercing, 1, DieType.D10, bonus)),
+                commonFeatures);
+
+            // range 30 feet
+            var splashAttack = BuildSummonSpiritAttack(
+                attackSplash, $"Attack{NAME}Ectoplasmic{level}", $"Attack{NAME}EctoplasmicSplash",
+                EffectFormBuilder.DamageForm(DamageTypePsychic, 1, DieType.D6, bonus));
+
+            splashAttack.closeRange = 6;
+            splashAttack.maxRange = 6;
+
+            var ectoplasmic = BuildAstralSpirit(
+                "Ectoplasmic", level, MonsterDefinitions.Ghost, 11 + level, splashAttack, commonFeatures);
+
+            // range 120 feet
+            var rayAttack = BuildSummonSpiritAttack(
+                attackRay, $"Attack{NAME}Ghostly{level}", $"Attack{NAME}EphemeralRay",
+                EffectFormBuilder.DamageForm(DamageTypePsychic, 1, DieType.D8, bonus));
+
+            rayAttack.closeRange = 24;
+            rayAttack.maxRange = 24;
+
+            var ghostly = BuildAstralSpirit(
+                "Ghostly", level, MonsterDefinitions.Ghost, 11 + level, rayAttack,
+                [.. commonFeatures, FeatureDefinitionMoveModes.MoveModeFly6]);
+
+            subSpells.Add(BuildAstralSubSpell("Crystal", level, crystal,
+                Sprites.GetSprite("SpellRaiseGhoul", Properties.Resources.SpellRaiseGhoul, 128)));
+            subSpells.Add(BuildAstralSubSpell("Ectoplasmic", level, ectoplasmic,
+                Sprites.GetSprite("SpellRaiseSkeletonArcher", Properties.Resources.SpellRaiseSkeletonArcher, 128)));
+            subSpells.Add(BuildAstralSubSpell("Ghostly", level, ghostly,
+                Sprites.GetSprite("SpellRaiseGhost", Properties.Resources.SpellRaiseGhost, 128)));
+        }
+
+        foreach (var subSpell in subSpells)
+        {
+            subSpell.AddCustomSubFeatures(new PowerOrSpellFinishedByMeSummonSpirit(conditionAttackRoll));
+        }
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SpellRaiseGhost", Properties.Resources.SpellRaiseGhost, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+    }
+
+    private static MonsterDefinition BuildAstralSpirit(
+        string form,
+        int level,
+        MonsterDefinition baseMonster,
+        int armorClass,
+        MonsterAttackDefinition attack,
+        FeatureDefinition[] features)
+    {
+        const string NAME = "SummonAstralEntity";
+
+        return MonsterDefinitionBuilder
+            .Create(baseMonster, $"{NAME}{form}Spirit{level}")
+            .SetOrUpdateGuiPresentation($"{NAME}{form}Spirit", Category.Monster)
+            .SetFeatures(features)
+            .SetAttackIterations(new MonsterAttackIteration(attack, level / 2))
+            // 11 + the spell's level, +2 for the Crystal Entity (the base level here is already included)
+            .SetArmorClass(armorClass)
+            .SetAbilityScores(16, 12, 11, 16, 12, 10)
+            .SetSavingThrowScores()
+            .SetSkillScores()
+            .SetStandardHitPoints(40 + (10 * (level - 3)))
+            .SetSizeDefinition(CharacterSizeDefinitions.Medium)
+            .SetAlignment(MonsterDefinitionBuilder.NeutralAlignment)
+            .SetCharacterFamily(CharacterFamilyDefinitions.Aberration.Name)
+            .SetCreatureTags(NAME)
+            .SetChallengeRating(0)
+            .NoExperienceGain()
+            .SetDroppedLootDefinition(null)
+            .SetFullyControlledWhenAllied(true)
+            .SetDefaultFaction(FactionDefinitions.Party)
+            .SetBestiaryEntry(BestiaryDefinitions.BestiaryEntry.None)
+            .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
+            .AddToDB();
+    }
+
+    private static SpellDefinition BuildAstralSubSpell(
+        string form,
+        int level,
+        MonsterDefinition spirit,
+        UnityEngine.AddressableAssets.AssetReferenceSprite sprite)
+    {
+        const string NAME = "SummonAstralEntity";
+
+        var subSpell = SpellDefinitionBuilder
+            .Create($"{NAME}{form}{level}")
+            .SetGuiPresentation($"{NAME}{form}", Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(3)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetSummonCreatureForm(1, spirit.Name)
+                            .Build())
+                    .SetParticleEffectParameters(VampiricTouch)
+                    .Build())
+            .AddToDB();
+
+        UpcastConjureElementalAndFey.RegisterSlotLevelSubspell(subSpell, level);
+
+        return subSpell;
+    }
+
+    #endregion
+
+    #region Thought Form
+
+    internal static SpellDefinition BuildThoughtForm()
+    {
+        const string NAME = "ThoughtForm";
+
+        // once a creature has regained a slot from this spell it can't do so again until it finishes a Long Rest
+        var conditionRecharged = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Recharged")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
+            .SetConditionType(ConditionType.Neutral)
+            .SetSpecialDuration(DurationType.Day, 1)
+            .AddToDB();
+
+        EffectDescription BuildRechargeEffect(RangeType rangeType, TargetType targetType)
+        {
+            return EffectDescriptionBuilder
+                .Create()
+                .SetDurationData(DurationType.UntilLongRest)
+                .SetTargetingData(Side.Ally, rangeType, rangeType == RangeType.Touch ? 1 : 0, targetType)
+                .SetEffectForms(EffectFormBuilder.ConditionForm(conditionRecharged))
+                .SetParticleEffectParameters(PowerWordStun)
+                .Build();
+        }
+
+        // Psionic Recharge, on yourself or on a creature you touch
+        var powerSelf = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}RechargeSelf")
+            .SetGuiPresentation($"{NAME}Recharge", Category.Spell, PowerWordStun)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(BuildRechargeEffect(RangeType.Self, TargetType.Self))
+            .AddToDB();
+
+        var powerTouch = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}RechargeTouch")
+            .SetGuiPresentation($"{NAME}Recharge", Category.Spell, PowerWordStun)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(BuildRechargeEffect(RangeType.Touch, TargetType.IndividualsUnique))
+            .AddToDB();
+
+        powerTouch.AddCustomSubFeatures(new FilterTargetingCharacterThoughtForm(conditionRecharged));
+        powerSelf.AddCustomSubFeatures(
+            new FilterTargetingCharacterThoughtForm(conditionRecharged),
+            new PowerOrSpellFinishedByMeThoughtForm(powerSelf, conditionRecharged));
+        powerTouch.AddCustomSubFeatures(new PowerOrSpellFinishedByMeThoughtForm(powerTouch, conditionRecharged));
+
+        var condition = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionFlying)
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(
+                FeatureDefinitionMoveModes.MoveModeFly12,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPoisonImmunity,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPsychicImmunity,
+                FeatureDefinitionConditionAffinitys.ConditionAffinityExhaustionImmunity,
+                powerSelf,
+                powerTouch)
+            .AddToDB();
+
+        condition.AddCustomSubFeatures(AddUsablePowersFromCondition.Marker);
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, PowerWordStun)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
+            .SetSpellLevel(6)
+            .SetCastingTime(ActivationTime.BonusAction)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(false)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                    .SetParticleEffectParameters(PowerWordStun)
+                    .Build())
+            .AddToDB();
+    }
+
+    private sealed class FilterTargetingCharacterThoughtForm(ConditionDefinition conditionRecharged)
+        : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var isValid = target.RulesetCharacter != null &&
+                          !target.RulesetCharacter.HasConditionOfCategoryAndType(
+                              AttributeDefinitions.TagEffect, conditionRecharged.Name);
+
+            if (!isValid)
+            {
+                __instance.actionModifier.FailureFlags.Add("Failure/&AlreadyRechargedByThoughtForm");
+            }
+
+            return isValid;
+        }
+    }
+
+    // the creature rolls 1d6 and regains one expended spell slot of half the number rolled (round up) or lower
+    private sealed class PowerOrSpellFinishedByMeThoughtForm(
+        FeatureDefinitionPower power, ConditionDefinition conditionRecharged) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action.Countered || action.ExecutionFailed || baseDefinition != power)
+            {
+                yield break;
+            }
+
+            var maxLevel = (RollDiceSum(1, DieType.D6) + 1) / 2;
+            var targets = action.ActionParams.TargetCharacters.Count > 0
+                ? action.ActionParams.TargetCharacters
+                : [action.ActingCharacter];
+
+            foreach (var target in targets.Where(x => x.RulesetCharacter != null))
+            {
+                // a creature that already regained a slot has no condition form applied by the filter above
+                foreach (var repertoire in target.RulesetCharacter.SpellRepertoires)
+                {
+                    var level = Enumerable.Range(1, maxLevel).Reverse().FirstOrDefault(x =>
+                        repertoire.usedSpellsSlots.TryGetValue(x, out var used) && used > 0);
+
+                    if (level == 0)
+                    {
+                        continue;
+                    }
+
+                    repertoire.RecoverMissingSlots(new Dictionary<int, int> { { level, 1 } });
+
+                    break;
+                }
+            }
+        }
     }
 
     #endregion

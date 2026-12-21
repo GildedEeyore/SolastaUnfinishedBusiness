@@ -533,6 +533,9 @@ internal static class SpellsContext
         RegisterSpell(BuildVisionOfElapsingEons(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildTransfix(), 0, SpellListBard, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildHomunculusServant(), 0, InventorClass.SpellList);
+        RegisterSpell(BuildEgoWhip(), 0);
+        RegisterSpell(BuildSummonAstralEntity(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildThoughtForm(), 0);
 
         // Arcana Unleashed and Player's Handbook
         RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);
