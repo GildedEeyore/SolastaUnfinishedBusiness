@@ -260,6 +260,21 @@
     </Reference>
   </ItemGroup>
 
+  <!-- static checks (duplicate definition names, bad lookups, missing translations); see Scripts/preBuildCheck.py.
+       Exit code 1 means a real finding and fails the build; any other code (python not installed) only warns.
+       Pass -p:SkipPreBuildCheck=true to skip it. -->
+  <Target Name="PreBuildCheck" BeforeTargets="CoreCompile" Condition="'$(SkipPreBuildCheck)' != 'true'">
+    <PropertyGroup>
+      <PreBuildCheckPython Condition="'$(OS)' == 'Windows_NT'">python</PreBuildCheckPython>
+      <PreBuildCheckPython Condition="'$(OS)' != 'Windows_NT'">python3</PreBuildCheckPython>
+    </PropertyGroup>
+    <Exec Command="$(PreBuildCheckPython) &quot;$(MSBuildProjectDirectory)/../Scripts/preBuildCheck.py&quot;" IgnoreExitCode="true" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="PreBuildCheckExitCode" />
+    </Exec>
+    <Error Condition="'$(PreBuildCheckExitCode)' == '1'" Text="Scripts/preBuildCheck.py found new problems (listed above). Fix them before building." />
+    <Warning Condition="'$(PreBuildCheckExitCode)' != '0' And '$(PreBuildCheckExitCode)' != '1'" Text="Scripts/preBuildCheck.py could not run (exit code $(PreBuildCheckExitCode)); install Python 3 so the checks are not skipped." />
+  </Target>
+
   <Target Name="ZipTranslations" BeforeTargets="PreBuildEvent" Condition="('$(Configuration)' == 'Release' Or '$(Configuration)' == 'Release Install' Or '$(Configuration)' == 'Release Workflow')">
 <!--    <Exec Command="call ApplyTranslations.bat" />-->
     <ZipDirectory Overwrite="true" SourceDirectory="$(ProjectDir)/Translations/" DestinationFile="$(ProjectDir)/Resources/Translations.zip" />

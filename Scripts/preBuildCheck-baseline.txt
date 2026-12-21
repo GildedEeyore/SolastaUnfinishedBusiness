@@ -1,0 +1,39 @@
+# findings that already existed when preBuildCheck.py was added
+[duplicate-helper] BuildEldritchCannonPower(level) builds a fixed name and is called 3 times (Subclasses/InnovationArtillerist.cs:811, Subclasses/InnovationArtillerist.cs:821, Subclasses/InnovationArtillerist.cs:831)
+[duplicate-helper] BuildGambitPoolIncrease() builds a fixed name and is called 2 times (Subclasses/MartialTactician.cs:63, Subclasses/MartialTactician.cs:69)
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Charisma) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:59, Feats/CasterFeats.cs:60)
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Intelligence) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:50, Feats/CasterFeats.cs:51)
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Wisdom) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:68, Feats/CasterFeats.cs:69)
+[duplicate-helper] BuildTinyEldritchCannonPower(level) builds a fixed name and is called 3 times (Subclasses/InnovationArtillerist.cs:931, Subclasses/InnovationArtillerist.cs:939, Subclasses/InnovationArtillerist.cs:947)
+[duplicate-helper] BuildWeapon(name) builds a fixed name and is called 3 times (Models/CustomWeaponsContext.cs:752, Models/CustomWeaponsContext.cs:896, Subclasses/RoguishSoulknife.cs:334)
+[duplicate-helper] MakeBreathBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:170, Subclasses/InnovationAlchemy.cs:197, Subclasses/InnovationAlchemy.cs:234, Subclasses/InnovationAlchemy.cs:278, Subclasses/InnovationAlchemy.cs:321, Subclasses/InnovationAlchemy.cs:353, Subclasses/InnovationAlchemy.cs:395, Subclasses/InnovationAlchemy.cs:441, Subclasses/InnovationAlchemy.cs:490, Subclasses/InnovationAlchemy.cs:542)
+[duplicate-helper] MakePreciseBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:174, Subclasses/InnovationAlchemy.cs:201, Subclasses/InnovationAlchemy.cs:238, Subclasses/InnovationAlchemy.cs:282, Subclasses/InnovationAlchemy.cs:325, Subclasses/InnovationAlchemy.cs:357, Subclasses/InnovationAlchemy.cs:399, Subclasses/InnovationAlchemy.cs:445, Subclasses/InnovationAlchemy.cs:494, Subclasses/InnovationAlchemy.cs:546)
+[duplicate-helper] MakeSplashBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:166, Subclasses/InnovationAlchemy.cs:193, Subclasses/InnovationAlchemy.cs:230, Subclasses/InnovationAlchemy.cs:274, Subclasses/InnovationAlchemy.cs:317, Subclasses/InnovationAlchemy.cs:348, Subclasses/InnovationAlchemy.cs:390, Subclasses/InnovationAlchemy.cs:436, Subclasses/InnovationAlchemy.cs:485, Subclasses/InnovationAlchemy.cs:537)
+[duplicate-helper] NewRace(name) builds a fixed name and is called 2 times (Races/Races2024.cs:103, Races/Races2024.cs:116)
+[loop-helper] AdaptFeature(variant) builds a fixed name and is called inside a loop
+[loop-helper] BuildKit(*Kit) builds a fixed name and is called inside a loop
+[missing-key] Condition/&ConditionBlindedByBleedingDarknessDescription is not in the English translations
+[missing-key] Condition/&ConditionBlindedByBlindingSmiteDescription is not in the English translations
+[missing-key] Condition/&ConditionBlindedByHungerOfTheVoidDescription is not in the English translations
+[missing-key] Condition/&ConditionBlindedBySearingVengeanceDescription is not in the English translations
+[missing-key] Condition/&ConditionRogueCunningStrikeDisarmedDescription is not in the English translations
+[missing-key] Condition/&ConditionRogueDeviousStrikeKnockOutDescription is not in the English translations
+[missing-key] Feature/&FeatureMagicStoneDescription is not in the English translations
+[missing-key] Feature/&FeatureMagicStoneTitle is not in the English translations
+[missing-key] Feature/&FeatureRoguishSwashbucklerFancyFootworkDescription is not in the English translations
+[missing-key] Feature/&FeatureRoguishSwashbucklerFancyFootworkTitle is not in the English translations
+[missing-key] Feature/&MagicAffinityPatronExpandedSpellsTitle is not in the English translations
+[missing-key] Feature/&PatientDefenseDescription is not in the English translations
+[missing-key] Feature/&PatientDefenseTitle is not in the English translations
+[missing-key] Feature/&PointPoolInventorRightToolForTheJobDescription is not in the English translations
+[missing-key] Feature/&PointPoolInventorSkillsDescription is not in the English translations
+[missing-key] Feature/&PointPoolInventorToolsDescription is not in the English translations
+[missing-key] Feature/&PointPoolPsionSkillsDescription is not in the English translations
+[missing-key] Feature/&ProficiencyInventorArmorDescription is not in the English translations
+[missing-key] Feature/&ProficiencyInventorToolsDescription is not in the English translations
+[missing-key] Feature/&ProficiencyInventorWeaponDescription is not in the English translations
+[missing-key] Feature/&ProficiencyPsionWeaponDescription is not in the English translations
+[missing-key] Feature/&SavingThrowProficiencyDescription is not in the English translations
+[missing-key] Feature/&SavingThrowProficiencyTitle is not in the English translations
+[missing-key] Item/&ConjuredWeaponTypeDescription is not in the English translations
+[missing-key] Proxy/&ProxyCreateBonfireDescription is not in the English translations
