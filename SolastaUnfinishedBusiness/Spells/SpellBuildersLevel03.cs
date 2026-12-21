@@ -1226,7 +1226,45 @@ internal static partial class SpellBuilders
                     .Build())
             .AddToDB();
 
+        // 2025 Psion update: a Magic action moves the Sphere 20 feet (a movable proxy, like Cloud of Daggers)
+        var proxy = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyDarkness, "ProxyBleedingDarkness")
+            .SetOrUpdateGuiPresentation("ProxyBleedingDarkness", Category.Proxy)
+            .SetPortrait(spell.GuiPresentation.SpriteReference)
+            .SetActionId(ExtraActionId.ProxyBleedingDarkness)
+            .SetCanMove()
+            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove4, FeatureDefinitionMoveModes.MoveModeFly4)
+            .AddToDB();
+
+        _bleedingDarknessSpell = spell;
+        _bleedingDarknessDescription2014 = spell.GuiPresentation.Description;
+        _bleedingDarknessEffect2014 = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+        _bleedingDarknessEffect2024 = EffectDescriptionBuilder
+            .Create(spell.EffectDescription)
+            .AddEffectForms(EffectFormBuilder.SummonEffectProxyForm(proxy))
+            .Build();
+
         return spell;
+    }
+
+    private static SpellDefinition _bleedingDarknessSpell;
+    private static string _bleedingDarknessDescription2014;
+    private static EffectDescription _bleedingDarknessEffect2014;
+    private static EffectDescription _bleedingDarknessEffect2024;
+
+    internal static void SwitchBleedingDarkness()
+    {
+        if (_bleedingDarknessSpell == null)
+        {
+            return;
+        }
+
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        _bleedingDarknessSpell.effectDescription = uses2024 ? _bleedingDarknessEffect2024 : _bleedingDarknessEffect2014;
+        _bleedingDarknessSpell.GuiPresentation.description = uses2024
+            ? "Spell/&BleedingDarkness2024Description"
+            : _bleedingDarknessDescription2014;
     }
 
     #endregion

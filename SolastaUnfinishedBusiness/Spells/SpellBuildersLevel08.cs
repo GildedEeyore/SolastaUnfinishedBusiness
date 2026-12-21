@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Subclasses;
 using static RuleDefinitions;
@@ -164,6 +165,26 @@ internal static partial class SpellBuilders
             .SetSpecialInterruptions(ConditionInterruption.SavingThrow)
             .AddToDB();
 
+        // 2025 Psion update: Constructs automatically succeed and Plants automatically fail the saving throw
+        ConditionDefinition BuildAutoSave(string suffix, FeatureDefinitionSavingThrowAffinity.ModifierType modifierType)
+        {
+            return ConditionDefinitionBuilder
+                .Create($"Condition{NAME}{suffix}")
+                .SetGuiPresentationNoContent(true)
+                .SetSilent(Silent.WhenAddedOrRemoved)
+                .SetFeatures(
+                    FeatureDefinitionSavingThrowAffinityBuilder
+                        .Create($"SavingThrowAffinity{NAME}{suffix}")
+                        .SetGuiPresentation(NAME, Category.Spell, Gui.NoLocalization)
+                        .SetModifiers(modifierType, DieType.D1, 20, false, AttributeDefinitions.Constitution)
+                        .AddToDB())
+                .SetSpecialInterruptions(ConditionInterruption.SavingThrow)
+                .AddToDB();
+        }
+
+        var conditionSucceeds = BuildAutoSave("AutoSucceed", FeatureDefinitionSavingThrowAffinity.ModifierType.AddDice);
+        var conditionFails = BuildAutoSave("AutoFail", FeatureDefinitionSavingThrowAffinity.ModifierType.RemoveDice);
+
         var spell = SpellDefinitionBuilder
             .Create(NAME)
             .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.AbiDalzimHorridWilting, 128))
@@ -190,14 +211,16 @@ internal static partial class SpellBuilders
                     .SetCasterEffectParameters(FingerOfDeath)
                     .SetImpactEffectParameters(FingerOfDeath)
                     .Build())
-            .AddCustomSubFeatures(new PowerOrSpellInitiatedByMeAbiDalzimHorridWilting(condition))
+            .AddCustomSubFeatures(new PowerOrSpellInitiatedByMeAbiDalzimHorridWilting(condition, conditionSucceeds, conditionFails))
             .AddToDB();
 
         return spell;
     }
 
     private sealed class PowerOrSpellInitiatedByMeAbiDalzimHorridWilting(
-        ConditionDefinition condition) : IPowerOrSpellInitiatedByMe
+        ConditionDefinition condition,
+        ConditionDefinition conditionSucceeds,
+        ConditionDefinition conditionFails) : IPowerOrSpellInitiatedByMe
     {
         public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
@@ -208,6 +231,35 @@ internal static partial class SpellBuilders
             {
                 if (target.RulesetCharacter is not RulesetCharacterMonster rulesetCharacterMonster)
                 {
+                    continue;
+                }
+
+                if (SpellEditionContext.Uses2024)
+                {
+                    var autoCondition =
+                        rulesetCharacterMonster.CharacterFamily == CharacterFamilyDefinitions.Construct.Name
+                            ? conditionSucceeds
+                            : rulesetCharacterMonster.CharacterFamily == "Plant"
+                                ? conditionFails
+                                : null;
+
+                    if (autoCondition)
+                    {
+                        rulesetCharacterMonster.InflictCondition(
+                            autoCondition.Name,
+                            DurationType.Round,
+                            0,
+                            TurnOccurenceType.EndOfSourceTurn,
+                            AttributeDefinitions.TagEffect,
+                            rulesetAttacker.guid,
+                            rulesetAttacker.CurrentFaction.Name,
+                            1,
+                            autoCondition.Name,
+                            0,
+                            0,
+                            0);
+                    }
+
                     continue;
                 }
 

@@ -47,4 +47,4 @@ Spell/&BefuddlementTitle=Befuddlement
 Spell/&BefuddlementDescription=You blast the mind of a creature that you can see within range. The target makes an Intelligence saving throw. On a failed save, the target takes 10d12 psychic damage and can't cast spells. On a successful save, the target takes half as much damage only.
 Condition/&ConditionBefuddledTitle=Befuddled
 Condition/&ConditionBefuddledDescription=This creature can't cast spells.
-Spell/&AbiDalzimHorridWilting2024Description=You draw the moisture from every creature in a 30-foot cube centered on a point within range. Each creature in that area makes a Constitution saving throw, taking 12d8 necrotic damage on a failed save or half as much damage on a successful one. Plants have Disadvantage on the saving throw.
+Spell/&AbiDalzimHorridWilting2024Description=You draw the moisture from every creature in a 30-foot cube centered on a point within range. Each creature in that area makes a Constitution saving throw, taking 12d8 necrotic damage on a failed save or half as much damage on a successful one. Constructs automatically succeed on the saving throw and Plants automatically fail it.

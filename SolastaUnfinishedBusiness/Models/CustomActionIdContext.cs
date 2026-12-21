@@ -91,6 +91,7 @@ public static class CustomActionIdContext
     internal static readonly List<Id> ExtraActionIdProxies =
     [
         (Id)ExtraActionId.ProxyBladeOfDisaster,
+        (Id)ExtraActionId.ProxyBleedingDarkness,
         (Id)ExtraActionId.ProxyCloudOfDaggers,
         (Id)ExtraActionId.ProxyConjureAnimals,
         (Id)ExtraActionId.ProxyConjureCelestial,
@@ -156,6 +157,15 @@ public static class CustomActionIdContext
             .Create(ProxySpiritualWeapon, "ActionProxyFaithfulHound")
             .SetActionId(ExtraActionId.ProxyHoundWeapon)
             .SetActionType(ActionType.NoCost)
+            .AddToDB();
+
+        // 2025 Bleeding Darkness: a Magic action to move the Sphere 20 feet
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyBleedingDarkness")
+            .SetGuiPresentation(
+                "Action/&ProxyBleedingDarknessTitle", "Action/&ProxyBleedingDarknessDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyBleedingDarkness)
             .AddToDB();
 
         // 2024 Cloud of Daggers: a Magic action to teleport the Cube

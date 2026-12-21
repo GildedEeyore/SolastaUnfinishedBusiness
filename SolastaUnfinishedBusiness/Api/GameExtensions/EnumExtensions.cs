@@ -101,6 +101,7 @@ internal enum ExtraActionId
     WrapsOfUnarmedPowerToggle,
     LunarRadianceToggle,
     GuardianPullToggle,
+    ProxyBleedingDarkness,
     ProxyCloudOfDaggers,
     ProxyConjureAnimals,
     ProxyConjureCelestial,

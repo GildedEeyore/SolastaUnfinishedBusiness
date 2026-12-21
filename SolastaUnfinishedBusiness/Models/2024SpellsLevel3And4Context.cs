@@ -52,6 +52,7 @@ public static partial class Tabletop2024Context
     private static void SwitchSpellEditionLevel3And4()
     {
         SwitchOneDndSpellCounterspell();
+        Spells.SpellBuilders.SwitchBleedingDarkness();
         SwitchOneDndSpellBanishment();
         SwitchOneDndSpellLightningArrow();
         SwitchOneDndSpellConjureAnimals();

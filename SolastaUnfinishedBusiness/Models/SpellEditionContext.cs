@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SolastaUnfinishedBusiness.Classes;
 
 namespace SolastaUnfinishedBusiness.Models;
 
@@ -22,6 +23,7 @@ internal static class SpellEditionContext
         "AstralFlood",
         "Backlash",
         "BladeOfDisaster",
+        "BleedingDarkness",
         "BuzzingBee",
         "CacophonicShield",
         "ChillingFog",
@@ -30,11 +32,20 @@ internal static class SpellEditionContext
         "DeathArmor",
         "Dirge",
         "Doomtide",
+        "EctoplasmicTrail",
         "ElminstersEffulgentSpheres",
         "ElminstersElusion",
+        "EnemiesAbound",
+        "GreaterPsionicBlast",
         "HolyStarOfMystra",
         "InsidiousRhythm",
+        "IntellectFortress",
         "LaeralsSilverLance",
+        "LifeInversionField",
+        "LifeSiphon",
+        "MentalPrison",
+        "PsychicLance",
+        "PsychicScream",
         "SearingOrb",
         "SimbulsSynostodweomer",
         "SongalsElementalSuffusion",
@@ -42,6 +53,8 @@ internal static class SpellEditionContext
         "SpellfireFlare",
         "SpellfireStorm",
         "SylunesViper",
+        "TelekineticCrush",
+        "TelekineticFling",
         "VoidStar",
         "Wardaway"
     ];
@@ -56,6 +69,7 @@ internal static class SpellEditionContext
         "Infestation",
         "LightningLure",
         "MagicStone",
+        "PsionicBlast",
         "PrimalSavagery",
         "ResonatingStrike",
         "SwordStorm"
@@ -91,5 +105,11 @@ internal static class SpellEditionContext
         Tabletop2024Context.SwitchSpellEdition();
         SpellsContext.RefreshSpellEditionAvailability();
         SmiteSpells2024Context.SwitchSmiteSpells();
+
+        // the Psion class and its spells are 2024 content
+        if (PsionClass.Class != null)
+        {
+            PsionClass.Class.GuiPresentation.hidden = !Uses2024;
+        }
     }
 }
