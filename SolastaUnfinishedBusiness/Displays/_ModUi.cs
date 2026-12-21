@@ -319,6 +319,7 @@ internal static class ModUi
         "HolyAvengerWarhammer",
         "HolyStarOfMystra",
         "HolyWeapon",
+        "HomunculusServant",
         "HungerOfTheVoid",
         "IceBlade",
         "Incineration",

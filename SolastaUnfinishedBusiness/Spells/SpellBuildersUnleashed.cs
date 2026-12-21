@@ -951,4 +951,136 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Homunculus Servant
+
+    internal static SpellDefinition BuildHomunculusServant()
+    {
+        const string NAME = "HomunculusServant";
+
+        var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
+        var baseAttack = GetDefinition<MonsterAttackDefinition>("Attack_DLC1_Mana_Crafter_Dagger_Ranged");
+        var subSpells = new List<SpellDefinition>();
+
+        // RAW the spell's level sets the homunculus' stats, so one homunculus is built per slot level
+        for (var level = 2; level <= 5; level++)
+        {
+            // Force Strike: the caster's spell attack modifier is added by the AttackRoll condition
+            var attack = BuildSummonSpiritAttack(
+                baseAttack,
+                $"Attack{NAME}ForceStrike{level}",
+                $"Attack{NAME}ForceStrike",
+                EffectFormBuilder.DamageForm(DamageTypeForce, 1, DieType.D6, level));
+
+            var homunculus = MonsterDefinitionBuilder
+                .Create(MonsterDefinitions.Eagle_Matriarch, $"{NAME}{level}")
+                .SetOrUpdateGuiPresentation(NAME, Category.Monster)
+                .SetFeatures(
+                    BuildSummonSpiritInitiative(NAME),
+                    FeatureDefinitionSenses.SenseNormalVision,
+                    FeatureDefinitionSenses.SenseDarkvision12,
+                    FeatureDefinitionMoveModes.MoveModeMove4,
+                    FeatureDefinitionMoveModes.MoveModeFly6,
+                    FeatureDefinitionDamageAffinitys.DamageAffinityPoisonImmunity,
+                    FeatureDefinitionConditionAffinitys.ConditionAffinityPoisonImmunity,
+                    FeatureDefinitionConditionAffinitys.ConditionAffinityExhaustionImmunity,
+                    // Evasion
+                    FeatureDefinitionSavingThrowAffinitys.SavingThrowAffinityRogueEvasion)
+                .SetMonsterPresentation(
+                    MonsterPresentationBuilder
+                        .Create()
+                        .SetAllPrefab(MonsterDefinitions.Eagle_Matriarch.MonsterPresentation)
+                        .SetPhantom()
+                        .SetModelScale(0.5f)
+                        .SetHasMonsterPortraitBackground(true)
+                        .SetCanGeneratePortrait(true)
+                        .Build())
+                .SetAttackIterations(new MonsterAttackIteration(attack, 1))
+                .SetArmorClass(13)
+                .SetAbilityScores(4, 15, 12, 10, 10, 7)
+                // Magic Bond: the spell's level is added to every saving throw
+                .SetSavingThrowScores(
+                    (AttributeDefinitions.Strength, -3 + level),
+                    (AttributeDefinitions.Dexterity, 2 + level),
+                    (AttributeDefinitions.Constitution, 1 + level),
+                    (AttributeDefinitions.Intelligence, level),
+                    (AttributeDefinitions.Wisdom, level),
+                    (AttributeDefinitions.Charisma, -2 + level))
+                .SetSkillScores()
+                .SetHitDice(DieType.D4, level)
+                .SetStandardHitPoints(5 + (5 * level))
+                .SetSizeDefinition(CharacterSizeDefinitions.Tiny)
+                .SetAlignment("Neutral")
+                .SetCharacterFamily("Construct")
+                .SetCreatureTags(NAME)
+                .SetChallengeRating(0)
+                .NoExperienceGain()
+                .SetDroppedLootDefinition(null)
+                .SetFullyControlledWhenAllied(true)
+                .SetDefaultFaction(FactionDefinitions.Party)
+                .SetBestiaryEntry(BestiaryDefinitions.BestiaryEntry.None)
+                .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
+                .AddToDB();
+
+            var subSpell = SpellDefinitionBuilder
+                .Create($"{NAME}{level}")
+                .SetGuiPresentation(NAME, Category.Spell, ConjureAnimalsOneBeast)
+                .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+                .SetSpellLevel(2)
+                .SetCastingTime(ActivationTime.Hours1)
+                .SetRitualCasting(ActivationTime.Hours1)
+                .SetMaterialComponent(MaterialComponentType.Mundane)
+                .SetSomaticComponent(true)
+                .SetVerboseComponent(true)
+                .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+                .SetUniqueInstance()
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.Permanent)
+                        .SetTargetingData(Side.Ally, RangeType.Distance, 2, TargetType.Position)
+                        .SetEffectForms(
+                            EffectFormBuilder
+                                .Create()
+                                .SetSummonCreatureForm(1, homunculus.Name)
+                                .Build())
+                        .SetParticleEffectParameters(ConjureAnimalsOneBeast)
+                        .Build())
+                .AddCustomSubFeatures(
+                    SkipEffectRemovalOnLocationChange.Always,
+                    new PowerOrSpellFinishedByMeSummonSpirit(conditionAttackRoll))
+                .AddToDB();
+
+            UpcastConjureElementalAndFey.RegisterSlotLevelSubspell(subSpell, level);
+            subSpells.Add(subSpell);
+        }
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, ConjureAnimalsOneBeast)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(2)
+            .SetCastingTime(ActivationTime.Hours1)
+            .SetRitualCasting(ActivationTime.Hours1)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetEffectDescription(
+                // UI Only
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Permanent)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 2, TargetType.Position)
+                    .Build())
+            .SetSubSpells([.. subSpells])
+            .AddToDB();
+
+        // casting it again replaces the homunculus from the first casting
+        ForceGlobalUniqueEffects.AddToGroup(ForceGlobalUniqueEffects.Group.HomunculusServant, [.. subSpells]);
+
+        return spell;
+    }
+
+    #endregion
 }

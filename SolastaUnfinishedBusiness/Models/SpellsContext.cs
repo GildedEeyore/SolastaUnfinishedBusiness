@@ -364,7 +364,7 @@ internal static class SpellsContext
         RegisterSpell(BuildEctoplasmicTrail(), 0, SpellListWarlock);
         RegisterSpell(BuildKineticJaunt(), 0, SpellListBard, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
-        RegisterSpell(BuildDragonsBreath(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildDragonsBreath(), 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildEnlargeReduce(), 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
         RegisterSpell(BuildNoxiousSpray(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
@@ -442,7 +442,7 @@ internal static class SpellsContext
 
         //5th level
         RegisterSpell(BanishingSmite, 0, SpellListPaladin);
-        RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin);
+        RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin, spellListInventorClass);
         RegisterSpell(BuildDawn(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(BuildSummonCelestial(), 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BuildSummonDragon(), 0, SpellListWizard);
@@ -532,6 +532,7 @@ internal static class SpellsContext
         RegisterSpell(BuildDetonate(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildVisionOfElapsingEons(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildTransfix(), 0, SpellListBard, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildHomunculusServant(), 0, InventorClass.SpellList);
 
         // Arcana Unleashed and Player's Handbook
         RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);

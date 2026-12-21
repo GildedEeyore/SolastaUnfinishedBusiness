@@ -23,6 +23,7 @@ public static partial class Tabletop2024Context
     private static void SwitchSpellEditionLevel5To9()
     {
         SwitchOneDndSpellBefuddlement();
+        SwitchOneDndSpellHorridWilting();
         SwitchOneDndSpellConjureCelestial();
         SwitchSpellEditionDamage();
     }
@@ -174,5 +175,37 @@ public static partial class Tabletop2024Context
                     ? EffectForm.EffectFormType.Healing
                     : EffectForm.EffectFormType.Damage));
         }
+    }
+
+    //
+    // Abi-Dalzim's Horrid Wilting: the 2025 Psion update no longer exempts Undead. Constructs automatically succeed
+    // and Plants automatically fail the saving throw (approximated, see the description)
+    //
+
+    private static string _horridWiltingDescription2014;
+    private static EffectDescription _horridWiltingEffect2014;
+    private static EffectDescription _horridWiltingEffect2024;
+
+    internal static void SwitchOneDndSpellHorridWilting()
+    {
+        if (!TryGetDefinition<SpellDefinition>("AbiDalzimHorridWilting", out var spell))
+        {
+            return;
+        }
+
+        if (_horridWiltingEffect2014 == null)
+        {
+            _horridWiltingDescription2014 = spell.GuiPresentation.Description;
+            _horridWiltingEffect2014 = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+            _horridWiltingEffect2024 = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+            _horridWiltingEffect2024.ImmuneCreatureFamilies.Clear();
+        }
+
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        spell.effectDescription = uses2024 ? _horridWiltingEffect2024 : _horridWiltingEffect2014;
+        spell.GuiPresentation.description = uses2024
+            ? "Spell/&AbiDalzimHorridWilting2024Description"
+            : _horridWiltingDescription2014;
     }
 }

@@ -35,6 +35,7 @@ public static partial class Tabletop2024Context
         SwitchOneDndSpellChromaticOrb();
         SwitchOneDndSpellCloudOfDaggers();
         SwitchOneDndSpellColorSpray();
+        SwitchOneDndSpellPsychicWhip();
         SwitchSpellEditionLevel3And4();
         SwitchOneDndSpellShiningSmite();
         SwitchOneDndSpellSleep();
@@ -434,5 +435,48 @@ public static partial class Tabletop2024Context
                 0,
                 0);
         }
+    }
+
+    //
+    // Tasha's Mind Whip: the 2025 Psion update only stops Opportunity Attacks until the end of the target's next
+    // turn (2014: no Reactions at all)
+    //
+
+    private static string _psychicWhipDescription2014;
+    private static FeatureDefinitionActionAffinity _psychicWhipAffinity;
+
+    internal static void SwitchOneDndSpellPsychicWhip()
+    {
+        if (!TryGetDefinition<SpellDefinition>("PsychicWhip", out var spell) ||
+            !TryGetDefinition<FeatureDefinitionActionAffinity>(
+                "ActionAffinityPsychicWhipNoReaction", out var affinity))
+        {
+            return;
+        }
+
+        if (_psychicWhipAffinity == null)
+        {
+            _psychicWhipAffinity = affinity;
+            _psychicWhipDescription2014 = spell.GuiPresentation.Description;
+        }
+
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        affinity.AllowedActionTypes[(int)ActionDefinitions.ActionType.Reaction] = uses2024;
+
+        affinity.ForbiddenActions.Clear();
+        affinity.ForbiddenActions.Add(ActionDefinitions.Id.DashBonus);
+        affinity.ForbiddenActions.Add(ActionDefinitions.Id.DashMain);
+
+        if (uses2024)
+        {
+            affinity.ForbiddenActions.Add(ActionDefinitions.Id.AttackOpportunity);
+        }
+
+        affinity.ForbiddenActions.Sort();
+
+        spell.GuiPresentation.description = uses2024
+            ? "Spell/&PsychicWhip2024Description"
+            : _psychicWhipDescription2014;
     }
 }
