@@ -2900,7 +2900,7 @@ internal static partial class SpellBuilders
 
         var spell = SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, WallOfForce)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("OtilukesResilientSphere", Resources.OtilukesResilientSphere, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
             .SetSpellLevel(4)
             .SetCastingTime(ActivationTime.Action)
