@@ -546,7 +546,8 @@ def main():
             baseline = {l.rstrip("\n") for l in f if l.strip() and not l.startswith("#")}
 
     def ident(e):  # location-independent identity so a baseline survives line shifts
-        return re.sub(r"^(\[[\w-]+\]) [^ ]+: ", r"\1 ", e)
+        e = re.sub(r"^(\[[\w-]+\]) [^ ]+: ", r"\1 ", e)
+        return re.sub(r" \((?:[\w/.]+:\d+(?:, )?)+\)", "", e)
 
     new = [e for e in errors if ident(e) not in baseline]
     old = len(errors) - len(new)

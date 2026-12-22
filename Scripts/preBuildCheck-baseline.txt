@@ -1,18 +1,18 @@
 # findings that already existed when preBuildCheck.py was added
-[duplicate-helper] BuildEldritchCannonPower(level) builds a fixed name and is called 3 times (Subclasses/InnovationArtillerist.cs:811, Subclasses/InnovationArtillerist.cs:821, Subclasses/InnovationArtillerist.cs:831)
-[duplicate-helper] BuildGambitPoolIncrease() builds a fixed name and is called 2 times (Subclasses/MartialTactician.cs:63, Subclasses/MartialTactician.cs:69)
-[duplicate-helper] BuildPowerBeasts(Air) builds a fixed name and is called 2 times (Subclasses/SorcerousShadowSorcery.cs:109, Subclasses/SorcerousShadowSorcery.cs:112)
-[duplicate-helper] BuildPowerBeasts(Land) builds a fixed name and is called 2 times (Subclasses/SorcerousShadowSorcery.cs:110, Subclasses/SorcerousShadowSorcery.cs:113)
-[duplicate-helper] BuildPowerBeasts(Water) builds a fixed name and is called 2 times (Subclasses/SorcerousShadowSorcery.cs:111, Subclasses/SorcerousShadowSorcery.cs:114)
-[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Charisma) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:59, Feats/CasterFeats.cs:60)
-[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Intelligence) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:50, Feats/CasterFeats.cs:51)
-[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Wisdom) builds a fixed name and is called 2 times (Feats/CasterFeats.cs:68, Feats/CasterFeats.cs:69)
-[duplicate-helper] BuildTinyEldritchCannonPower(level) builds a fixed name and is called 3 times (Subclasses/InnovationArtillerist.cs:931, Subclasses/InnovationArtillerist.cs:939, Subclasses/InnovationArtillerist.cs:947)
-[duplicate-helper] BuildWeapon(name) builds a fixed name and is called 3 times (Models/CustomWeaponsContext.cs:752, Models/CustomWeaponsContext.cs:896, Subclasses/RoguishSoulknife.cs:310)
-[duplicate-helper] MakeBreathBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:170, Subclasses/InnovationAlchemy.cs:197, Subclasses/InnovationAlchemy.cs:234, Subclasses/InnovationAlchemy.cs:278, Subclasses/InnovationAlchemy.cs:321, Subclasses/InnovationAlchemy.cs:353, Subclasses/InnovationAlchemy.cs:395, Subclasses/InnovationAlchemy.cs:441, Subclasses/InnovationAlchemy.cs:490, Subclasses/InnovationAlchemy.cs:542)
-[duplicate-helper] MakePreciseBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:174, Subclasses/InnovationAlchemy.cs:201, Subclasses/InnovationAlchemy.cs:238, Subclasses/InnovationAlchemy.cs:282, Subclasses/InnovationAlchemy.cs:325, Subclasses/InnovationAlchemy.cs:357, Subclasses/InnovationAlchemy.cs:399, Subclasses/InnovationAlchemy.cs:445, Subclasses/InnovationAlchemy.cs:494, Subclasses/InnovationAlchemy.cs:546)
-[duplicate-helper] MakeSplashBombPower(DAMAGE) builds a fixed name and is called 10 times (Subclasses/InnovationAlchemy.cs:166, Subclasses/InnovationAlchemy.cs:193, Subclasses/InnovationAlchemy.cs:230, Subclasses/InnovationAlchemy.cs:274, Subclasses/InnovationAlchemy.cs:317, Subclasses/InnovationAlchemy.cs:348, Subclasses/InnovationAlchemy.cs:390, Subclasses/InnovationAlchemy.cs:436, Subclasses/InnovationAlchemy.cs:485, Subclasses/InnovationAlchemy.cs:537)
-[duplicate-helper] NewRace(name) builds a fixed name and is called 2 times (Races/Races2024.cs:103, Races/Races2024.cs:116)
+[duplicate-helper] BuildEldritchCannonPower(level) builds a fixed name and is called 3 times
+[duplicate-helper] BuildGambitPoolIncrease() builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Air) builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Land) builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Water) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Charisma) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Intelligence) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Wisdom) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTinyEldritchCannonPower(level) builds a fixed name and is called 3 times
+[duplicate-helper] BuildWeapon(name) builds a fixed name and is called 3 times
+[duplicate-helper] MakeBreathBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] MakePreciseBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] MakeSplashBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] NewRace(name) builds a fixed name and is called 2 times
 [loop-helper] AdaptFeature(variant) builds a fixed name and is called inside a loop
 [loop-helper] BuildKit(*Kit) builds a fixed name and is called inside a loop
 [missing-key] Condition/&ConditionShadeKnightControlsDescription is not in the English translations
