@@ -144,7 +144,8 @@ public static partial class Tabletop2024Context
 
         foreach (var featureUnlock in patrons
                      .SelectMany(patron => patron.FeatureUnlocks
-                         .Where(featureUnlock => featureUnlock.level == fromLevel)))
+                         .Where(featureUnlock => featureUnlock.level == fromLevel &&
+                                  !SubclassEditionContext.IsPinnedTo2024Level(featureUnlock))))
         {
             featureUnlock.level = toLevel;
         }
