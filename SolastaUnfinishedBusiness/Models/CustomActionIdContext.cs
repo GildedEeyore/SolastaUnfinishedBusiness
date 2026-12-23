@@ -91,6 +91,10 @@ public static class CustomActionIdContext
     internal static readonly List<Id> ExtraActionIdProxies =
     [
         (Id)ExtraActionId.ProxyBladeOfDisaster,
+        (Id)ExtraActionId.ProxyBleedingDarkness,
+        (Id)ExtraActionId.ProxyCloudOfDaggers,
+        (Id)ExtraActionId.ProxyConjureAnimals,
+        (Id)ExtraActionId.ProxyConjureCelestial,
         (Id)ExtraActionId.ProxyDarkness,
         (Id)ExtraActionId.ProxyDawn,
         (Id)ExtraActionId.ProxyHoundWeapon,
@@ -153,6 +157,42 @@ public static class CustomActionIdContext
             .Create(ProxySpiritualWeapon, "ActionProxyFaithfulHound")
             .SetActionId(ExtraActionId.ProxyHoundWeapon)
             .SetActionType(ActionType.NoCost)
+            .AddToDB();
+
+        // 2025 Bleeding Darkness: a Magic action to move the Sphere 20 feet
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyBleedingDarkness")
+            .SetGuiPresentation(
+                "Action/&ProxyBleedingDarknessTitle", "Action/&ProxyBleedingDarknessDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyBleedingDarkness)
+            .AddToDB();
+
+        // 2024 Cloud of Daggers: a Magic action to teleport the Cube
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyCloudOfDaggers")
+            .SetGuiPresentation(
+                "Action/&ProxyCloudOfDaggersTitle", "Action/&ProxyCloudOfDaggersDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyCloudOfDaggers)
+            .AddToDB();
+
+        // 2024 Conjure Animals: the pack moves like Cloud of Daggers
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyConjureAnimals")
+            .SetGuiPresentation(
+                "Action/&ProxyConjureAnimalsTitle", "Action/&ProxyConjureAnimalsDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyConjureAnimals)
+            .AddToDB();
+
+        // 2024 Conjure Celestial: the pillar of light moves 30 feet
+        ActionDefinitionBuilder
+            .Create(ProxyMoonBeam, "ActionProxyConjureCelestial")
+            .SetGuiPresentation(
+                "Action/&ProxyConjureCelestialTitle", "Action/&ProxyConjureCelestialDescription",
+                ProxyMoonBeam.GuiPresentation.spriteReference)
+            .SetActionId(ExtraActionId.ProxyConjureCelestial)
             .AddToDB();
 
         ActionDefinitionBuilder

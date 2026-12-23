@@ -58,3 +58,5 @@ Reaction/&CustomReactionInvigorateTitle=Invigorate
 Reaction/&CustomReactionInvigorateDescription={0}: choose the creature that adds 1d6 to its attack rolls and saving throws until the end of its next turn.
 Reaction/&CustomReactionInvigorateReactTitle=Invigorate
 Reaction/&CustomReactionInvigorateReactDescription=Choose the creature to invigorate.
+Feature/&FeatureRoguishSwashbucklerFancyFootworkTitle=Fancy Footwork
+Feature/&FeatureRoguishSwashbucklerFancyFootworkDescription=During your turn, if you make a melee attack against a creature, that creature can't make opportunity attacks against you for the rest of your turn.

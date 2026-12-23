@@ -11,6 +11,30 @@ internal static class SpellsDisplay
 
     internal static int SpellLevelFilter { get; private set; } = ShowAll;
 
+    // 2014 spells only, 2024 spells only, or 2024 spells plus the 2014 ones that were not updated
+    internal static void DisplaySpellEditionMode()
+    {
+        var editionMode = Main.Settings.SpellEditionMode;
+
+        if (UI.SelectionGrid(
+                Gui.Localize("ModUi/&SpellEditionMode"),
+                ref editionMode,
+                [
+                    Gui.Localize("ModUi/&SpellEditionMode2014"),
+                    Gui.Localize("ModUi/&SpellEditionMode2024"),
+                    Gui.Localize("ModUi/&SpellEditionModeMixed")
+                ],
+                3,
+                UI.AutoWidth()))
+        {
+            Main.Settings.SpellEditionMode = editionMode;
+            SpellEditionContext.Refresh();
+        }
+
+        UI.Label(Gui.Localize("ModUi/&SpellEditionModeHelp"));
+        UI.Label();
+    }
+
     private static void DisplaySpellsGeneral()
     {
         var toggle = Main.Settings.DisplaySpellsGeneralToggle;
@@ -151,56 +175,9 @@ internal static class SpellsDisplay
 
         UI.Label();
 
-        toggle = Main.Settings.EnableOneDndBarkskinSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndBarkskinSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndBarkskinSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellBarkskin();
-        }
+        DisplaySpellEditionMode();
 
-        toggle = Main.Settings.EnableOneDndBladeWardCantrip;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndBladeWardCantrip"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndBladeWardCantrip = toggle;
-            Tabletop2024Context.SwitchOneDndCantripBladeWard();
-        }
-
-        toggle = Main.Settings.EnableOneDndChillTouchCantrip;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndChillTouchCantrip"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndChillTouchCantrip = toggle;
-            Tabletop2024Context.SwitchOneDndCantripChillTouch();
-        }
-
-        toggle = Main.Settings.EnableOneDndDamagingSpellsUpgrade;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndDamagingSpellsUpgrade"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndDamagingSpellsUpgrade = toggle;
-            Tabletop2024Context.SwitchOneDndDamagingSpellsUpgrade();
-        }
-
-        toggle = Main.Settings.EnableOneDndHealingSpellsUpgrade;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndHealingSpellsUpgrade"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndHealingSpellsUpgrade = toggle;
-            Tabletop2024Context.SwitchOneDndHealingSpellsUpgrade();
-        }
-
-        toggle = Main.Settings.EnableOneDndDivineFavorSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndDivineFavorSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndDivineFavorSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellDivineFavor();
-        }
-
-        toggle = Main.Settings.EnableSmiteSpells2024;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableSmiteSpells2024"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableSmiteSpells2024 = toggle;
-            SmiteSpells2024Context.SwitchSmiteSpells();
-        }
-
-        if (Main.Settings.EnableSmiteSpells2024)
+        if (SpellEditionContext.Uses2024)
         {
             toggle = Main.Settings.AddPaladinSmiteToggle;
             if (UI.Toggle(" + " + Gui.Localize("ModUi/&AddPaladinSmiteToggle"), ref toggle, UI.AutoWidth()))
@@ -208,75 +185,6 @@ internal static class SpellsDisplay
                 Main.Settings.AddPaladinSmiteToggle = toggle;
                 Global.RefreshControlledCharacter();
             }
-        }
-
-        toggle = Main.Settings.EnableOneDndGuidanceSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndGuidanceSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndGuidanceSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellGuidance();
-        }
-
-        toggle = Main.Settings.EnableOneDndHideousLaughterSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndHideousLaughterSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndHideousLaughterSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellHideousLaughter();
-        }
-
-        toggle = Main.Settings.EnableOneDndHuntersMarkSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndHuntersMarkSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndHuntersMarkSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellHuntersMark();
-        }
-
-        toggle = Main.Settings.EnableOneDndLesserRestorationSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndLesserRestorationSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndLesserRestorationSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellLesserRestoration();
-        }
-
-        toggle = Main.Settings.EnableOneDndMagicWeaponSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndMagicWeaponSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndMagicWeaponSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellMagicWeapon();
-        }
-
-        toggle = Main.Settings.EnableOneDndPowerWordStunSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndPowerWordStunSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndPowerWordStunSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellPowerWordStun();
-        }
-
-        toggle = Main.Settings.EnableOneDndSpiderClimbSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndSpiderClimbSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndSpiderClimbSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellSpiderClimb();
-        }
-
-        toggle = Main.Settings.EnableOneDndStoneSkinSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndStoneSkinSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndStoneSkinSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellStoneSkin();
-        }
-
-        toggle = Main.Settings.EnableOneDndWitchBoltSpell;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndWitchBoltSpell"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndWitchBoltSpell = toggle;
-            Tabletop2024Context.SwitchOneDndSpellWitchBolt();
-        }
-
-        toggle = Main.Settings.EnableOneDndTrueStrikeCantrip;
-        if (UI.Toggle(Gui.Localize("ModUi/&EnableOneDndTrueStrikeCantrip"), ref toggle, UI.AutoWidth()))
-        {
-            Main.Settings.EnableOneDndTrueStrikeCantrip = toggle;
         }
 
         UI.Label();

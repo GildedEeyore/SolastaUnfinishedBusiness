@@ -1226,7 +1226,45 @@ internal static partial class SpellBuilders
                     .Build())
             .AddToDB();
 
+        // 2025 Psion update: a Magic action moves the Sphere 20 feet (a movable proxy, like Cloud of Daggers)
+        var proxy = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyDarkness, "ProxyBleedingDarkness")
+            .SetOrUpdateGuiPresentation("ProxyBleedingDarkness", Category.Proxy)
+            .SetPortrait(spell.GuiPresentation.SpriteReference)
+            .SetActionId(ExtraActionId.ProxyBleedingDarkness)
+            .SetCanMove()
+            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove4, FeatureDefinitionMoveModes.MoveModeFly4)
+            .AddToDB();
+
+        _bleedingDarknessSpell = spell;
+        _bleedingDarknessDescription2014 = spell.GuiPresentation.Description;
+        _bleedingDarknessEffect2014 = EffectDescriptionBuilder.Create(spell.EffectDescription).Build();
+        _bleedingDarknessEffect2024 = EffectDescriptionBuilder
+            .Create(spell.EffectDescription)
+            .AddEffectForms(EffectFormBuilder.SummonEffectProxyForm(proxy))
+            .Build();
+
         return spell;
+    }
+
+    private static SpellDefinition _bleedingDarknessSpell;
+    private static string _bleedingDarknessDescription2014;
+    private static EffectDescription _bleedingDarknessEffect2014;
+    private static EffectDescription _bleedingDarknessEffect2024;
+
+    internal static void SwitchBleedingDarkness()
+    {
+        if (_bleedingDarknessSpell == null)
+        {
+            return;
+        }
+
+        var uses2024 = SpellEditionContext.Uses2024;
+
+        _bleedingDarknessSpell.effectDescription = uses2024 ? _bleedingDarknessEffect2024 : _bleedingDarknessEffect2014;
+        _bleedingDarknessSpell.GuiPresentation.description = uses2024
+            ? "Spell/&BleedingDarkness2024Description"
+            : _bleedingDarknessDescription2014;
     }
 
     #endregion
@@ -1454,7 +1492,8 @@ internal static partial class SpellBuilders
         ConditionDefinition conditionLightningArrow)
         : IPhysicalAttackBeforeHitConfirmedOnEnemy, IPhysicalAttackFinishedByMe
     {
-        private const int MainTargetDiceNumber = 3;
+        // 2024: 4d8 on the target, replacing the damage of the attack
+        private static int MainTargetDiceNumber => SpellEditionContext.Uses2024 ? 4 : 3;
 
         public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
             GameLocationBattleManager battleManager,
@@ -1494,6 +1533,15 @@ internal static partial class SpellBuilders
             var effectForm = EffectFormBuilder.DamageForm(DamageTypeLightning, diceNumber, DieType.D8);
 
             effectForm.DamageForm.IgnoreCriticalDoubleDice = true;
+
+            if (SpellEditionContext.Uses2024)
+            {
+                // the target doesn't take any damage from the attack itself
+                actualEffectForms.RemoveAll(x => x.FormType == EffectForm.EffectFormType.Damage);
+                actualEffectForms.Insert(0, effectForm);
+
+                yield break;
+            }
 
             actualEffectForms.Insert(index + 1, effectForm);
         }
@@ -2015,6 +2063,12 @@ internal static partial class SpellBuilders
 
     private static FeatureDefinition BuildSummonSpiritInitiative(string name)
     {
+        // one feature is shared by every summon of the spell, so reuse it when it was already built
+        if (TryGetDefinition<FeatureDefinition>($"Feature{name}Initiative", out var existing))
+        {
+            return existing;
+        }
+
         return FeatureDefinitionBuilder
             .Create($"Feature{name}Initiative")
             .SetGuiPresentationNoContent(true)

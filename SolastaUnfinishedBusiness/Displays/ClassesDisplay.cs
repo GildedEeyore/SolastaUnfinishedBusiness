@@ -467,16 +467,6 @@ internal static class ClassesDisplay
             Tabletop2024Context.SwitchPaladinDivineSmite();
         }
 
-        if (Main.Settings.EnablePaladinSmite2024)
-        {
-            toggle = Main.Settings.EnableSmiteSpells2024;
-            if (UI.Toggle(" + " + Gui.Localize("ModUi/&EnableSmiteSpells2024"), ref toggle, UI.AutoWidth()))
-            {
-                Main.Settings.EnableSmiteSpells2024 = toggle;
-                SmiteSpells2024Context.SwitchSmiteSpells();
-            }
-        }
-
         toggle = Main.Settings.EnablePaladinLayOnHands2024;
         if (UI.Toggle(Gui.Localize("ModUi/&EnablePaladinLayOnHands2024"), ref toggle, UI.AutoWidth()))
         {

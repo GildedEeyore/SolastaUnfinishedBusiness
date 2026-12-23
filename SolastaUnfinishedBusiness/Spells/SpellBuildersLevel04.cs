@@ -2851,4 +2851,130 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Otiluke's Resilient Sphere
+
+    internal static SpellDefinition BuildOtilukesResilientSphere()
+    {
+        const string NAME = "OtilukesResilientSphere";
+
+        // nothing can damage a creature inside the sphere
+        var damageAffinities = new[]
+            {
+                DamageTypeAcid, DamageTypeBludgeoning, DamageTypeCold, DamageTypeFire, DamageTypeForce,
+                DamageTypeLightning, DamageTypeNecrotic, DamageTypePiercing, DamageTypePoison, DamageTypePsychic,
+                DamageTypeRadiant, DamageTypeSlashing, DamageTypeThunder
+            }
+            .Select(damageType => FeatureDefinitionDamageAffinityBuilder
+                .Create($"DamageAffinity{NAME}{damageType}")
+                .SetGuiPresentationNoContent(true)
+                .SetDamageType(damageType)
+                .SetDamageAffinityType(DamageAffinityType.Immunity)
+                .AddToDB())
+            .Cast<FeatureDefinition>()
+            .ToList();
+
+        // a creature inside the sphere can't damage anything outside it
+        var actionAffinity = FeatureDefinitionActionAffinityBuilder
+            .Create($"ActionAffinity{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .SetForbiddenActions(
+                Id.AttackFree, Id.AttackMain, Id.AttackOff, Id.AttackOpportunity, Id.AttackReadied,
+                Id.CastBonus, Id.CastInvocation, Id.CastMain, Id.CastReaction, Id.CastReadied, Id.CastRitual,
+                Id.CastNoCost)
+            .AddToDB();
+
+        // rolling the sphere moves the creature at up to half its Speed
+        var movementAffinity = FeatureDefinitionMovementAffinityBuilder
+            .Create($"MovementAffinity{NAME}")
+            .SetGuiPresentationNoContent(true)
+            .SetBaseSpeedMultiplicativeModifier(0.5f)
+            .AddToDB();
+
+        var condition = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionProtectedFromEnergyCold)
+            .SetConditionType(ConditionType.Neutral)
+            .SetFeatures([.. damageAffinities, actionAffinity, movementAffinity])
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("OtilukesResilientSphere", Resources.OtilukesResilientSphere, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Defense)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    // a willing creature doesn't roll
+                    .SetSavingThrowData(true, AttributeDefinitions.Dexterity, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(condition, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(WallOfForce)
+                    .Build())
+            .AddToDB();
+
+        spell.AddCustomSubFeatures(new FilterTargetingCharacterOtilukesResilientSphere());
+
+        // a Disintegrate spell targeting the sphere destroys it without harming anything inside
+        Disintegrate.AddCustomSubFeatures(new PowerOrSpellFinishedByMeDisintegrateResilientSphere(condition));
+
+        return spell;
+    }
+
+    // Large or smaller creatures only
+    private sealed class FilterTargetingCharacterOtilukesResilientSphere : IFilterTargetingCharacter
+    {
+        public bool EnforceFullSelection => false;
+
+        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
+        {
+            var size = target.RulesetCharacter?.SizeDefinition;
+
+            if (size != CharacterSizeDefinitions.Huge && size != CharacterSizeDefinitions.Gargantuan)
+            {
+                return true;
+            }
+
+            __instance.actionModifier.FailureFlags.Add("Failure/&FailureFlagTargetMustBeLargeOrSmaller");
+
+            return false;
+        }
+    }
+
+    private sealed class PowerOrSpellFinishedByMeDisintegrateResilientSphere(ConditionDefinition condition)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            foreach (var target in action.ActionParams.TargetCharacters)
+            {
+                var rulesetTarget = target.RulesetCharacter;
+
+                if (rulesetTarget != null &&
+                    rulesetTarget.TryGetConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, condition.Name, out var activeCondition))
+                {
+                    rulesetTarget.RemoveCondition(activeCondition);
+                }
+            }
+
+            yield break;
+        }
+    }
+
+    #endregion
 }
