@@ -288,8 +288,8 @@ internal static class SpellsContext
         RegisterSpell(BuildLightningLure(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
         //RegisterSpell(BuildMagicStone(), 0, SpellListDruid, SpellListWarlock, spellListInventorClass);
-        RegisterSpell(BuildMageHand(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard,
-            spellListInventorClass);
+        // Mage Hand is not on any class spell list: the Arcane Trickster is the only one that gets it
+        RegisterSpell(BuildMageHand(), 0);
         RegisterSpell(MindSpike, 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildMinorLifesteal(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildPrimalSavagery(), 0, SpellListDruid);
@@ -585,6 +585,12 @@ internal static class SpellsContext
         if (PsionClass.ModSpellNames.Contains(spellDefinition.Name))
         {
             registeredSpellLists = [.. registeredSpellLists, PsionClass.SpellList];
+        }
+
+        // exclusive to a subclass: settings saved when the spell was on the class lists must not bring it back
+        if (spellDefinition.Name == MageHandName)
+        {
+            return;
         }
 
         for (var i = 0; i < registeredSpellLists.Length; i++)

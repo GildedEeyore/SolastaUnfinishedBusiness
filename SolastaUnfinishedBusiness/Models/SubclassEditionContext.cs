@@ -270,6 +270,16 @@ internal static partial class SubclassEditionContext
 
     private static readonly List<FeatureSwap> FeatureSwaps = [];
 
+    // the level at which a 2024 subclass is chosen and gives its first features
+    private const int SubclassLevel2024 = 3;
+
+    // true for the unlocks of the 2024 features: the settings that move the subclass choice level (and the features
+    // of the subclasses with it) must leave them at level 3 while the 2024 version is active
+    internal static bool IsPinnedTo2024Level(FeatureUnlockByLevel unlock)
+    {
+        return Uses2024 && FeatureSwaps.Any(x => x.Only2024.Contains(unlock) || x.Pinned2024.Contains(unlock));
+    }
+
     private sealed class FeatureSwap(CharacterSubclassDefinition subclass)
     {
         internal CharacterSubclassDefinition Subclass => subclass;
@@ -284,11 +294,21 @@ internal static partial class SubclassEditionContext
         // unlocks that exist in both versions at a different level
         internal readonly List<(FeatureUnlockByLevel Unlock, int Level2014, int Level2024)> Relevel = [];
 
+        // shared unlocks that are granted at level 3 in the 2024 version, whatever the level they have in 2014
+        internal readonly List<FeatureUnlockByLevel> Pinned2024 = [];
+
         // extra work when the version changes
         internal System.Action<bool> Extra;
 
         internal void Apply(bool is2024)
         {
+            // every 2024 subclass starts at level 3: a 2024 feature is never granted at level 1 or 2, whatever
+            // level the 2014 feature it replaces had
+            foreach (var unlock in Only2024.Where(x => x.level < SubclassLevel2024))
+            {
+                unlock.level = SubclassLevel2024;
+            }
+
             Extra?.Invoke(is2024);
 
             subclass.FeatureUnlocks.RemoveAll(x => Only2014.Contains(x) || Only2024.Contains(x));
@@ -641,7 +661,7 @@ internal static partial class SubclassEditionContext
         }
     }
 
-    // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
+    // Moon: 2024 Circle Forms (level 3: Temporary Hit Points, Armor Class and Challenge Rating),
     // Circle of the Moon spells, Moonlight Step (also with a spell slot, with Shared Moonlight) and Lunar Radiance
     // (a toggle) and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
@@ -663,11 +683,23 @@ internal static partial class SubclassEditionContext
                 x.FeatureDefinition.Name.Contains("ElementalForms") ||
                 x.FeatureDefinition.Name.Contains("MonstrousForms")));
 
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
+            // Combat Wild Shape (the form list and the bonus action Wild Shape) stays in the 2024 version, from level 3
+            swap.Pinned2024.AddRange(moon.FeatureUnlocks.Where(x =>
+                x.Level <= 3 && !swap.Only2014.Contains(x) && !swap.Only2024.Contains(x)));
+
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildImprovedCircleForms(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
-            swap.Extra = SubclassEditionDruid.ApplyCircleFormsChallengeRating;
+            swap.Extra = is2024 =>
+            {
+                SubclassEditionDruid.ApplyCircleFormsChallengeRating(is2024);
+
+                foreach (var unlock in swap.Pinned2024)
+                {
+                    unlock.level = is2024 || Main.Settings.EnableDruidToLearnCircleAtLevel3 ? 3 : 2;
+                }
+            };
 
             if (FindSpell("StarryWisp") is { } starryWisp)
             {
@@ -992,7 +1024,12 @@ internal static partial class SubclassEditionContext
             x.FeatureDefinition.Name.Contains("DistractingAmbush") ||
             x.FeatureDefinition.Name.Contains("ArcaneBackslash") ||
             x.FeatureDefinition.Name.Contains("TricksOfTheTrade")));
-        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3));
+
+        // Mage Hand is exclusive to the Arcane Trickster, in both versions
+        var mageHand = new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3);
+
+        swap.Only2014.Add(mageHand);
+        swap.Only2024.Add(mageHand);
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMagicalAmbush(), 9));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildVersatileTrickster(), 13));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildSpellThief(), 17));
@@ -1053,12 +1090,13 @@ internal static partial class SubclassEditionContext
 
             swap.Extra = is2024 => SetSubclassText(sun, is2024, "DomainSun", "DomainLight");
 
+            // the 2024 Light Domain only has the features below: every other 2014 Sun feature goes away, except
+            // Divine Intervention, which is not a domain feature
             swap.Only2014.AddRange(sun.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&
-                (x.FeatureDefinition.Name.Contains("DomainSun") ||
-                 x.FeatureDefinition.Name.Contains("DivineStrike"))));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildRadianceOfTheDawn(), 2));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildWardingFlare(), 2));
+                !x.FeatureDefinition.Name.Contains("DivineIntervention")));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildRadianceOfTheDawn(), 3));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildWardingFlare(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedWardingFlare(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildCoronaOfLight(), 17));
         }
@@ -1078,11 +1116,13 @@ internal static partial class SubclassEditionContext
 
             swap.Extra = is2024 => SetSubclassText(mischief, is2024, "DomainMischief", "DomainTrickery");
 
+            // the 2024 Trickery Domain only has the features below: every other 2014 Mischief feature goes away,
+            // except Divine Intervention, which is not a domain feature
             swap.Only2014.AddRange(mischief.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&
-                x.FeatureDefinition.Name.Contains("DomainMischief")));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildBlessingOfTheTrickster(), 1));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildInvokeDuplicity(), 2));
+                !x.FeatureDefinition.Name.Contains("DivineIntervention")));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildBlessingOfTheTrickster(), 3));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildInvokeDuplicity(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildTransposition(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedDuplicity(), 17));
         }
