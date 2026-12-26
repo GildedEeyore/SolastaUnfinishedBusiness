@@ -62,6 +62,116 @@ namespace SolastaUnfinishedBusiness.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
+        public static byte[] PatronGreatOldOne {
+            get {
+                object obj = ResourceManager.GetObject("PatronGreatOldOne", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SorcerousAberrantSorcery {
+            get {
+                object obj = ResourceManager.GetObject("SorcerousAberrantSorcery", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] SorcerousClockworkSorcery {
+            get {
+                object obj = ResourceManager.GetObject("SorcerousClockworkSorcery", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RoguishPhantom {
+            get {
+                object obj = ResourceManager.GetObject("RoguishPhantom", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RoguishScionOfTheThree {
+            get {
+                object obj = ResourceManager.GetObject("RoguishScionOfTheThree", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RangerBeastMaster {
+            get {
+                object obj = ResourceManager.GetObject("RangerBeastMaster", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] RangerHollowWarden {
+            get {
+                object obj = ResourceManager.GetObject("RangerHollowWarden", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PathOfTheRagingElements {
+            get {
+                object obj = ResourceManager.GetObject("PathOfTheRagingElements", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PathOfTheSpiritualGuardian {
+            get {
+                object obj = ResourceManager.GetObject("PathOfTheSpiritualGuardian", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PathOfTheWorldTree {
+            get {
+                object obj = ResourceManager.GetObject("PathOfTheWorldTree", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        public static byte[] PathOfTheZealot {
+            get {
+                object obj = ResourceManager.GetObject("PathOfTheZealot", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
         public static byte[] PsionVisceraLauncher {
             get {
                 object obj = ResourceManager.GetObject("PsionVisceraLauncher", resourceCulture);

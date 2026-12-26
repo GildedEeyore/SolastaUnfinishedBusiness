@@ -1,0 +1,12 @@
+Feature/&FeatureRangerBeastMasterShareSpellsDescription=When you cast a spell targeting yourself, you can also affect your Primal Companion with the spell if it is within 30 feet of you.
+Feature/&FeatureRangerBeastMasterShareSpellsTitle=Share Spells
+Feature/&FeatureSetRangerBeastMasterExceptionalTrainingDescription=As a Bonus Action, you can command your Primal Companion to take the Dash or Disengage action.
+Feature/&FeatureSetRangerBeastMasterExceptionalTrainingTitle=Exceptional Training
+Feature/&FeatureSetRangerBeastMasterPrimalCompanionDescription=You magically summon a primal beast that draws strength from your bond with nature. Choose a Beast of the Land (a bear or a wolf) or a Beast of the Sky (an eagle). The beast is friendly to you and your allies, obeys your commands and gains your Wisdom modifier to AC, attack rolls and damage rolls. It has 5 + 5 hit points per ranger level.
+Feature/&FeatureSetRangerBeastMasterPrimalCompanionTitle=Primal Companion
+Feature/&SummoningAffinityRangerBeastMasterBestialFuryDescription=From ranger level 11 your Primal Companion attacks twice, and the first time each turn it hits a creature under the effect of your Hunter's Mark spell, it deals extra 1d6 Force damage.
+Feature/&SummoningAffinityRangerBeastMasterBestialFuryTitle=Bestial Fury
+Feedback/&AdditionalDamageBestialFuryFormat=Bestial Fury!
+Feedback/&AdditionalDamageBestialFuryLine={0} deals extra force damage to {1} (+{2})
+Subclass/&RangerBeastMasterDescription=A Beast Master forms a mystical bond with a special animal, drawing on primal magic and a deep connection to the natural world.
+Subclass/&RangerBeastMasterTitle=Beast Master
