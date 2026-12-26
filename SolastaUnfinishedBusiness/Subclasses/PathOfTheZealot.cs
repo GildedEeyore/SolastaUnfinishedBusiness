@@ -81,7 +81,7 @@ public sealed class PathOfTheZealot : AbstractSubclass
             .Create($"Condition{Name}FanaticalFocusUsed")
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            .SetSpecialInterruptions(ConditionInterruption.RageStop)
+            .SetSpecialInterruptions(ExtraConditionInterruption.SourceRageStop)
             .AddToDB();
 
         var featureFanaticalFocus = FeatureDefinitionBuilder

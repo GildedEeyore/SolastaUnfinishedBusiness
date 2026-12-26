@@ -143,7 +143,7 @@ public sealed class PathOfTheWorldTree : AbstractSubclass
             .Create($"Condition{Name}TravelUsed")
             .SetGuiPresentationNoContent(true)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            .SetSpecialInterruptions(ConditionInterruption.RageStop)
+            .SetSpecialInterruptions(ExtraConditionInterruption.SourceRageStop)
             .AddToDB();
 
         var powerTravel = FeatureDefinitionPowerBuilder
