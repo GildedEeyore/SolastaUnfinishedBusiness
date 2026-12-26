@@ -46,7 +46,7 @@ public sealed class RoguishPhantom : AbstractSubclass
         _powerWails = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}WailsFromTheGrave")
             .SetGuiPresentation(Category.Feature, hidden: true)
-            .SetUsesAbilityBonus(ActivationTime.NoCost, RechargeRate.LongRest, AttributeDefinitions.Dexterity)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest, 1, 0)
             .AddCustomSubFeatures(
                 // required as in a feature set
                 ClassHolder.Rogue,
