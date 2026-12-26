@@ -192,12 +192,26 @@ public sealed class RangerHollowWarden : AbstractSubclass
 
         powerPersistentWrath.AddCustomSubFeatures(new ReducedToZeroHpPersistentWrath(powerPersistentWrath));
 
+        // the use can also be restored by expending a level 4+ spell slot
+        var powerPersistentWrathSlot = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}PersistentWrathSlot")
+            .SetGuiPresentation(Category.Feature, Heroism)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddCustomSubFeatures(new RestorePersistentWrath(powerPersistentWrath))
+            .AddToDB();
+
         var featureSetAncientMight = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}AncientMight")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
                 additionalDamageOminous,
                 powerPersistentWrath,
+                powerPersistentWrathSlot,
                 FeatureDefinitionConditionAffinitys.ConditionAffinityExhaustionImmunity)
             .AddToDB();
 
@@ -387,6 +401,51 @@ public sealed class RangerHollowWarden : AbstractSubclass
             ref DamageForm damageForm)
         {
             damageForm.BonusDamage = System.Math.Max(0, WisdomModifier(attacker.RulesetCharacter));
+        }
+    }
+
+    private static int LowestSlotAtLeast4(RulesetCharacter character)
+    {
+        var repertoire = character.GetClassSpellRepertoire(CharacterClassDefinitions.Ranger);
+
+        if (repertoire == null)
+        {
+            return 0;
+        }
+
+        for (var level = 4; level <= 9; level++)
+        {
+            repertoire.GetSlotsNumber(level, out var remaining, out _);
+
+            if (remaining > 0)
+            {
+                return level;
+            }
+        }
+
+        return 0;
+    }
+
+    private sealed class RestorePersistentWrath(FeatureDefinitionPower power)
+        : IValidatePowerUse, IPowerOrSpellFinishedByMe
+    {
+        public bool CanUsePower(RulesetCharacter character, FeatureDefinitionPower featureDefinitionPower)
+        {
+            return LowestSlotAtLeast4(character) > 0 && character.GetRemainingPowerUses(power) == 0;
+        }
+
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var character = action.ActingCharacter.RulesetCharacter;
+            var level = LowestSlotAtLeast4(character);
+
+            if (level == 0)
+            {
+                yield break;
+            }
+
+            character.GetClassSpellRepertoire(CharacterClassDefinitions.Ranger)?.SpendSpellSlot(level);
+            character.UpdateUsageForPower(power, -1);
         }
     }
 

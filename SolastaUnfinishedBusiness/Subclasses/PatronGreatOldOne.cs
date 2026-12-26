@@ -246,6 +246,24 @@ public sealed class PatronGreatOldOne : AbstractSubclass
         return character.GetClassLevel(CharacterClassDefinitions.Warlock);
     }
 
+    // called on RulesetCharacter.IsComponentVerbalValid and IsComponentSomaticValid
+    // Psychic Spells: Warlock Enchantment and Illusion spells can be cast without Verbal or Somatic components
+    internal static void ValidatePsychicSpells(
+        RulesetCharacter caster, SpellDefinition spell, ref bool result, ref string failure)
+    {
+        if (result ||
+            (spell.SchoolOfMagic != SchoolOfMagicDefinitions.SchoolEnchantment.Name &&
+             spell.SchoolOfMagic != SchoolOfMagicDefinitions.SchoolIllusion.Name) ||
+            caster.GetSubclassLevel(CharacterClassDefinitions.Warlock, Name) < 1 ||
+            caster.GetClassSpellRepertoire(CharacterClassDefinitions.Warlock)?.HasKnowledgeOfSpell(spell) != true)
+        {
+            return;
+        }
+
+        result = true;
+        failure = string.Empty;
+    }
+
     private static bool IsWarlockSpell(RulesetEffect effect)
     {
         return effect is RulesetEffectSpell { SpellRepertoire.SpellCastingClass: { } klass } &&

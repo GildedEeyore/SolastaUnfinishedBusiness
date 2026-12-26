@@ -8,6 +8,7 @@ using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Properties;
+using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
@@ -36,10 +37,38 @@ public sealed class RangerBeastMaster : AbstractSubclass
 
         // Exceptional Training (Tier 2: Dash and Disengage)
 
+        // the Force damage option is a toggle power that makes the companion's attacks deal Force damage
+
+        var conditionForceStrikes = ConditionDefinitionBuilder
+            .Create($"Condition{Name}ForceStrikes")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDivineFavor)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionBuilder
+                    .Create($"Feature{Name}ForceStrikesEffect")
+                    .SetGuiPresentationNoContent(true)
+                    .AddCustomSubFeatures(new ModifyWeaponAttackModeForce())
+                    .AddToDB())
+            .AddToDB();
+
+        var powerForceStrikes = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}ForceStrikes")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.MagicWeapon)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddCustomSubFeatures(
+                new ValidatorsValidatePowerUse(c => FindCompanion(c) != null),
+                new PowerOrSpellFinishedByMeForceStrikes(conditionForceStrikes))
+            .AddToDB();
+
         var featureSetExceptionalTraining = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ExceptionalTraining")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(RangerWildMaster.FeatureSetAdvancedTraining)
+            .AddFeatureSet(RangerWildMaster.FeatureSetAdvancedTraining, powerForceStrikes)
             .AddToDB();
 
         // LEVEL 11
@@ -103,6 +132,74 @@ public sealed class RangerBeastMaster : AbstractSubclass
     // ReSharper disable once UnassignedGetOnlyAutoProperty
     internal override DeityDefinition DeityDefinition { get; }
 
+    private static GameLocationCharacter FindCompanion(RulesetCharacter ranger)
+    {
+        var locationCharacterService = ServiceRepository.GetService<IGameLocationCharacterService>();
+
+        return locationCharacterService.PartyCharacters
+            .Union(locationCharacterService.GuestCharacters)
+            .FirstOrDefault(x =>
+                x.RulesetCharacter is RulesetCharacterMonster
+                {
+                    IsDeadOrDyingOrUnconscious: false, MonsterDefinition: { } monster
+                } &&
+                monster.CreatureTags.Contains(RangerWildMaster.CompanionTag) &&
+                x.RulesetCharacter.GetMySummoner()?.Guid == ranger.Guid);
+    }
+
+    // turns the Force damage of the companion on and off
+    private sealed class PowerOrSpellFinishedByMeForceStrikes(ConditionDefinition condition)
+        : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var rulesetRanger = action.ActingCharacter.RulesetCharacter;
+            var companion = FindCompanion(rulesetRanger)?.RulesetCharacter;
+
+            if (companion == null)
+            {
+                yield break;
+            }
+
+            if (companion.HasConditionOfType(condition.Name))
+            {
+                companion.RemoveAllConditionsOfType(condition.Name);
+
+                yield break;
+            }
+
+            companion.InflictCondition(
+                condition.Name,
+                DurationType.Permanent,
+                0,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetRanger.Guid,
+                rulesetRanger.CurrentFaction.Name,
+                1,
+                condition.Name,
+                0,
+                0,
+                0);
+        }
+    }
+
+    private sealed class ModifyWeaponAttackModeForce : IModifyWeaponAttackMode
+    {
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem weapon,
+            bool canAddAbilityDamageBonus)
+        {
+            foreach (var form in attackMode.EffectDescription.EffectForms
+                         .Where(x => x.FormType == EffectForm.EffectFormType.Damage))
+            {
+                form.DamageForm.DamageType = DamageTypeForce;
+            }
+        }
+    }
+
     private sealed class MagicEffectFinishedByMeShareSpells : IMagicEffectFinishedByMe
     {
         public IEnumerator OnMagicEffectFinishedByMe(
@@ -122,17 +219,12 @@ public sealed class RangerBeastMaster : AbstractSubclass
                 yield break;
             }
 
-            var locationCharacterService = ServiceRepository.GetService<IGameLocationCharacterService>();
-            var companion = locationCharacterService.PartyCharacters
-                .Union(locationCharacterService.GuestCharacters)
-                .FirstOrDefault(x =>
-                    x.RulesetCharacter is RulesetCharacterMonster
-                    {
-                        IsDeadOrDyingOrUnconscious: false, MonsterDefinition: { } monster
-                    } &&
-                    monster.CreatureTags.Contains(RangerWildMaster.CompanionTag) &&
-                    x.RulesetCharacter.GetMySummoner()?.Guid == attacker.Guid &&
-                    attacker.IsWithinRange(x, 6));
+            var companion = FindCompanion(attacker.RulesetCharacter);
+
+            if (companion != null && !attacker.IsWithinRange(companion, 6))
+            {
+                companion = null;
+            }
 
             if (companion == null)
             {
