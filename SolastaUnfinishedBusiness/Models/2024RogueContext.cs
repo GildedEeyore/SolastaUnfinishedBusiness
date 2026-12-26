@@ -91,6 +91,7 @@ public static partial class Tabletop2024Context
 
     // Swashbuckler options of Cunning Strike (Panache and Dashing Strikes)
     internal static FeatureDefinitionPower PowerCunningStrikeGoad;
+    internal static FeatureDefinitionPower PowerCunningStrikeTerrify;
     internal static FeatureDefinitionPower PowerCunningStrikeAwe;
     internal static FeatureDefinitionPower PowerCunningStrikeInvigorate;
     internal static FeatureDefinitionPower PowerCunningStrikeParryingStance;
@@ -388,6 +389,32 @@ public static partial class Tabletop2024Context
             .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
             .AddToDB();
 
+        // Terrify (Scion of the Three, Strike Fear): the target is Frightened for 1 minute and repeats the save at the
+        // end of each of its turns
+
+        PowerCunningStrikeTerrify = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Cunning}Terrify")
+            .SetGuiPresentation(Category.Feature, Sprites.GetSprite("PowerCunningStrikeAwe", Resources.PowerAwe, 128))
+            .SetSharedPool(ActivationTime.NoCost, powerPool)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 6, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
+                        EffectDifficultyClassComputation.AbilityScoreAndProficiency, AttributeDefinitions.Dexterity, 8)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .SetConditionForm(ConditionDefinitions.ConditionFrightened,
+                                ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .Build())
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, PowerUsesSneakDiceTooltipModifier.Instance)
+            .AddToDB();
+
         // Awe: the effect is applied after the attack, to every enemy within 30 feet
 
         PowerCunningStrikeAwe = FeatureDefinitionPowerSharedPoolBuilder
@@ -468,7 +495,7 @@ public static partial class Tabletop2024Context
         PowerBundle.RegisterPowerBundle(powerPool, true,
             powerDisarm, powerPoison, powerTrip, powerWithdraw, powerDaze, powerKnockOut, powerObscure,
             PowerCunningStrikeGoad, PowerCunningStrikeAwe, PowerCunningStrikeInvigorate,
-            PowerCunningStrikeParryingStance);
+            PowerCunningStrikeParryingStance, PowerCunningStrikeTerrify);
 
         var actionAffinityToggle = FeatureDefinitionActionAffinityBuilder
             .Create(ActionAffinitySorcererMetamagicToggle, "ActionAffinityCunningStrikeToggle")
