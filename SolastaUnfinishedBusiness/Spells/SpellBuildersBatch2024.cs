@@ -10,7 +10,9 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Classes;
+using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
+using SolastaUnfinishedBusiness.Properties;
 using UnityEngine.AddressableAssets;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
@@ -64,7 +66,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(HuntersMark, NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(HuntersMark))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Hex, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEnchantment)
             .SetSpellLevel(1)
             .SetCastingTime(ActivationTime.BonusAction)
@@ -98,7 +100,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(Entangle))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.PlantGrowth, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
             .SetSpellLevel(3)
             .SetCastingTime(ActivationTime.Action)
@@ -130,7 +132,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(ConeOfCold))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.ConjureBarrage, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
             .SetSpellLevel(3)
             .SetCastingTime(ActivationTime.Action)
@@ -177,7 +179,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(Blur))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Blink, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
             .SetSpellLevel(3)
             .SetCastingTime(ActivationTime.Action)
@@ -254,7 +256,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(ProtectionFromEnergy))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.AntilifeShell, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
             .SetSpellLevel(5)
             .SetCastingTime(ActivationTime.Action)
@@ -324,7 +326,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(WallOfForce))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Forcecage, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
             .SetSpellLevel(7)
             .SetCastingTime(ActivationTime.Action)
@@ -362,7 +364,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(Stoneskin))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.FleshToStone, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolTransmutation)
             .SetSpellLevel(6)
             .SetCastingTime(ActivationTime.Action)
@@ -400,7 +402,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(Banishment))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.Imprisonment, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolAbjuration)
             .SetSpellLevel(9)
             .SetCastingTime(ActivationTime.Minute1)
@@ -434,7 +436,7 @@ internal static partial class SpellBuilders
         string name,
         int level,
         SchoolOfMagicDefinition school,
-        BaseDefinition spriteSource,
+        byte[] icon,
         SpellDefinition particles,
         bool blocking,
         int length,
@@ -464,7 +466,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(name)
-            .SetGuiPresentation(Category.Spell, SpriteOf(spriteSource))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(name, icon, 128))
             .SetSchoolOfMagic(school)
             .SetSpellLevel(level)
             .SetCastingTime(ActivationTime.Action)
@@ -499,7 +501,7 @@ internal static partial class SpellBuilders
         }
 
         return BuildWall(
-            "PrismaticWall", 9, SchoolOfMagicDefinitions.SchoolAbjuration, PrismaticSpray, PrismaticSpray, true, 20,
+            "PrismaticWall", 9, SchoolOfMagicDefinitions.SchoolAbjuration, Resources.PrismaticWall, PrismaticSpray, true, 20,
             Layer(DamageTypeFire), Layer(DamageTypeAcid), Layer(DamageTypeLightning), Layer(DamageTypePoison),
             Layer(DamageTypeCold));
     }
@@ -507,7 +509,7 @@ internal static partial class SpellBuilders
     internal static SpellDefinition BuildTsunami()
     {
         var spell = BuildWall(
-            "Tsunami", 8, SchoolOfMagicDefinitions.SchoolConjuration, SleetStorm, SleetStorm, false, 20,
+            "Tsunami", 8, SchoolOfMagicDefinitions.SchoolConjuration, Resources.Tsunami, SleetStorm, false, 20,
             EffectFormBuilder
                 .Create()
                 .HasSavingThrow(EffectSavingThrowType.HalfDamage)
@@ -534,7 +536,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(SleetStorm))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.StormOfVengeance, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
             .SetSpellLevel(9)
             .SetCastingTime(ActivationTime.Action)
@@ -595,7 +597,7 @@ internal static partial class SpellBuilders
 
         return SpellDefinitionBuilder
             .Create(NAME)
-            .SetGuiPresentation(Category.Spell, SpriteOf(Guidance))
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.MomentOfPrescience, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
             .SetSpellLevel(8)
             .SetCastingTime(ActivationTime.Action)
@@ -688,7 +690,7 @@ internal static partial class SpellBuilders
     {
         const string NAME = BigbysHandName;
 
-        var sprite = SpriteOf(ConjureElemental);
+        var sprite = Sprites.GetSprite(NAME, Resources.BigbysHand, 128);
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
         var attackBase = GetSummonSpiritBaseAttack(Monster("Golem_Clay"), "Attack_Golem_Clay_Slam");
         var sizeLarge = GetDefinition<CharacterSizeDefinition>("Large");
@@ -862,7 +864,7 @@ internal static partial class SpellBuilders
     {
         const string NAME = "SummonConstruct";
 
-        var sprite = SpriteOf(ConjureElemental);
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonConstruct, 128);
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
 
         var featureHeatedBody = FeatureDefinitionBuilder
@@ -950,7 +952,7 @@ internal static partial class SpellBuilders
     {
         const string NAME = "SummonAberration";
 
-        var sprite = SpriteOf(ConjureElemental);
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonAberration, 128);
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
 
         var commonFeatures = new[]
@@ -1017,7 +1019,7 @@ internal static partial class SpellBuilders
     {
         const string NAME = "SummonFiend";
 
-        var sprite = SpriteOf(ConjureElemental);
+        var sprite = Sprites.GetSprite(NAME, Resources.SummonFiend, 128);
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
 
         var commonFeatures = new[]
