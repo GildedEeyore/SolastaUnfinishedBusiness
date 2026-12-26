@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
+using SolastaUnfinishedBusiness.Classes;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
@@ -199,8 +200,7 @@ public sealed class PatronGreatOldOne : AbstractSubclass
 
         PowerBundle.RegisterPowerBundle(powerHex, true, hexPowers);
 
-        // Thought Shield (Tier 2: the resistance only; the damage returned to the attacker needs the amount of
-        // damage received, which the game only passes to weapon attack hooks)
+        // Thought Shield (Tier 2: the damage returned is half the roll, which is what you take with the Resistance)
 
         var featureThoughtShield = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}ThoughtShield")
@@ -262,6 +262,44 @@ public sealed class PatronGreatOldOne : AbstractSubclass
 
         result = true;
         failure = string.Empty;
+    }
+
+    private static bool _reflecting;
+
+    // called on RulesetActor.InflictDamage before the damage is reduced. Thought Shield gives Resistance to Psychic
+    // damage, so the creature takes the damage you would take, half of the roll
+    internal static void OnInflictDamageThoughtShield(
+        RulesetImplementationDefinitions.ApplyFormsParams formsParams, int rolledDamage, string damageType)
+    {
+        if (_reflecting ||
+            damageType != DamageTypePsychic ||
+            formsParams.targetCharacter is not RulesetCharacter { IsDeadOrDyingOrUnconscious: false } target ||
+            formsParams.sourceCharacter is not { } source ||
+            source == target ||
+            target.GetSubclassLevel(CharacterClassDefinitions.Warlock, Name) < 10)
+        {
+            return;
+        }
+
+        var amount = rolledDamage / 2;
+        var attacker = GameLocationCharacter.GetFromActor(source);
+        var defender = GameLocationCharacter.GetFromActor(target);
+
+        if (amount <= 0 || attacker == null || defender == null)
+        {
+            return;
+        }
+
+        _reflecting = true;
+
+        try
+        {
+            PsionDisciplines.InflictDamage(defender, attacker, amount, DamageTypePsychic);
+        }
+        finally
+        {
+            _reflecting = false;
+        }
     }
 
     private static bool IsWarlockSpell(RulesetEffect effect)

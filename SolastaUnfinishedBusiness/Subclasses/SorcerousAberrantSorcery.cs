@@ -172,7 +172,36 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
             .SetDurationData(DurationType.Instantaneous)
             .Build();
 
-        var implosionBehavior = new WarpingImplosionBehavior();
+        // the blast and the pull are a hidden power used on the enemies next to the space you left, which is the
+        // point they are pulled towards
+        var powerImplosionBlast = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}WarpingImplosionBlast")
+            .SetGuiPresentation(Category.Feature, DimensionDoor, hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.AtWill)
+            .SetExplicitAbilityScore(AttributeDefinitions.Charisma)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 30, TargetType.Individuals, 20)
+                    .SetSavingThrowData(false, AttributeDefinitions.Strength, true,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypeForce, 3, DieType.D10)
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetMotionForm(MotionForm.MotionType.DragToOrigin, 6)
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .Build())
+                    .SetParticleEffectParameters(Shatter)
+                    .Build())
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden, ForcePushOrDragFromEffectPoint.Marker)
+            .AddToDB();
+
+        var implosionBehavior = new WarpingImplosionBehavior(powerImplosionBlast);
 
         var powerImplosion = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}WarpingImplosion")
@@ -195,7 +224,7 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
         var featureSetImplosion = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}WarpingImplosion")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(powerImplosion, powerImplosionRestore)
+            .AddFeatureSet(powerImplosion, powerImplosionRestore, powerImplosionBlast)
             .AddToDB();
 
         // MAIN
@@ -266,7 +295,8 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
         }
     }
 
-    private sealed class WarpingImplosionBehavior : IPowerOrSpellInitiatedByMe, IPowerOrSpellFinishedByMe
+    private sealed class WarpingImplosionBehavior(FeatureDefinitionPower powerBlast)
+        : IPowerOrSpellInitiatedByMe, IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
@@ -287,34 +317,30 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
 
             Origins.Remove(attacker.Guid);
 
-            var saveDc = 8 + rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.ProficiencyBonus) +
-                         AttributeDefinitions.ComputeAbilityScoreModifier(
-                             rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.Charisma));
+            var targets = Gui.Battle.AllContenders
+                .Where(x => x.IsOppositeSide(attacker.Side) &&
+                            x.RulesetActor is { IsDeadOrDyingOrUnconscious: false } &&
+                            int3.Distance(x.LocationPosition, origin) <= 6)
+                .ToArray();
 
-            foreach (var enemy in Gui.Battle.AllContenders
-                         .Where(x => x.IsOppositeSide(attacker.Side) &&
-                                     x.RulesetActor is { IsDeadOrDyingOrUnconscious: false } &&
-                                     int3.Distance(x.LocationPosition, origin) <= 6)
-                         .ToList())
+            if (targets.Length == 0)
             {
-                var damage = 0;
-
-                for (var i = 0; i < 3; i++)
-                {
-                    damage += rulesetAttacker.RollDie(
-                        DieType.D10, RollContext.AttackDamageValueRoll, false, AdvantageType.None, out _, out _);
-                }
-
-                var outcome = enemy.RulesetActor.MakeSimpleSavingThrow(
-                    AttributeDefinitions.Strength, saveDc, action.ActionParams.RulesetEffect.SourceDefinition);
-
-                if (outcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
-                {
-                    damage /= 2;
-                }
-
-                PsionDisciplines.InflictDamage(attacker, enemy, damage, DamageTypeForce);
+                yield break;
             }
+
+            var implementationService = ServiceRepository.GetService<IRulesetImplementationService>();
+            var usablePower = PowerProvider.Get(powerBlast, rulesetAttacker);
+            var actionParams = new CharacterActionParams(attacker, ActionDefinitions.Id.SpendPower)
+            {
+                StringParameter = powerBlast.Name,
+                RulesetEffect = implementationService.InstantiateEffectPower(rulesetAttacker, usablePower, false),
+                UsablePower = usablePower,
+                targetCharacters = [.. targets]
+            };
+
+            actionParams.Positions.Add(origin);
+
+            ServiceRepository.GetService<IGameLocationActionService>().ExecuteInstantSingleAction(actionParams);
         }
     }
 }
