@@ -4,6 +4,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -80,8 +81,8 @@ public sealed class PatronGreatOldOne : AbstractSubclass
 
         // LEVEL 06
 
-        // Clairvoyant Combatant (Tier 2: a separate Bonus Action that works on any creature you can see, and it
-        // is regained on a Short Rest instead of with a Pact Magic spell slot)
+        // Clairvoyant Combatant (Tier 2: used automatically when you form the bond with Awakened Mind, and it is
+        // only regained on a Short Rest, not with a Pact Magic spell slot)
 
         _conditionClairvoyant = ConditionDefinitionBuilder
             .Create($"Condition{Name}ClairvoyantCombatant")
@@ -102,7 +103,7 @@ public sealed class PatronGreatOldOne : AbstractSubclass
         _powerClairvoyantCombatant = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}ClairvoyantCombatant")
             .SetGuiPresentation(Category.Feature, Bane)
-            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.ShortRest)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.ShortRest)
             .SetExplicitAbilityScore(AttributeDefinitions.Charisma)
             .SetEffectDescription(
                 EffectDescriptionBuilder
@@ -122,7 +123,10 @@ public sealed class PatronGreatOldOne : AbstractSubclass
             .AddToDB();
 
         _powerClairvoyantCombatant.AddCustomSubFeatures(
-            new ModifyEffectDescriptionAwakenedMind(_powerClairvoyantCombatant));
+            new ModifyEffectDescriptionAwakenedMind(_powerClairvoyantCombatant),
+            ModifyPowerVisibility.Hidden);
+
+        powerAwakenedMind.AddCustomSubFeatures(new PowerOrSpellFinishedByMeAwakenedMind());
 
         // LEVEL 10
 
@@ -309,6 +313,32 @@ public sealed class PatronGreatOldOne : AbstractSubclass
     }
 
     // the connection and the duration of Clairvoyant Combatant last a number of minutes equal to the Warlock level
+    private sealed class PowerOrSpellFinishedByMeAwakenedMind : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var attacker = action.ActingCharacter;
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var target = action.ActionParams.TargetCharacters.FirstOrDefault();
+
+            if (target == null ||
+                !target.IsOppositeSide(attacker.Side) ||
+                rulesetAttacker.GetSubclassLevel(CharacterClassDefinitions.Warlock, Name) < 6)
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(_powerClairvoyantCombatant, rulesetAttacker);
+
+            if (rulesetAttacker.GetRemainingUsesOfPower(usablePower) <= 0)
+            {
+                yield break;
+            }
+
+            attacker.MyExecuteActionPowerNoCost(usablePower, target);
+        }
+    }
+
     private sealed class ModifyEffectDescriptionAwakenedMind(FeatureDefinitionPower power) : IModifyEffectDescription
     {
         public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
