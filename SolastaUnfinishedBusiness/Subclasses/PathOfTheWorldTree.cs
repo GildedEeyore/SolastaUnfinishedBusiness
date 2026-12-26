@@ -69,21 +69,21 @@ public sealed class PathOfTheWorldTree : AbstractSubclass
 
         // LEVEL 06
 
-        // Branches of the Tree (Tier 2: a Bonus Action on your turn instead of a Reaction at the start of a turn,
-        // the target is pulled next to you and can't move for the rest of the turn)
+        // Branches of the Tree (Tier 1/2: a Reaction used automatically when an enemy within 30 feet starts its turn
+        // while you rage, the target is pulled next to you and can't move for the rest of the turn)
 
         var conditionBranches = ConditionDefinitionBuilder
             .Create($"Condition{Name}BranchesOfTheTree")
             .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionRestrained)
             .SetConditionType(ConditionType.Detrimental)
-            .SetSpecialDuration(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
+            .SetSpecialDuration(DurationType.Round, 1, TurnOccurenceType.EndOfTurn)
             .SetFeatures(FeatureDefinitionMovementAffinitys.MovementAffinityConditionRestrained)
             .AddToDB();
 
         var powerBranches = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}BranchesOfTheTree")
             .SetGuiPresentation(Category.Feature, Entangle)
-            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetUsesFixed(ActivationTime.NoCost)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
@@ -91,7 +91,7 @@ public sealed class PathOfTheWorldTree : AbstractSubclass
                     .SetSavingThrowData(false, AttributeDefinitions.Strength, true,
                         EffectDifficultyClassComputation.AbilityScoreAndProficiency,
                         AttributeDefinitions.Strength, 8)
-                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
+                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfTurn)
                     .SetEffectForms(
                         EffectFormBuilder
                             .Create()
@@ -105,8 +105,10 @@ public sealed class PathOfTheWorldTree : AbstractSubclass
                             .Build())
                     .SetParticleEffectParameters(Entangle)
                     .Build())
-            .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
             .AddToDB();
+
+        powerBranches.AddCustomSubFeatures(new OtherTurnStartedBranches(powerBranches));
 
         // LEVEL 10
 
@@ -218,6 +220,30 @@ public sealed class PathOfTheWorldTree : AbstractSubclass
                ValidatorsWeapon.IsMelee(item) &&
                (item.WeaponDescription.WeaponTags.Contains(TagsDefinitions.WeaponTagHeavy) ||
                 item.WeaponDescription.WeaponTags.Contains(TagsDefinitions.WeaponTagVersatile));
+    }
+
+    private sealed class OtherTurnStartedBranches(FeatureDefinitionPower power) : IOtherCharacterTurnStartedListener
+    {
+        public void OnOtherCharacterTurnStarted(GameLocationCharacter owner, GameLocationCharacter starter)
+        {
+            var rulesetOwner = owner.RulesetCharacter;
+
+            if (rulesetOwner is not { IsDeadOrDyingOrUnconscious: false } ||
+                starter.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } ||
+                !rulesetOwner.HasConditionOfTypeOrSubType(ConditionRaging) ||
+                !starter.IsOppositeSide(owner.Side) ||
+                !owner.CanReact() ||
+                !owner.IsWithinRange(starter, 6) ||
+                !owner.CanPerceiveTarget(starter))
+            {
+                return;
+            }
+
+            var usablePower = PowerProvider.Get(power, rulesetOwner);
+
+            owner.SpendActionType(ActionDefinitions.ActionType.Reaction);
+            owner.MyExecuteActionPowerNoCost(usablePower, starter);
+        }
     }
 
     private sealed class ExtraMastery(MasteryProperty mastery) : IExtraWeaponMasteryProvider

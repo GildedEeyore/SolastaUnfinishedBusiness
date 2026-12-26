@@ -1,4 +1,4 @@
-Condition/&ConditionPathOfTheWorldTreeBranchesOfTheTreeDescription=Spectral branches of the World Tree hold you in place. Your Speed is 0 until the end of the barbarian's turn.
+Condition/&ConditionPathOfTheWorldTreeBranchesOfTheTreeDescription=Spectral branches of the World Tree hold you in place. Your Speed is 0 until the end of its turn.
 Condition/&ConditionPathOfTheWorldTreeBranchesOfTheTreeTitle=Branches of the Tree
 Feature/&FeatureSetPathOfTheWorldTreeBatteringRootsDescription=During your turn, your reach is 10 feet greater with any Melee weapon that has the Heavy or Versatile property. When you hit with such a weapon on your turn, you can activate the Push or Topple mastery property in addition to a different mastery property you're using with that weapon. Choose Push or Topple when you learn this feature.
 Feature/&FeatureSetPathOfTheWorldTreeBatteringRootsTitle=Battering Roots
@@ -10,7 +10,7 @@ Feature/&FeaturePathOfTheWorldTreeBatteringRootsPushDescription=When you hit wit
 Feature/&FeaturePathOfTheWorldTreeBatteringRootsPushTitle=Battering Roots (Push)
 Feature/&FeaturePathOfTheWorldTreeBatteringRootsToppleDescription=When you hit with a Heavy or Versatile Melee weapon on your turn, you can activate the Topple mastery property in addition to a different mastery property you're using with that weapon.
 Feature/&FeaturePathOfTheWorldTreeBatteringRootsToppleTitle=Battering Roots (Topple)
-Feature/&PowerPathOfTheWorldTreeBranchesOfTheTreeDescription=Summon spectral branches of the World Tree around a creature within 30 feet. The target must succeed on a Strength saving throw (DC 8 plus your Strength modifier and Proficiency Bonus) or be pulled next to you. Its Speed is 0 until the end of your turn.
+Feature/&PowerPathOfTheWorldTreeBranchesOfTheTreeDescription=While you rage, you use your Reaction when an enemy you can see within 30 feet starts its turn to summon spectral branches of the World Tree around it. The target must succeed on a Strength saving throw (DC 8 plus your Strength modifier and Proficiency Bonus) or be pulled next to you. Its Speed is 0 until the end of its turn.
 Feature/&PowerPathOfTheWorldTreeBranchesOfTheTreeTitle=Branches of the Tree
 Feature/&PowerPathOfTheWorldTreeLifeGivingForceDescription=Choose another creature within 10 feet of yourself to gain temporary Hit Points equal to a number of d6s equal to your Rage Damage bonus.
 Feature/&PowerPathOfTheWorldTreeLifeGivingForceTitle=Life-Giving Force

@@ -17,6 +17,11 @@ public interface ICharacterTurnStartListener
     void OnCharacterTurnStarted(GameLocationCharacter locationCharacter);
 }
 
+public interface IOtherCharacterTurnStartedListener
+{
+    void OnOtherCharacterTurnStarted(GameLocationCharacter owner, GameLocationCharacter starter);
+}
+
 public interface IOtherCharacterTurnEndedListener
 {
     void OnOtherCharacterTurnEnded(GameLocationCharacter owner, GameLocationCharacter ender);
@@ -113,6 +118,25 @@ public static class CharacterBattleListenersPatch
         foreach (var listener in rulesetCharacter.GetSubFeaturesByType<ICharacterTurnStartListener>())
         {
             listener.OnCharacterTurnStarted(locationCharacter);
+        }
+
+        // notifies the other contenders that this character starts its turn
+        if (Gui.Battle == null)
+        {
+            return;
+        }
+
+        foreach (var other in Gui.Battle.AllContenders.Where(x => x != locationCharacter).ToList())
+        {
+            if (other.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetOther)
+            {
+                continue;
+            }
+
+            foreach (var listener in rulesetOther.GetSubFeaturesByType<IOtherCharacterTurnStartedListener>())
+            {
+                listener.OnOtherCharacterTurnStarted(other, locationCharacter);
+            }
         }
     }
 

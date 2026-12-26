@@ -179,27 +179,20 @@ public sealed class PathOfTheZealot : AbstractSubclass
             .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
             .AddToDB();
 
-        // Revivification, as a Bonus Action instead of a Reaction
+        // Revivification: a Reaction that spends a Rage use when a creature within 30 feet would drop to 0 hit points
         var powerRevivification = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}Revivification")
             .SetGuiPresentation(Category.Feature, Revivify)
-            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.RagePoints)
+            .SetUsesFixed(ActivationTime.Reaction, RechargeRate.RagePoints)
+            .SetShowCasting(false)
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetTargetingData(Side.Ally, RangeType.Distance, 6, TargetType.IndividualsUnique)
-                    .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .SetHealingForm(HealingComputation.Dice, 1, DieType.D1, 0, false,
-                                HealingCap.MaximumHitPoints)
-                            .Build())
-                    .SetParticleEffectParameters(Revivify)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
                     .Build())
             .AddCustomSubFeatures(
-                new ValidatorsValidatePowerUse(c => c.HasConditionOfType(conditionRageOfTheGods)),
-                new ModifyEffectDescriptionRevivification(),
-                new FilterTargetingCharacterRevivification())
+                ModifyPowerVisibility.Hidden,
+                new OnAllyReducedToZeroHpRevivification(conditionRageOfTheGods))
             .AddToDB();
 
         var featureSetRageOfTheGods = FeatureDefinitionFeatureSetBuilder
@@ -331,39 +324,47 @@ public sealed class PathOfTheZealot : AbstractSubclass
     }
 
     // Revivification sets the Hit Points of a creature at 0 to the Barbarian level
-    private sealed class ModifyEffectDescriptionRevivification : IModifyEffectDescription
+    private sealed class OnAllyReducedToZeroHpRevivification(ConditionDefinition conditionRageOfTheGods)
+        : IOnAllyReducedToZeroHp
     {
-        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        public IEnumerator HandleAllyReducedToZeroHp(
+            GameLocationCharacter attacker,
+            GameLocationCharacter downedCreature,
+            GameLocationCharacter owner)
         {
-            return definition.Name == $"Power{Name}Revivification";
-        }
+            var rulesetOwner = owner.RulesetCharacter;
+            var power = GetDefinition<FeatureDefinitionPower>($"Power{Name}Revivification");
 
-        public EffectDescription GetEffectDescription(
-            BaseDefinition definition,
-            EffectDescription effectDescription,
-            RulesetCharacter character,
-            RulesetEffect rulesetEffect)
-        {
-            effectDescription.EffectForms[0].HealingForm.BonusHealing = RageHelpers.BarbarianLevel(character);
-
-            return effectDescription;
-        }
-    }
-
-    private sealed class FilterTargetingCharacterRevivification : IFilterTargetingCharacter
-    {
-        public bool EnforceFullSelection => false;
-
-        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
-        {
-            var valid = target.RulesetCharacter is { CurrentHitPoints: <= 0 };
-
-            if (!valid)
+            if (rulesetOwner is not { IsDeadOrDyingOrUnconscious: false } ||
+                !rulesetOwner.HasConditionOfType(conditionRageOfTheGods) ||
+                downedCreature.RulesetCharacter is not { IsDead: false } ||
+                !owner.CanReact() ||
+                !owner.IsWithinRange(downedCreature, 6) ||
+                !owner.CanPerceiveTarget(downedCreature))
             {
-                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeUnconsciousOrDying");
+                yield break;
             }
 
-            return valid;
+            var usablePower = PowerProvider.Get(power, rulesetOwner);
+
+            if (rulesetOwner.GetRemainingUsesOfPower(usablePower) <= 0)
+            {
+                yield break;
+            }
+
+            yield return owner.MyReactToSpendPower(
+                usablePower,
+                owner,
+                "Revivification",
+                "SpendPowerRevivificationDescription".Formatted(Category.Reaction, downedCreature.Name),
+                ReactionValidated);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                downedCreature.MyExecuteActionStabilizeAndStandUp(RageHelpers.BarbarianLevel(rulesetOwner));
+            }
         }
     }
 }

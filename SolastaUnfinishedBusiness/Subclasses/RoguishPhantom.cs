@@ -315,11 +315,14 @@ public sealed class RoguishPhantom : AbstractSubclass
 
             if (character is not { IsDeadOrDyingOrUnconscious: false } ||
                 RogueLevel(character) < 9 ||
+                !ally.CanReact() ||
                 int3.Distance(ally.LocationPosition, downedCreature.LocationPosition) > 6)
             {
                 yield break;
             }
 
+            // gaining a soul trinket is a Reaction
+            ally.SpendActionType(ActionDefinitions.ActionType.Reaction);
             GainTrinket(character);
         }
 
