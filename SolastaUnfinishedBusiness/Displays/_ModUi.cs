@@ -31,6 +31,7 @@ internal static class ModUi
 
     internal static readonly HashSet<string> TabletopDefinitionNames =
     [
+        "RoguishPhantom",
         "RoguishScionOfTheThree",
         "RangerBeastMaster",
         "RangerHollowWarden",
