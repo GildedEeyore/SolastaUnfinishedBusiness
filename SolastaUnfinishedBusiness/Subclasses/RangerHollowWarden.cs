@@ -178,6 +178,9 @@ public sealed class RangerHollowWarden : AbstractSubclass
             .AddCustomSubFeatures(ClassHolder.Ranger, new ModifyAdditionalDamageWisdom())
             .AddToDB();
 
+        // the extra damage is of the type of the attack
+        additionalDamageOminous.additionalDamageType = AdditionalDamageType.SameAsBaseDamage;
+
         // Persistent Wrath
 
         var powerPersistentWrath = FeatureDefinitionPowerBuilder

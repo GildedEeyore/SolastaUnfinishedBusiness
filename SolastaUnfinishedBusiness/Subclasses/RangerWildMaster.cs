@@ -36,7 +36,15 @@ public sealed class RangerWildMaster : AbstractSubclass
         .SetModifier(AttributeModifierOperation.AddConditionAmount, AttributeDefinitions.HitPoints)
         .AddToDB();
 
-    public RangerWildMaster()
+    // the Beast Companion pieces are built once, when the type is first used, and shared with the Beast Master
+    internal static FeatureDefinitionFeatureSet FeatureSetBeastCompanion;
+    internal static FeatureDefinitionFeatureSet FeatureSetAdvancedTraining;
+    internal static FeatureDefinitionSummoningAffinity SummoningAffinityTrueExpertise;
+    internal static FeatureDefinitionPower PowerKillCommand;
+    internal static FeatureDefinitionPower PowerBeastCompanionPoolBundle;
+    internal const string CompanionTag = BeastCompanionTag;
+
+    static RangerWildMaster()
     {
         // Advanced Training
 
@@ -164,10 +172,12 @@ public sealed class RangerWildMaster : AbstractSubclass
             conditionAffinityBeastCompanion,
             FeatureDefinitionCombatAffinitys.CombatAffinityPackTactics);
 
+        PowerBeastCompanionPoolBundle = powerWildMasterSummonBeastCompanionPool;
+
         PowerBundle.RegisterPowerBundle(powerWildMasterSummonBeastCompanionPool, true,
             powerBeastCompanionBear, powerBeastCompanionEagle, powerBeastCompanionWolf);
 
-        var featureSetWildMasterBeastCompanion = FeatureDefinitionFeatureSetBuilder
+        FeatureSetBeastCompanion = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}BeastCompanion")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
@@ -210,7 +220,7 @@ public sealed class RangerWildMaster : AbstractSubclass
                     c.PowersUsedByMe.Any(x => x.Name.StartsWith(PowerSummonBeastCompanionPrefix))))
             .AddToDB();
 
-        var featureSetWildMasterAdvancedTraining = FeatureDefinitionFeatureSetBuilder
+        FeatureSetAdvancedTraining = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}AdvancedTraining")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(summoningAffinityAdvancedTraining, powerAdvancedTraining)
@@ -222,7 +232,7 @@ public sealed class RangerWildMaster : AbstractSubclass
 
         // True Expertise
 
-        var summoningAffinityTrueExpertise = FeatureDefinitionSummoningAffinityBuilder
+        SummoningAffinityTrueExpertise = FeatureDefinitionSummoningAffinityBuilder
             .Create($"SummoningAffinity{Name}TrueExpertise")
             .SetGuiPresentation(Category.Feature)
             .SetRequiredMonsterTag(BeastCompanionTag)
@@ -262,7 +272,7 @@ public sealed class RangerWildMaster : AbstractSubclass
 
         conditionKillCommand.AddCustomSubFeatures(new CustomBehaviorKillCommand(conditionKillCommand));
 
-        var powerKillCommand = FeatureDefinitionPowerBuilder
+        PowerKillCommand = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}KillCommand")
             .SetGuiPresentation(Category.Feature, Command)
             .SetUsesProficiencyBonus(ActivationTime.NoCost)
@@ -282,15 +292,19 @@ public sealed class RangerWildMaster : AbstractSubclass
                     c.PowersUsedByMe.Any(x => x.Name.StartsWith(PowerSummonBeastCompanionPrefix))))
             .AddToDB();
 
+    }
+
+    public RangerWildMaster()
+    {
         // MAIN
 
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.RangerWildMaster, 256))
-            .AddFeaturesAtLevel(3, featureSetWildMasterBeastCompanion)
-            .AddFeaturesAtLevel(7, featureSetWildMasterAdvancedTraining)
-            .AddFeaturesAtLevel(11, summoningAffinityTrueExpertise)
-            .AddFeaturesAtLevel(15, powerKillCommand)
+            .AddFeaturesAtLevel(3, FeatureSetBeastCompanion)
+            .AddFeaturesAtLevel(7, FeatureSetAdvancedTraining)
+            .AddFeaturesAtLevel(11, SummoningAffinityTrueExpertise)
+            .AddFeaturesAtLevel(15, PowerKillCommand)
             .AddToDB();
     }
 
