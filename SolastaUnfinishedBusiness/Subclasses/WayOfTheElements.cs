@@ -61,14 +61,15 @@ public sealed class WayOfTheElements : AbstractSubclass
             .AddToDB();
 
         var conditionAttunement = BuildAttunementCondition("", featureAttunement);
+        var swim = BuildSwim($"MoveMode{Name}StrideOfTheElementsSwim");
         var conditionAttunement11 = BuildAttunementCondition(
             "11", featureAttunement,
             FeatureDefinitionMoveModes.MoveModeFly6,
-            BuildSwim($"MoveMode{Name}StrideOfTheElementsSwim"));
+            swim);
         var conditionAttunement17 = BuildAttunementCondition(
             "17", featureAttunement,
             FeatureDefinitionMoveModes.MoveModeFly6,
-            BuildSwim($"MoveMode{Name}StrideOfTheElementsSwim"),
+            swim,
             additionalDamageEmpoweredStrikes);
 
         var attunementNames = new[]
