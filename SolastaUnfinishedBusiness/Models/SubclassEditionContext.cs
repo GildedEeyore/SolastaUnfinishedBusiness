@@ -28,6 +28,7 @@ internal static partial class SubclassEditionContext
     private static readonly HashSet<string> Subclasses2024 =
     [
         "CircleOfTheCosmos",
+        "CircleOfTheSea",
         "CollegeOfDance",
         "CollegeOfGlamour",
         "DomainArcana",
@@ -62,6 +63,8 @@ internal static partial class SubclassEditionContext
         "SorcerousClockworkSorcery",
         "SorcerousShadowSorcery",
         "SorcerousSpellfire",
+        "WayOfMercy",
+        "WayOfTheElements",
         "WayOfTheMysticArts",
         "WayOfTheShadow",
         "WizardConjurer",
@@ -1187,6 +1190,23 @@ internal static partial class SubclassEditionContext
                     GetOrCreateSwap(devotion).Only2014.Add(unlock);
                 }
             }
+
+            // 2024: Smite of Protection (15) and the 2024 Holy Nimbus (20, with its slot restore) replace the
+            // 2014 Holy Nimbus
+            SubclassEditionPaladin.Build();
+
+            var devotionSwap = GetOrCreateSwap(devotion);
+            var holyNimbus2014 = devotion.FeatureUnlocks
+                .FirstOrDefault(x => x.FeatureDefinition.Name == "PowerOathOfDevotionHolyNimbus");
+
+            if (holyNimbus2014 != null)
+            {
+                devotionSwap.Only2014.Add(holyNimbus2014);
+            }
+
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureSmiteOfProtection, 15));
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureHolyNimbus2024, 20));
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureHolyNimbusRestore2024, 20));
         }
     }
 
