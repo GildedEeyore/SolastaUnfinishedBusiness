@@ -168,7 +168,7 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Feature)
             .AddToDB();
 
-        featureBlink.AddCustomSubFeatures(new TryAlterOutcomeAttackBlink(featureBlink));
+        featureBlink.AddCustomSubFeatures(new CharacterBeforeTurnEndListenerBlink(featureBlink));
 
         var conditionBlink = ConditionDefinitionBuilder
             .Create($"Condition{NAME}")
@@ -198,37 +198,41 @@ internal static partial class SpellBuilders
             .AddToDB();
     }
 
-    // standing in for the roll of a d6 at the end of each turn: 4-6 means the attack finds you on the Ethereal Plane
-    private sealed class TryAlterOutcomeAttackBlink(FeatureDefinition feature) : ITryAlterOutcomeAttack
+    // at the end of each of the caster's turns a d6 is rolled: on a 4-6 they vanish (banished, as the Time Shift
+    // of the Timekeeper does) until the start of their next turn, so nothing can target them in between
+    private sealed class CharacterBeforeTurnEndListenerBlink(FeatureDefinition feature) : ICharacterBeforeTurnEndListener
     {
-        public int HandlerPriority => 30;
-
-        public IEnumerator OnTryAlterOutcomeAttack(
-            GameLocationBattleManager instance,
-            CharacterAction action,
-            GameLocationCharacter attacker,
-            GameLocationCharacter defender,
-            GameLocationCharacter helper,
-            ActionModifier actionModifier,
-            RulesetAttackMode attackMode,
-            RulesetEffect rulesetEffect)
+        public void OnCharacterBeforeTurnEnded(GameLocationCharacter locationCharacter)
         {
-            if (helper != defender ||
-                action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess))
+            var rulesetCharacter = locationCharacter.RulesetCharacter;
+
+            if (rulesetCharacter == null ||
+                rulesetCharacter.HasConditionOfType(ConditionBanished.Name))
             {
-                yield break;
+                return;
             }
 
-            var rulesetDefender = defender.RulesetCharacter;
-            var roll = rulesetDefender.RollDie(DieType.D6, RollContext.None, false, AdvantageType.None, out _, out _);
+            var roll = rulesetCharacter.RollDie(DieType.D6, RollContext.None, false, AdvantageType.None, out _, out _);
 
             if (roll < 4)
             {
-                yield break;
+                return;
             }
 
-            action.AttackRollOutcome = RollOutcome.Failure;
-            rulesetDefender.LogCharacterUsedFeature(feature, "Feedback/&BlinkAttackAvoided");
+            rulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&BlinkVanishes");
+            rulesetCharacter.InflictCondition(
+                ConditionBanished.Name,
+                DurationType.Round,
+                1,
+                TurnOccurenceType.StartOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetCharacter.Guid,
+                rulesetCharacter.CurrentFaction.Name,
+                1,
+                ConditionBanished.Name,
+                0,
+                0,
+                0);
         }
     }
 
@@ -240,18 +244,11 @@ internal static partial class SpellBuilders
     {
         const string NAME = "AntilifeShell";
 
-        var featureShell = FeatureDefinitionBuilder
-            .Create($"Feature{NAME}")
-            .SetGuiPresentation(Category.Feature)
-            .AddToDB();
-
-        featureShell.AddCustomSubFeatures(new TryAlterOutcomeAttackAntilifeShell(featureShell));
-
         var conditionShell = ConditionDefinitionBuilder
             .Create($"Condition{NAME}")
             .SetGuiPresentation(Category.Condition, ConditionProtectedFromEnergyCold)
             .SetPossessive()
-            .SetFeatures(featureShell)
+            .AddCustomSubFeatures(AntilifeShellContext.Marker)
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -276,40 +273,6 @@ internal static partial class SpellBuilders
             .AddToDB();
     }
 
-    // living creatures can't make melee weapon attacks against the shell's wearer
-    private sealed class TryAlterOutcomeAttackAntilifeShell(FeatureDefinition feature) : ITryAlterOutcomeAttack
-    {
-        public int HandlerPriority => 30;
-
-        public IEnumerator OnTryAlterOutcomeAttack(
-            GameLocationBattleManager instance,
-            CharacterAction action,
-            GameLocationCharacter attacker,
-            GameLocationCharacter defender,
-            GameLocationCharacter helper,
-            ActionModifier actionModifier,
-            RulesetAttackMode attackMode,
-            RulesetEffect rulesetEffect)
-        {
-            var rulesetAttacker = attacker.RulesetCharacter;
-
-            if (helper != defender ||
-                attackMode == null ||
-                attackMode.Ranged ||
-                rulesetEffect != null ||
-                rulesetAttacker == null ||
-                rulesetAttacker.CharacterFamily == CharacterFamilyDefinitions.Undead.Name ||
-                rulesetAttacker.CharacterFamily == CharacterFamilyDefinitions.Construct.Name ||
-                action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess))
-            {
-                yield break;
-            }
-
-            action.AttackRollOutcome = RollOutcome.Failure;
-            defender.RulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&AntilifeShellAttackBlocked");
-        }
-    }
-
     #endregion
 
     #region Forcecage, Flesh to Stone and Imprisonment
@@ -318,10 +281,17 @@ internal static partial class SpellBuilders
     {
         const string NAME = "Forcecage";
 
+        var proxy = EffectProxyDefinitionBuilder
+            .Create(EffectProxyDefinitions.ProxyWallOfForce, $"Proxy{NAME}")
+            .SetOrUpdateGuiPresentation(NAME, Category.Spell)
+            .AddToDB();
+
+        // the walls keep everything else out, and anything caught inside can't walk through them either
         var conditionCaged = ConditionDefinitionBuilder
-            .Create(ConditionDefinitions.ConditionRestrained, $"Condition{NAME}")
-            .SetOrUpdateGuiPresentation(Category.Condition)
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionRestrained)
             .SetConditionType(ConditionType.Detrimental)
+            .SetFeatures(FeatureDefinitionMovementAffinitys.MovementAffinityConditionRestrained)
             .AddToDB();
 
         return SpellDefinitionBuilder
@@ -338,15 +308,13 @@ internal static partial class SpellBuilders
                 EffectDescriptionBuilder
                     .Create()
                     .SetDurationData(DurationType.Hour, 1)
-                    .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.IndividualsUnique)
-                    .SetSavingThrowData(false, AttributeDefinitions.Charisma, false,
-                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    // a 20-foot cube, 100 feet away
+                    .SetTargetingData(Side.All, RangeType.Distance, 20, TargetType.Cube, 4)
                     .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
-                            .SetConditionForm(conditionCaged, ConditionForm.ConditionOperation.Add)
-                            .Build())
+                        EffectFormBuilder.ConditionForm(conditionCaged),
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.MoveBlocker, true),
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.ProjectileBlocker, true),
+                        EffectFormBuilder.Create().SetSummonEffectProxyForm(proxy).Build())
                     .SetParticleEffectParameters(WallOfForce)
                     .Build())
             .AddToDB();
@@ -581,26 +549,12 @@ internal static partial class SpellBuilders
     {
         const string NAME = "MomentOfPrescience";
 
-        var featurePrescience = FeatureDefinitionBuilder
-            .Create($"Feature{NAME}")
-            .SetGuiPresentation(Category.Feature)
-            .AddToDB();
-
-        featurePrescience.AddCustomSubFeatures(new PrescienceBehavior(featurePrescience, $"Condition{NAME}"));
-
-        var conditionPrescience = ConditionDefinitionBuilder
-            .Create($"Condition{NAME}")
-            .SetGuiPresentation(Category.Condition, ConditionGuided)
-            .SetPossessive()
-            .SetFeatures(featurePrescience)
-            .AddToDB();
-
-        return SpellDefinitionBuilder
+        var spell = SpellDefinitionBuilder
             .Create(NAME)
             .SetGuiPresentation(Category.Spell, Sprites.GetSprite(NAME, Resources.MomentOfPrescience, 128))
             .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolDivination)
             .SetSpellLevel(8)
-            .SetCastingTime(ActivationTime.Action)
+            .SetCastingTime(ActivationTime.Reaction)
             .SetMaterialComponent(MaterialComponentType.None)
             .SetSomaticComponent(true)
             .SetVerboseComponent(true)
@@ -608,22 +562,26 @@ internal static partial class SpellBuilders
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetDurationData(DurationType.Hour, 1)
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionPrescience))
                     .SetParticleEffectParameters(Guidance)
                     .Build())
             .AddToDB();
+
+        spell.AddCustomSubFeatures(new TryAlterOutcomeMomentOfPrescience(spell));
+
+        return spell;
     }
 
-    // the first attack that hits the caster misses instead, or the first saving throw they fail succeeds instead
-    private sealed class PrescienceBehavior(FeatureDefinition feature, string conditionName)
+    // a failed saving throw becomes a 20, and so does the roll that would be a lethal hit become a 1.
+    // To avoid prompting on every hit, only the attacks that would drop the caster to 0 hit points are offered
+    private sealed class TryAlterOutcomeMomentOfPrescience(SpellDefinition spellMomentOfPrescience)
         : ITryAlterOutcomeAttack, ITryAlterOutcomeSavingThrow
     {
-        public int HandlerPriority => 30;
+        // anything that changes attack rolls
+        public int HandlerPriority => -10;
 
         public IEnumerator OnTryAlterOutcomeAttack(
-            GameLocationBattleManager instance,
+            GameLocationBattleManager battleManager,
             CharacterAction action,
             GameLocationCharacter attacker,
             GameLocationCharacter defender,
@@ -634,13 +592,28 @@ internal static partial class SpellBuilders
         {
             if (helper != defender ||
                 action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
-                !Consume(helper))
+                !CanUse(helper) ||
+                !WouldKill(defender, (attackMode?.EffectDescription ?? rulesetEffect?.EffectDescription)?.EffectForms))
             {
                 yield break;
             }
 
-            action.AttackRollOutcome = RollOutcome.Failure;
-            helper.RulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&MomentOfPrescienceAttack");
+            // any reaction within an attack flow must use the attacker as waiter
+            yield return helper.MyReactToCastSpell(
+                spellMomentOfPrescience, attacker, attacker, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                var rawRoll = action.AttackRoll;
+
+                action.AttackSuccessDelta += 1 - rawRoll;
+                action.AttackRoll = 1;
+                action.AttackRollOutcome = RollOutcome.CriticalFailure;
+
+                Log(helper, rawRoll, 1);
+            }
         }
 
         public IEnumerator OnTryAlterOutcomeSavingThrow(
@@ -651,32 +624,72 @@ internal static partial class SpellBuilders
             SavingThrowData savingThrowData,
             bool hasHitVisual)
         {
+            // the save delta is roll + bonuses - DC, so the raw d20 can be recovered from it
+            var rawRoll = savingThrowData.SaveOutcomeDelta + savingThrowData.SaveDC -
+                          savingThrowData.SaveBonusAndRollModifier;
+
             if (helper != defender ||
-                savingThrowData.SaveOutcome != RollOutcome.Failure ||
-                !Consume(helper))
+                rawRoll is < 1 or > 20 ||
+                savingThrowData.SaveOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                !CanUse(helper))
             {
                 yield break;
             }
 
-            savingThrowData.SaveOutcome = RollOutcome.Success;
-            savingThrowData.SaveOutcomeDelta = 0;
-            helper.RulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&MomentOfPrescienceSave");
+            // any reaction within a saving flow must use the yielder as waiter
+            yield return helper.MyReactToCastSpell(
+                spellMomentOfPrescience, defender, helper, ReactionValidated, battleManager);
+
+            yield break;
+
+            void ReactionValidated(CharacterActionParams actionParams)
+            {
+                savingThrowData.SaveOutcomeDelta += 20 - rawRoll;
+                savingThrowData.SaveOutcome = savingThrowData.SaveOutcomeDelta >= 0
+                    ? RollOutcome.Success
+                    : RollOutcome.Failure;
+
+                Log(helper, rawRoll, 20);
+            }
         }
 
-        private bool Consume(GameLocationCharacter helper)
+        private bool CanUse(GameLocationCharacter helper)
         {
             var rulesetHelper = helper.RulesetCharacter;
 
-            if (rulesetHelper == null ||
-                !rulesetHelper.TryGetConditionOfCategoryAndType(
-                    AttributeDefinitions.TagEffect, conditionName, out var activeCondition))
+            return rulesetHelper is { IsDeadOrDyingOrUnconscious: false } &&
+                   helper.CanReact() &&
+                   rulesetHelper.AreSpellComponentsValid(spellMomentOfPrescience);
+        }
+
+        // the average damage of the effect forms would reduce the creature to 0 hit points
+        private static bool WouldKill(GameLocationCharacter target, List<EffectForm> effectForms)
+        {
+            var rulesetTarget = target.RulesetCharacter;
+
+            if (rulesetTarget == null || effectForms == null)
             {
                 return false;
             }
 
-            rulesetHelper.RemoveCondition(activeCondition);
+            var damage = effectForms
+                .Where(x => x.FormType == EffectForm.EffectFormType.Damage)
+                .Sum(x => x.DamageForm.DiceNumber * (DiceMaxValue[(int)x.DamageForm.DieType] + 1) / 2 +
+                          x.DamageForm.BonusDamage);
 
-            return true;
+            return damage > 0 && damage >= rulesetTarget.CurrentHitPoints + rulesetTarget.TemporaryHitPoints;
+        }
+
+        private void Log(GameLocationCharacter helper, int rawRoll, int newRoll)
+        {
+            helper.RulesetCharacter.LogCharacterActivatesAbility(
+                "Spell/&MomentOfPrescienceTitle",
+                "Feedback/&MomentOfPrescienceUsed",
+                extra:
+                [
+                    (ConsoleStyleDuplet.ParameterType.Negative, rawRoll.ToString()),
+                    (ConsoleStyleDuplet.ParameterType.Positive, newRoll.ToString())
+                ]);
         }
     }
 
@@ -696,21 +709,129 @@ internal static partial class SpellBuilders
         var sizeLarge = GetDefinition<CharacterSizeDefinition>("Large");
         var subSpells = new List<SpellDefinition>();
 
-        // RAW the hand's Clenched Fist grows by 2d8 for each slot level above 5
+        // Grasping Hand: escape with a Strength check against the caster's spell save DC, like Grasping Vine
+        var conditionGrappled = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Grappled")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionGrappled)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetParentCondition(ConditionDefinitions.ConditionGrappled)
+            .SetFixedAmount((int)AiHelpers.BreakFreeType.DoStrengthCheckAgainstCasterDC)
+            .SetBrain(AiHelpers.BuildDecisionPackageBreakFree($"Condition{NAME}Grappled"), true)
+            .SetFeatures(
+                FeatureDefinitionActionAffinitys.ActionAffinityGrappled,
+                FeatureDefinitionMovementAffinitys.MovementAffinityConditionRestrained)
+            .AddToDB();
+
+        // Interposing Hand: half cover
+        var attributeModifierCover = FeatureDefinitionAttributeModifierBuilder
+            .Create($"AttributeModifier{NAME}Cover")
+            .SetGuiPresentation(Category.Feature)
+            .SetModifier(FeatureDefinitionAttributeModifier.AttributeModifierOperation.Additive,
+                AttributeDefinitions.ArmorClass, 2)
+            .AddToDB();
+
+        var conditionCover = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}Cover")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(attributeModifierCover)
+            .AddToDB();
+
+        var powerForceful = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}ForcefulHand")
+            .SetGuiPresentation(Category.Feature, sprite)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 1, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Strength, false,
+                        EffectDifficultyClassComputation.FixedValue, fixedSavingThrowDifficultyClass: 13)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetMotionForm(MotionForm.MotionType.PushFromOrigin, 2)
+                            .Build())
+                    .SetParticleEffectParameters(Thunderwave)
+                    .Build())
+            .AddToDB();
+
+        var powerGrasping = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}GraspingHand")
+            .SetGuiPresentation(Category.Feature, sprite)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 1, TargetType.IndividualsUnique)
+                    .SetSavingThrowData(false, AttributeDefinitions.Dexterity, false,
+                        EffectDifficultyClassComputation.FixedValue, fixedSavingThrowDifficultyClass: 13)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates)
+                            .SetConditionForm(conditionGrappled, ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .SetParticleEffectParameters(ShockingGrasp)
+                    .Build())
+            .AddToDB();
+
+        var powerInterposing = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}InterposingHand")
+            .SetGuiPresentation(Category.Feature, sprite)
+            .SetUsesFixed(ActivationTime.Action)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionCover))
+                    .SetParticleEffectParameters(ProtectionFromEnergy)
+                    .Build())
+            .AddToDB();
+
+        powerForceful.AddCustomSubFeatures(
+            new ModifyEffectDescriptionBigbysHand(powerForceful, conditionAttackRoll, ForcefulKind));
+        powerGrasping.AddCustomSubFeatures(
+            new ModifyEffectDescriptionBigbysHand(powerGrasping, conditionAttackRoll, GraspingKind),
+            new PowerOrSpellFinishedByMeBigbysHandGrasping(conditionGrappled, conditionAttackRoll));
+
+        // RAW the hand's Clenched Fist grows by 2d8, and its Grasping Hand by 2d6, for each slot level above 5
         for (var level = 5; level <= 9; level++)
         {
             var attack = BuildSummonSpiritAttack(
                 attackBase, $"Attack{NAME}ClenchedFist{level}", $"Attack{NAME}ClenchedFist",
-                EffectFormBuilder.DamageForm(DamageTypeForce, 4 + (2 * (level - 5)), DieType.D8));
+                EffectFormBuilder.DamageForm(DamageTypeForce, 5 + (2 * (level - 5)), DieType.D8));
+
+            var powerCrush = FeatureDefinitionPowerBuilder
+                .Create($"Power{NAME}Crush{level}")
+                .SetGuiPresentation($"Power{NAME}Crush", Category.Feature, sprite)
+                .SetUsesFixed(ActivationTime.BonusAction)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetTargetingData(Side.Enemy, RangeType.Distance, 1, TargetType.IndividualsUnique)
+                        .SetRequiredCondition(conditionGrappled)
+                        .SetEffectForms(
+                            EffectFormBuilder.DamageForm(DamageTypeBludgeoning, 4 + (2 * (level - 5)), DieType.D6))
+                        .SetParticleEffectParameters(ShockingGrasp)
+                        .Build())
+                .AddToDB();
+
+            powerCrush.AddCustomSubFeatures(new ModifyEffectDescriptionBigbysHand(powerCrush, conditionAttackRoll, CrushKind));
 
             var hand = MonsterDefinitionBuilder
                 .Create(Monster("Golem_Clay"), $"{NAME}Hand{level}")
                 .SetOrUpdateGuiPresentation($"{NAME}Spirit", Category.Monster)
                 .SetFeatures(
-                    BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove6,
+                    BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove12,
                     FeatureDefinitionSenses.SenseNormalVision, FeatureDefinitionSenses.SenseDarkvision12,
                     FeatureDefinitionDamageAffinitys.DamageAffinityPoisonImmunity,
-                    FeatureDefinitionDamageAffinitys.DamageAffinityPsychicImmunity)
+                    FeatureDefinitionDamageAffinitys.DamageAffinityPsychicImmunity,
+                    powerForceful, powerGrasping, powerCrush, powerInterposing)
                 .SetAttackIterations(new MonsterAttackIteration(attack, 1))
                 .SetArmorClass(20)
                 .SetAbilityScores(26, 10, 20, 10, 10, 10)
@@ -731,12 +852,122 @@ internal static partial class SpellBuilders
 
             hand.SizeDefinition = sizeLarge;
 
-            subSpells.Add(BuildSummonSubSpell(
+            var subSpell = BuildSummonSubSpell(
                 NAME, "Fist", level, 5, hand, SchoolOfMagicDefinitions.SchoolEvocation, sprite, ConjureElemental,
-                conditionAttackRoll, null));
+                conditionAttackRoll, null);
+
+            subSpell.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBigbysHandHitPoints());
+            subSpells.Add(subSpell);
         }
 
         return BuildSummonParentSpell(NAME, 5, SchoolOfMagicDefinitions.SchoolEvocation, sprite, subSpells);
+    }
+
+    private const int ForcefulKind = 0;
+    private const int GraspingKind = 1;
+    private const int CrushKind = 2;
+
+    // the hand's powers use the caster's spell save DC and spellcasting modifier
+    private sealed class ModifyEffectDescriptionBigbysHand(
+        FeatureDefinitionPower power,
+        ConditionDefinition conditionAttackRoll,
+        int kind) : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition == power;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            var caster = GetCaster(character, conditionAttackRoll);
+            var repertoire = caster?.SpellRepertoires.OrderByDescending(x => x.SaveDC).FirstOrDefault();
+
+            if (repertoire == null)
+            {
+                return effectDescription;
+            }
+
+            var modifier = AttributeDefinitions.ComputeAbilityScoreModifier(
+                caster.TryGetAttributeValue(repertoire.SpellCastingAbility));
+
+            effectDescription.fixedSavingThrowDifficultyClass = repertoire.SaveDC;
+
+            switch (kind)
+            {
+                // pushes the target 5 feet plus 5 feet times the spellcasting modifier
+                case ForcefulKind:
+                    effectDescription.EffectForms
+                        .First(x => x.FormType == EffectForm.EffectFormType.Motion)
+                        .MotionForm.distance = 1 + Math.Max(0, modifier);
+                    break;
+                case CrushKind:
+                    effectDescription.FindFirstDamageForm().BonusDamage = modifier;
+                    break;
+            }
+
+            return effectDescription;
+        }
+    }
+
+    internal static RulesetCharacter GetCaster(RulesetCharacter summon, ConditionDefinition conditionAttackRoll)
+    {
+        return summon.TryGetConditionOfCategoryAndType(
+            AttributeDefinitions.TagEffect, conditionAttackRoll.Name, out var activeCondition)
+            ? EffectHelpers.GetCharacterByGuid(activeCondition.SourceGuid)
+            : null;
+    }
+
+    // the escape check of a grappled target is made against the caster's spell save DC, so the caster is the source
+    private sealed class PowerOrSpellFinishedByMeBigbysHandGrasping(
+        ConditionDefinition conditionGrappled,
+        ConditionDefinition conditionAttackRoll) : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            var caster = GetCaster(action.ActingCharacter.RulesetCharacter, conditionAttackRoll);
+
+            if (caster == null)
+            {
+                yield break;
+            }
+
+            foreach (var target in action.ActionParams.TargetCharacters)
+            {
+                if (target.RulesetCharacter != null &&
+                    target.RulesetCharacter.TryGetConditionOfCategoryAndType(
+                        AttributeDefinitions.TagEffect, conditionGrappled.Name, out var activeCondition))
+                {
+                    activeCondition.sourceGuid = caster.Guid;
+                }
+            }
+        }
+    }
+
+    // RAW the hand has the caster's hit point maximum
+    private sealed class PowerOrSpellFinishedByMeBigbysHandHitPoints : IPowerOrSpellFinishedByMe
+    {
+        public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (action is not CharacterActionCastSpell actionCastSpell)
+            {
+                yield break;
+            }
+
+            var rulesetCaster = action.ActingCharacter.RulesetCharacter;
+            var maxHitPoints = rulesetCaster.TryGetAttributeValue(AttributeDefinitions.HitPoints);
+
+            foreach (var rulesetSpirit in EffectHelpers.GetSummonedCreatures(actionCastSpell.ActiveSpell))
+            {
+                rulesetSpirit.GetAttribute(AttributeDefinitions.HitPoints).BaseValue = maxHitPoints;
+                rulesetSpirit.RefreshAll();
+                rulesetSpirit.currentHitPoints = maxHitPoints;
+            }
+        }
     }
 
     #endregion
