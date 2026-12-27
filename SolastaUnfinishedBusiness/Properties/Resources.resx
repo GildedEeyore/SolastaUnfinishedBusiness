@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- ReSharper disable file ResxNotResolved -->
 <root>
   <!-- 
@@ -3842,6 +3842,86 @@
   </data>
   <data name="PatronGreatOldOne" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Subclasses\PatronGreatOldOne.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Hex" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Hex.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PlantGrowth" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\PlantGrowth.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ConjureBarrage" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\ConjureBarrage.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Blink" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Blink.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="BigbysHand" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\BigbysHand.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="AntilifeShell" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\AntilifeShell.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Forcecage" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Forcecage.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="FleshToStone" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\FleshToStone.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Imprisonment" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Imprisonment.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PrismaticWall" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\PrismaticWall.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="StormOfVengeance" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\StormOfVengeance.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Tsunami" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Tsunami.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="MomentOfPrescience" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\MomentOfPrescience.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonConstruct" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonConstruct.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonAberration" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonAberration.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonFiend" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonFiend.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
