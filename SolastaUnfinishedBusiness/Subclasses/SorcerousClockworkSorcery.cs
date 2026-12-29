@@ -40,7 +40,7 @@ public sealed class SorcerousClockworkSorcery : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .SetAutoTag("Origin")
             .SetSpellcastingClass(CharacterClassDefinitions.Sorcerer)
-            .AddPreparedSpellGroup(3, Aid, GetDefinition<SpellDefinition>("Alarm"), LesserRestoration,
+            .AddPreparedSpellGroup(3, Aid, DetectMagic, LesserRestoration,
                 ProtectionFromEvilGood)
             .AddPreparedSpellGroup(5, DispelMagic, ProtectionFromEnergy)
             .AddPreparedSpellGroup(7, FreedomOfMovement, SpellsContext.SummonElemental)

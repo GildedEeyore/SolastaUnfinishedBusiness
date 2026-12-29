@@ -2015,6 +2015,12 @@ internal static partial class SpellBuilders
 
     private static FeatureDefinition BuildSummonSpiritInitiative(string name)
     {
+        // summons with several levels share one initiative feature
+        if (TryGetDefinition<FeatureDefinition>($"Feature{name}Initiative", out var existing))
+        {
+            return existing;
+        }
+
         return FeatureDefinitionBuilder
             .Create($"Feature{name}Initiative")
             .SetGuiPresentationNoContent(true)
