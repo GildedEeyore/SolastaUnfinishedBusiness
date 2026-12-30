@@ -37,3 +37,12 @@ Raw keys such as `UI/&CustomFeatureSelectionTooltipTypePsionicDiscipline` have a
 - `Title` and `Description` for every selectable `CustomInvocation<Name>` and for the feature it grants
 
 Search the translations for each key before building, and mention this check in the report.
+
+## Subclass art: grey/silver medallions only (recurring failure)
+
+New subclass art has repeatedly come out in full color, as a square picture, while the existing subclass icons are grey/silver round medallions with a silver rim. Every file in `SolastaUnfinishedBusiness/Resources/Subclasses/` must match them:
+
+- 256x256 PNG, round medallion with the silver rim used by the existing icons (e.g. `DomainWar.png`, `OathOfTheHoly.png`), transparent corners, no color.
+- Before saving new art, open two or three existing subclass icons next to it and compare.
+- Convert generated art with `python3 Scripts/silverSubclassArt.py SolastaUnfinishedBusiness/Resources/Subclasses <Name> [<Name>...]`. It makes the picture grey and puts it inside the reference rim.
+- Check before reporting: `python3 Scripts/silverSubclassArt.py --check SolastaUnfinishedBusiness/Resources/Subclasses`. It lists icons that still have color. Some older vanilla-style icons are tinted and show up there, so only your new files must be clean.
