@@ -71,6 +71,7 @@ internal static class FeatsContext
         RaceFeats.CreateFeats(feats);
         RangedCombatFeats.CreateFeats(feats);
         TwoWeaponCombatFeats.CreateFeats(feats);
+        Feats2024Extra.CreateFeats(feats); // must come after the feats it reuses features from
 
         // load them in mod UI
         feats.ForEach(LoadFeat);
@@ -313,7 +314,7 @@ internal static class FeatsContext
     {
         var dbFeatDefinition = DatabaseRepository.GetDatabase<FeatDefinition>();
         var visibleFeats = dbFeatDefinition
-            .Where(x => !x.GuiPresentation.Hidden)
+            .Where(x => !x.GuiPresentation.Hidden && !Feats2024Set.IsHiddenBy2024Mode(x))
             .ToArray();
 
         panel.relevantFeats.SetRange(visibleFeats

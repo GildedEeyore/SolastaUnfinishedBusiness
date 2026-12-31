@@ -17,6 +17,9 @@ internal sealed class FeatureDefinitionReduceDamage : FeatureDefinition
     public string NotificationTag { get; set; }
     public CharacterClassDefinition SpellCastingClass { get; set; }
 
+    // the effect that caused the damage while an always active handler is evaluated, for handlers that depend on it
+    internal static RulesetEffect CurrentEffect { get; set; }
+
     // for powers that reduce based on a point count
     public FeatureDefinitionPower FeedbackPower { get; set; }
 

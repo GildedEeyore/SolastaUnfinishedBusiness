@@ -454,7 +454,9 @@ public static class GameLocationBattleManagerPatcher
                 {
                     // Can I always reduce a fixed damage amount (i.e.: Heavy Armor Feat)
                     case AdditionalDamageTriggerCondition.AlwaysActive:
+                        FeatureDefinitionReduceDamage.CurrentEffect = rulesetEffect;
                         totalReducedDamage = feature.ReducedDamage(attacker, defender);
+                        FeatureDefinitionReduceDamage.CurrentEffect = null;
                         break;
 
                     // Can I reduce the damage consuming slots? (i.e.: Blade Dancer)
