@@ -446,15 +446,11 @@ internal static class Races2024Builder
 
     private static void LoadDhampir()
     {
-        // Tier 2: the bite adds 1d4 Piercing to an Unarmed Strike (instead of replacing the damage with 1d4 + Con)
-        var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
-            .Create($"AdditionalDamageDhampirVampiricBite{Suffix}")
+        // the bite replaces the damage of your Unarmed Strike with 1d4 + Constitution modifier Piercing
+        var featureBite = FeatureDefinitionBuilder
+            .Create($"FeatureDhampirVampiricBite{Suffix}")
             .SetGuiPresentationNoContent(true)
-            .SetNotificationTag(TagVampiricBite)
-            .SetSpecificDamageType(DamageTypePiercing)
-            .SetDamageDice(DieType.D4, 1)
-            .SetRequiredProperty(RestrictedContextRequiredProperty.Unarmed)
-            .SetFrequencyLimit(FeatureLimitedUsage.OnceInMyTurn)
+            .AddCustomSubFeatures(new ModifyWeaponAttackModeVampiricBite())
             .AddToDB();
 
         var featureStrengthened = FeatureDefinitionBuilder
@@ -469,7 +465,7 @@ internal static class Races2024Builder
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
             .SetFeatures(featureStrengthened)
-            .SetSpecialInterruptions(ConditionInterruption.Attacks)
+            .SetSpecialInterruptions(ConditionInterruption.Attacks, ConditionInterruption.AbilityCheck)
             .AddToDB();
 
         var pool = FeatureDefinitionPowerBuilder
@@ -480,8 +476,8 @@ internal static class Races2024Builder
 
         pool.AddCustomSubFeatures(ModifyPowerVisibility.Hidden);
 
-        var powerDrain = BuildVampiricBitePower("Drain", additionalDamage, pool);
-        var powerStrengthen = BuildVampiricBitePower("Strengthen", additionalDamage, pool);
+        var powerDrain = BuildVampiricBitePower("Drain", featureBite, pool);
+        var powerStrengthen = BuildVampiricBitePower("Strengthen", featureBite, pool);
 
         pool.AddCustomSubFeatures(new PhysicalAttackFinishedByMeVampiricBite(pool));
 
@@ -503,7 +499,7 @@ internal static class Races2024Builder
     }
 
     private static FeatureDefinitionPower BuildVampiricBitePower(
-        string mode, FeatureDefinitionAdditionalDamage additionalDamage, FeatureDefinitionPower pool)
+        string mode, FeatureDefinition featureBite, FeatureDefinitionPower pool)
     {
         var condition = ConditionDefinitionBuilder
             .Create($"ConditionDhampirVampiricBite{mode}{Suffix}")
@@ -511,7 +507,7 @@ internal static class Races2024Builder
                 ConditionDefinitions.ConditionDivineFavor)
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
-            .SetFeatures(additionalDamage)
+            .SetFeatures(featureBite)
             .AddToDB();
 
         return FeatureDefinitionPowerSharedPoolBuilder
@@ -572,6 +568,15 @@ internal static class Races2024Builder
                 yield break;
             }
 
+            // no benefit against Constructs and Undead
+            var family = defender.RulesetCharacter?.CharacterFamily;
+
+            if (family == CharacterFamilyDefinitions.Construct.Name ||
+                family == CharacterFamilyDefinitions.Undead.Name)
+            {
+                yield break;
+            }
+
             if (hasDrain)
             {
                 rulesetAttacker.ReceiveHealing(damageAmount, true, rulesetAttacker.Guid);
@@ -595,9 +600,72 @@ internal static class Races2024Builder
         }
     }
 
-    // Tier 2: the Strengthen bonus is added to the next attack roll within 1 minute, not to any d20 test
-    private sealed class ModifyAttackActionModifierVampiricBite : IModifyAttackActionModifier
+    private sealed class ModifyWeaponAttackModeVampiricBite : IModifyWeaponAttackMode
     {
+        public void ModifyWeaponAttackMode(
+            RulesetCharacter character,
+            RulesetAttackMode attackMode,
+            RulesetItem weapon,
+            bool canAddAbilityDamageBonus)
+        {
+            if (attackMode == null || !ValidatorsWeapon.IsUnarmed(attackMode))
+            {
+                return;
+            }
+
+            var damage = attackMode.EffectDescription.FindFirstDamageForm();
+
+            if (damage == null)
+            {
+                return;
+            }
+
+            damage.DamageType = DamageTypePiercing;
+            damage.DieType = DieType.D4;
+            damage.DiceNumber = 1;
+
+            if (!canAddAbilityDamageBonus)
+            {
+                return;
+            }
+
+            // Constitution modifier instead of the one the Unarmed Strike normally uses
+            var oldValue = AttributeDefinitions.ComputeAbilityScoreModifier(
+                character.TryGetAttributeValue(attackMode.AbilityScore));
+            var newValue = AttributeDefinitions.ComputeAbilityScoreModifier(
+                character.TryGetAttributeValue(AttributeDefinitions.Constitution));
+
+            damage.BonusDamage += newValue - oldValue;
+        }
+    }
+
+    // the Strengthen bonus is added to the next attack roll or ability check within 1 minute
+    private sealed class ModifyAttackActionModifierVampiricBite : IModifyAttackActionModifier, IModifyAbilityCheck
+    {
+        public void MinRoll(
+            RulesetCharacter character,
+            int baseBonus,
+            string abilityScoreName,
+            string proficiencyName,
+            List<TrendInfo> advantageTrends,
+            List<TrendInfo> modifierTrends,
+            ref int rollModifier,
+            ref int minRoll)
+        {
+            var condition = Get<ConditionDefinition>(ConditionVampiricBiteStrengthenedName);
+
+            if (!character.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, condition.Name, out var activeCondition))
+            {
+                return;
+            }
+
+            rollModifier += activeCondition.Amount;
+            modifierTrends.Add(
+                new TrendInfo(activeCondition.Amount, FeatureSourceType.Condition, condition.Name, condition));
+        }
+
+
         public void OnAttackComputeModifier(
             RulesetCharacter myself,
             RulesetCharacter defender,
