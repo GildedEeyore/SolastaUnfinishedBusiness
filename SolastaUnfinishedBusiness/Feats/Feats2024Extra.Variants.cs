@@ -41,6 +41,7 @@ internal static partial class Feats2024Extra
         BuildGenieMagic(feats);
         BuildSpellfireSpark(feats);
         BuildSpellfireAdept(feats);
+        BuildBoons(feats);
         PlaceInCategories();
     }
 
