@@ -5,6 +5,7 @@ using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.CustomUI;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
@@ -484,7 +485,7 @@ internal static class Races2024Builder
 
         pool.AddCustomSubFeatures(new PhysicalAttackFinishedByMeVampiricBite(pool));
 
-        var spiderClimb = Group("DhampirSpiderClimb", MoveModeClimb6);
+        var spiderClimb = Group("DhampirSpiderClimb", Get<FeatureDefinitionMoveMode>("MoveModeClimb6"));
 
         var race = NewRace(Human, "Dhampir", true,
             MoveModeMove6,
