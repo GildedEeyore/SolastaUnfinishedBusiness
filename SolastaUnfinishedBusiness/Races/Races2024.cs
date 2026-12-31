@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -10,6 +11,7 @@ using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Feats;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static ActionDefinitions;
 using static FeatureDefinitionAttributeModifier;
@@ -45,6 +47,8 @@ internal static class Races2024Builder
         LoadOrc();
         LoadDwarf();
         LoadWarforged();
+        LoadDhampir();
+        LoadReborn();
         LoadAasimar();
         LoadGnome();
         LoadGoliath();
@@ -430,6 +434,299 @@ internal static class Races2024Builder
             Group("WarforgedSpecializedDesign", FlexibleBackgroundsContext.SkillOne,
                 FlexibleBackgroundsContext.ToolChoice)),
             Get<CharacterRaceDefinition>("RaceBattleborn"));
+    }
+
+    //
+    // Dhampir (Ravenloft: The Horrors Within)
+    //
+
+    private const string TagVampiricBite = "VampiricBite";
+    private const string ConditionVampiricBiteStrengthenedName = "ConditionDhampirVampiricBiteStrengthened2024";
+
+    private static void LoadDhampir()
+    {
+        // Tier 2: the bite adds 1d4 Piercing to an Unarmed Strike (instead of replacing the damage with 1d4 + Con)
+        var additionalDamage = FeatureDefinitionAdditionalDamageBuilder
+            .Create($"AdditionalDamageDhampirVampiricBite{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .SetNotificationTag(TagVampiricBite)
+            .SetSpecificDamageType(DamageTypePiercing)
+            .SetDamageDice(DieType.D4, 1)
+            .SetRequiredProperty(RestrictedContextRequiredProperty.Unarmed)
+            .SetFrequencyLimit(FeatureLimitedUsage.OnceInMyTurn)
+            .AddToDB();
+
+        var featureStrengthened = FeatureDefinitionBuilder
+            .Create($"FeatureDhampirVampiricBiteStrengthened{Suffix}")
+            .SetGuiPresentationNoContent(true)
+            .AddCustomSubFeatures(new ModifyAttackActionModifierVampiricBite())
+            .AddToDB();
+
+        ConditionDefinitionBuilder
+            .Create(ConditionVampiricBiteStrengthenedName)
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBullsStrength)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(featureStrengthened)
+            .SetSpecialInterruptions(ConditionInterruption.Attacks)
+            .AddToDB();
+
+        var pool = FeatureDefinitionPowerBuilder
+            .Create($"PowerDhampirVampiricBitePool{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesProficiencyBonus(ActivationTime.NoCost)
+            .AddToDB();
+
+        pool.AddCustomSubFeatures(ModifyPowerVisibility.Hidden);
+
+        var powerDrain = BuildVampiricBitePower("Drain", additionalDamage, pool);
+        var powerStrengthen = BuildVampiricBitePower("Strengthen", additionalDamage, pool);
+
+        pool.AddCustomSubFeatures(new PhysicalAttackFinishedByMeVampiricBite(pool));
+
+        var spiderClimb = Group("DhampirSpiderClimb", MoveModeClimb6);
+
+        var race = NewRace(Human, "Dhampir", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            SenseDarkvision,
+            Languages,
+            Group("DhampirTraceOfUndeath", Resist(DamageTypeNecrotic)),
+            pool,
+            powerDrain,
+            powerStrengthen);
+
+        race.FeatureUnlocks.Add(new FeatureUnlockByLevel(spiderClimb, 3));
+
+        WithSprite(race, Get<CharacterRaceDefinition>("RaceShadarKai"));
+    }
+
+    private static FeatureDefinitionPower BuildVampiricBitePower(
+        string mode, FeatureDefinitionAdditionalDamage additionalDamage, FeatureDefinitionPower pool)
+    {
+        var condition = ConditionDefinitionBuilder
+            .Create($"ConditionDhampirVampiricBite{mode}{Suffix}")
+            .SetGuiPresentation($"PowerDhampirVampiricBite{mode}{Suffix}", Category.Feature,
+                ConditionDefinitions.ConditionDivineFavor)
+            .SetPossessive()
+            .SetConditionType(ConditionType.Beneficial)
+            .SetFeatures(additionalDamage)
+            .AddToDB();
+
+        return FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"PowerDhampirVampiricBite{mode}{Suffix}")
+            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerDomainLawHolyRetribution)
+            .SetUniqueInstance()
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                    .Build())
+            .SetSharedPool(ActivationTime.NoCost, pool)
+            .AddToDB();
+    }
+
+    private sealed class PhysicalAttackFinishedByMeVampiricBite(FeatureDefinitionPower pool)
+        : IPhysicalAttackFinishedByMe
+    {
+        public IEnumerator OnPhysicalAttackFinishedByMe(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount)
+        {
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var hasDrain = rulesetAttacker.TryGetConditionOfCategoryAndType(
+                AttributeDefinitions.TagEffect, $"ConditionDhampirVampiricBiteDrain{Suffix}", out var drain);
+            var hasStrengthen = rulesetAttacker.TryGetConditionOfCategoryAndType(
+                AttributeDefinitions.TagEffect, $"ConditionDhampirVampiricBiteStrengthen{Suffix}", out var strengthen);
+
+            if (!hasDrain && !hasStrengthen)
+            {
+                yield break;
+            }
+
+            if (hasDrain)
+            {
+                rulesetAttacker.RemoveCondition(drain);
+            }
+
+            if (hasStrengthen)
+            {
+                rulesetAttacker.RemoveCondition(strengthen);
+            }
+
+            // the use is regained if the bite did not land as an Unarmed Strike
+            if (action.AttackRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                damageAmount <= 0 ||
+                !ValidatorsWeapon.IsUnarmed(attackMode))
+            {
+                rulesetAttacker.UpdateUsageForPower(pool, -1);
+
+                yield break;
+            }
+
+            if (hasDrain)
+            {
+                rulesetAttacker.ReceiveHealing(damageAmount, true, rulesetAttacker.Guid);
+                EffectHelpers.StartVisualEffect(
+                    attacker, attacker, SpellDefinitions.CureWounds, EffectHelpers.EffectType.Effect);
+
+                yield break;
+            }
+
+            var bonus = RulesetCondition.CreateActiveCondition(
+                rulesetAttacker.Guid,
+                Get<ConditionDefinition>(ConditionVampiricBiteStrengthenedName),
+                DurationType.Minute,
+                1,
+                TurnOccurenceType.EndOfTurn,
+                rulesetAttacker.Guid,
+                rulesetAttacker.CurrentFaction.Name);
+
+            bonus.Amount = damageAmount;
+            rulesetAttacker.AddConditionOfCategory(AttributeDefinitions.TagEffect, bonus);
+        }
+    }
+
+    // Tier 2: the Strengthen bonus is added to the next attack roll within 1 minute, not to any d20 test
+    private sealed class ModifyAttackActionModifierVampiricBite : IModifyAttackActionModifier
+    {
+        public void OnAttackComputeModifier(
+            RulesetCharacter myself,
+            RulesetCharacter defender,
+            BattleDefinitions.AttackProximity attackProximity,
+            RulesetAttackMode attackMode,
+            string effectName,
+            ref ActionModifier attackModifier)
+        {
+            var condition = Get<ConditionDefinition>(ConditionVampiricBiteStrengthenedName);
+
+            if (attackMode == null ||
+                !myself.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, condition.Name, out var activeCondition))
+            {
+                return;
+            }
+
+            attackModifier.AttackRollModifier += activeCondition.Amount;
+            attackModifier.AttacktoHitTrends.Add(
+                new TrendInfo(activeCondition.Amount, FeatureSourceType.Condition, condition.Name, condition));
+        }
+    }
+
+    //
+    // Reborn (Ravenloft: The Horrors Within)
+    //
+
+    private static void LoadReborn()
+    {
+        var powerPastLife = FeatureDefinitionPowerBuilder
+            .Create($"PowerRebornKnowledgeFromAPastLife{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesProficiencyBonus(ActivationTime.NoCost)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        powerPastLife.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new TryAlterOutcomeAttributeCheckPastLife(powerPastLife));
+
+        var strangeEndurance = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSetRebornStrangeEndurance{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetMode(FeatureDefinitionFeatureSet.FeatureSetMode.Exclusion)
+            .AddFeatureSet(Resist(DamageTypePoison), Resist(DamageTypeCold), Resist(DamageTypeNecrotic))
+            .AddToDB();
+
+        NewRace(Human, "Reborn", true,
+            MoveModeMove6,
+            SenseNormalVision,
+            Languages,
+            Group("RebornEscapedDeath", FeatureDefinitionDeathSavingThrowAffinitys.DeathSavingThrowAffinityBeaconOfHope),
+            Group("RebornEverlasting", FeatureDefinitionConditionAffinitys.ConditionAffinityElfFeyAncestrySleep),
+            Group("RebornPastLifeSkill", FlexibleBackgroundsContext.SkillOne),
+            powerPastLife,
+            strangeEndurance);
+    }
+
+    private sealed class TryAlterOutcomeAttributeCheckPastLife(FeatureDefinitionPower powerPastLife)
+        : ITryAlterOutcomeAttributeCheck
+    {
+        private const DieType DieType = RuleDefinitions.DieType.D6;
+        private static readonly int MaxDieTypeValue = DiceMaxValue[(int)DieType];
+
+        public IEnumerator OnTryAlterAttributeCheck(
+            GameLocationBattleManager battleManager,
+            int rawRoll,
+            AbilityCheckData abilityCheckData,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+            var usablePower = PowerProvider.Get(powerPastLife, rulesetHelper);
+
+            if (helper != defender ||
+                rawRoll == 0 ||
+                abilityCheckData.AbilityCheckRollOutcome != RollOutcome.Failure ||
+                abilityCheckData.AbilityCheckSuccessDelta + MaxDieTypeValue < 0 ||
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            // any reaction within an attribute check flow must use the yielder as waiter
+            yield return helper.MyReactToSpendPower(
+                usablePower,
+                helper,
+                "RebornPastLifeCheck",
+                "SpendPowerRebornPastLifeCheckDescription".Formatted(Category.Reaction, helper.Name),
+                ReactionValidated,
+                battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                var dieRoll = rulesetHelper.RollDie(DieType, RollContext.None, false, AdvantageType.None, out _, out _);
+                var abilityCheckModifier = abilityCheckData.AbilityCheckActionModifier;
+
+                abilityCheckModifier.AbilityCheckModifierTrends.Add(
+                    new TrendInfo(dieRoll, FeatureSourceType.Power, powerPastLife.Name, powerPastLife)
+                    {
+                        dieType = DieType, dieFlag = TrendInfoDieFlag.None
+                    });
+                abilityCheckModifier.AbilityCheckModifier += dieRoll;
+                abilityCheckData.AbilityCheckSuccessDelta += dieRoll;
+
+                (ConsoleStyleDuplet.ParameterType, string) extra;
+
+                if (abilityCheckData.AbilityCheckSuccessDelta >= 0)
+                {
+                    abilityCheckData.AbilityCheckRollOutcome = RollOutcome.Success;
+                    extra = (ConsoleStyleDuplet.ParameterType.Positive, "Feedback/&RollCheckSuccessTitle");
+                }
+                else
+                {
+                    abilityCheckData.AbilityCheckRollOutcome = RollOutcome.Failure;
+                    extra = (ConsoleStyleDuplet.ParameterType.Negative, "Feedback/&RollCheckFailureTitle");
+                }
+
+                rulesetHelper.LogCharacterUsedPower(
+                    powerPastLife,
+                    "Feedback/&RebornPastLifeCheckRoll",
+                    extra:
+                    [
+                        (ConsoleStyleDuplet.ParameterType.Positive, dieRoll.ToString()),
+                        extra
+                    ]);
+            }
+        }
     }
 
     //
