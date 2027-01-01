@@ -26,7 +26,7 @@ namespace SolastaUnfinishedBusiness.Races;
 
 // the 2024 Player's Handbook species (plus Warforged), built from the existing game and mod assets.
 // every race and subrace here is tagged 2024 through Races2024, which drives the two hide settings.
-internal static partial class Races2024Builder
+internal static class Races2024Builder
 {
     private const string Suffix = "2024";
 
@@ -51,7 +51,6 @@ internal static partial class Races2024Builder
         LoadWarforged();
         LoadDhampir();
         LoadReborn();
-        LoadMoreSpecies();
         LoadAasimar();
         LoadGnome();
         LoadGoliath();

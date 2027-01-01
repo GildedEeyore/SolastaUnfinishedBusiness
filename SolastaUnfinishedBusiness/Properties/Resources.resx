@@ -632,36 +632,6 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
-  <data name="Khoravar" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Khoravar.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
-  <data name="Kalashtar" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Kalashtar.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
-  <data name="Changeling" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Changeling.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
-  <data name="Hexblood" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Hexblood.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
-  <data name="Shifter" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Shifter.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
-  <data name="Lupin" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>../Resources/Races/Lupin.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
-      PublicKeyToken=b77a5c561934e089
-    </value>
-  </data>
   <data name="Malakh" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Races/Malakh.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
