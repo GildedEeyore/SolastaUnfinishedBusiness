@@ -97,6 +97,17 @@ internal static class ProficienciesDisplay
 
         OtherHeaders();
 
+        var featsOnly2024 = Main.Settings.FeatsOnly2024;
+        if (UI.Toggle(Gui.Localize("ModUi/&FeatsOnly2024"), ref featsOnly2024, UI.AutoWidth()))
+        {
+            Main.Settings.FeatsOnly2024 = featsOnly2024;
+            GuiWrapperContext.RecacheFeats();
+        }
+
+        UI.Label(Gui.Localize("ModUi/&FeatsOnly2024Help"));
+        UI.Label();
+
+
         var displayToggle = Main.Settings.DisplayFeatGroupsToggle;
         var sliderPos = Main.Settings.FeatGroupSliderPosition;
         ModUi.DisplayDefinitions(

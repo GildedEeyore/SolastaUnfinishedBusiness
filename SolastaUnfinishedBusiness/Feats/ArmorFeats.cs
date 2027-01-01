@@ -34,6 +34,16 @@ internal static class ArmorFeats
                IsFeatMediumArmorMasterContextValid(itemDefinition.ArmorDescription, rulesetCharacterHero);
     }
 
+    // the 2024 version only raises the maximum Dexterity bonus, it keeps the Stealth Disadvantage
+    internal static bool IsMaxDexterityContextValid(
+        ArmorDescription armorDescription,
+        RulesetCharacterHero rulesetCharacterHero)
+    {
+        return armorDescription.ArmorTypeDefinition.ArmorCategory == MediumArmorCategory &&
+               (rulesetCharacterHero.TrainedFeats.Contains(FeatMediumArmorMaster) ||
+                System.Linq.Enumerable.Any(rulesetCharacterHero.TrainedFeats, Feats2024.MediumArmorMaster2024Feats.Contains));
+    }
+
     internal static bool IsFeatMediumArmorMasterContextValid(
         ArmorDescription armorDescription,
         RulesetCharacterHero rulesetCharacterHero)

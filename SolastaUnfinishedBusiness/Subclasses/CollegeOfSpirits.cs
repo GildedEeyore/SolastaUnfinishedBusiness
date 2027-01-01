@@ -49,7 +49,15 @@ public sealed class CollegeOfSpirits : AbstractSubclass
 
         const string ChannelerName = $"FeatureSet{Name}Channeler";
 
-        // Guiding Whispers: Guidance (the 60 feet range is not implemented, the spell keeps its normal range)
+        // Guiding Whispers: Guidance with a range of 60 feet
+        var featureGuidingWhispersRange = FeatureDefinitionBuilder
+            .Create($"Feature{Name}GuidingWhispersRange")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
+        featureGuidingWhispersRange.AddCustomSubFeatures(
+            new ModifyEffectDescriptionGuidingWhispers(featureGuidingWhispersRange));
+
         var bonusCantripGuidingWhispers = FeatureDefinitionBonusCantripsBuilder
             .Create($"BonusCantrips{Name}GuidingWhispers")
             .SetGuiPresentationNoContent(true)
@@ -66,7 +74,7 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         var featureSetChanneler = FeatureDefinitionFeatureSetBuilder
             .Create(ChannelerName)
             .SetGuiPresentation(Category.Feature)
-            .SetFeatureSet(bonusCantripGuidingWhispers, proficiencySpiritualFocus)
+            .SetFeatureSet(bonusCantripGuidingWhispers, featureGuidingWhispersRange, proficiencySpiritualFocus)
             .AddToDB();
 
         // LEVEL 03 - Spirits from Beyond
@@ -159,6 +167,34 @@ public sealed class CollegeOfSpirits : AbstractSubclass
         powerSpiritualManifestation.AddCustomSubFeatures(
             new MagicEffectFinishedByMeFreeCast(powerSpiritualManifestation, SpiritGuardians.Name));
 
+        // Spiritual Manifestation: when you cast Spirit Guardians you can modify it so that you and allies within the Emanation
+        // have Half Cover, once per Short or Long Rest. The game has no hook for an area that follows a caster to
+        // grant a condition to who is inside it, so the condition is given to you and the allies within 15 feet when
+        // the spell is cast and lasts as long as the spell
+        var conditionSpiritualManifestationCover = ConditionDefinitionBuilder
+            .Create($"Condition{Name}SpiritualManifestationCover")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{Name}SpiritualManifestationCover")
+                    .SetGuiPresentation($"Condition{Name}SpiritualManifestationCover", Category.Condition,
+                        "UI/&HasHalfCover")
+                    .SetPermanentCover(CoverType.Half)
+                    .AddToDB())
+            .AddToDB();
+
+        var powerSpiritualManifestationCover = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}SpiritualManifestationCover")
+            .SetGuiPresentation(Category.Feature, SpiritGuardians)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.ShortRest)
+            .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+            .AddToDB();
+
+        powerSpiritualManifestationCover.AddCustomSubFeatures(
+            new MagicEffectFinishedByMeSpiritualManifestationCover(
+                powerSpiritualManifestationCover, conditionSpiritualManifestationCover));
+
         // Power from Beyond: once per turn, bonus 1d6 on a Bard spell that deals damage or restores Hit Points
         _conditionPowerFromBeyondUsed = ConditionDefinitionBuilder
             .Create($"Condition{Name}PowerFromBeyondUsed")
@@ -180,7 +216,8 @@ public sealed class CollegeOfSpirits : AbstractSubclass
             .SetFeatureSet(
                 featurePowerFromBeyond,
                 autoPreparedSpellsSpiritualManifestation,
-                powerSpiritualManifestation)
+                powerSpiritualManifestation,
+                powerSpiritualManifestationCover)
             .AddToDB();
 
         // MAIN
@@ -690,6 +727,89 @@ public sealed class CollegeOfSpirits : AbstractSubclass
                 new RollInfo(dieType, [], roll),
                 false,
                 out _);
+        }
+    }
+
+    //
+    // Guiding Whispers
+    //
+
+    private sealed class ModifyEffectDescriptionGuidingWhispers(FeatureDefinition featureRange)
+        : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition == Guidance && character.HasAnyFeature(featureRange);
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.rangeType = RangeType.Distance;
+            effectDescription.rangeParameter = 12;
+
+            return effectDescription;
+        }
+    }
+
+    //
+    // Spiritual Manifestation: Half Cover
+    //
+
+    private sealed class MagicEffectFinishedByMeSpiritualManifestationCover(
+        FeatureDefinitionPower power, ConditionDefinition condition) : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (action is not CharacterActionCastSpell { Countered: false, ExecutionFailed: false } actionCastSpell ||
+                !actionCastSpell.ActiveSpell.SpellDefinition.Name.StartsWith(SpiritGuardians.Name))
+            {
+                yield break;
+            }
+
+            var rulesetCaster = attacker.RulesetCharacter;
+            var usablePower = PowerProvider.Get(power, rulesetCaster);
+
+            if (rulesetCaster is not { IsDeadOrDyingOrUnconscious: false } ||
+                rulesetCaster.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            rulesetCaster.UsePower(usablePower);
+            rulesetCaster.LogCharacterUsedPower(power);
+
+            var recipients = ServiceRepository.GetService<IGameLocationCharacterService>().AllValidEntities
+                .Where(x =>
+                    x.Side == attacker.Side &&
+                    x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                    (x == attacker || x.IsWithinRange(attacker, 3)))
+                .ToArray();
+
+            foreach (var recipient in recipients)
+            {
+                var rulesetRecipient = recipient.RulesetCharacter;
+
+                rulesetRecipient.InflictCondition(
+                    condition.Name,
+                    DurationType.Minute,
+                    10,
+                    TurnOccurenceType.EndOfTurn,
+                    AttributeDefinitions.TagEffect,
+                    rulesetCaster.Guid,
+                    rulesetCaster.CurrentFaction.Name,
+                    1,
+                    condition.Name,
+                    0,
+                    0,
+                    0);
+            }
         }
     }
 

@@ -509,6 +509,9 @@ internal static class InventorClass
             .ClearSpells()
             .SetSpellsAtLevel(0,
                 SpellDefinitions.AcidSplash,
+                SpellDefinitions.DancingLights,
+                SpellDefinitions.Light,
+                SpellDefinitions.TrueStrike,
                 SpellDefinitions.FireBolt,
                 SpellDefinitions.Guidance,
                 SpellDefinitions.RayOfFrost,
@@ -549,6 +552,7 @@ internal static class InventorClass
                 SpellDefinitions.Fly,
                 SpellDefinitions.Haste,
                 SpellDefinitions.ProtectionFromEnergy,
+                SpellDefinitions.WaterWalk,
                 SpellDefinitions.Revivify)
             // everything
             .SetSpellsAtLevel(4,

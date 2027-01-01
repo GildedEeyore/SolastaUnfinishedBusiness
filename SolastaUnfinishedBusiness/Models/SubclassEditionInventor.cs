@@ -36,6 +36,23 @@ internal static class SubclassEditionInventor
             : OriginalDescriptions[definition];
     }
 
+    private static readonly Dictionary<BaseDefinition, string> OriginalTitles = [];
+
+    // the title keys of the 2024 name are named <definition name>2024Title
+    internal static void SwapTitle(BaseDefinition definition, bool is2024)
+    {
+        if (!definition)
+        {
+            return;
+        }
+
+        OriginalTitles.TryAdd(definition, definition.GuiPresentation.Title);
+
+        definition.GuiPresentation.title = is2024
+            ? $"{(definition is ConditionDefinition ? "Condition" : "Feature")}/&{definition.Name}2024Title"
+            : OriginalTitles[definition];
+    }
+
     internal static T Find<T>(string name) where T : BaseDefinition
     {
         // some definition types (e.g. FeatureDefinitionPowerUseModifier) have no database of their own

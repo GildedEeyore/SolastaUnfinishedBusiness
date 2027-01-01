@@ -28,29 +28,46 @@ internal static partial class SubclassEditionContext
     private static readonly HashSet<string> Subclasses2024 =
     [
         "CircleOfTheCosmos",
-        "InnovationAlchemist",
-        "InnovationCartographer",
+        "CircleOfTheSea",
         "CollegeOfDance",
+        "CollegeOfSpirits",
         "CollegeOfGlamour",
         "DomainArcana",
+        "DomainGrave",
         "DomainShadow",
         "DomainDiscipline",
+        "DomainShadow",
         "DomainWar",
+        "InnovationAlchemist",
+        "InnovationCartographer",
         "MartialSorrowKnight",
         "OathOfGlory",
         "OathOfTheHoly",
-        "OathOfVengeance",
         "OathOfTheNobleGenies",
+        "OathOfVengeance",
+        "PathOfTheRagingElements",
+        "PathOfTheSpiritualGuardian",
+        "PathOfTheWorldTree",
+        "PathOfTheZealot",
+        "PatronGreatOldOne",
         "PatronUndead",
         "PsionMetamorph",
         "PsionPsykinetic",
         "PsionTelepath",
-        "RoguishAssassin",
-        "RoguishSoulknife",
+        "RangerBeastMaster",
         "RangerFeyWanderer",
+        "RangerHollowWarden",
         "RangerWinterWalker",
+        "RoguishAssassin",
+        "RoguishPhantom",
+        "RoguishScionOfTheThree",
+        "RoguishSoulknife",
+        "SorcerousAberrantSorcery",
+        "SorcerousClockworkSorcery",
         "SorcerousShadowSorcery",
         "SorcerousSpellfire",
+        "WayOfMercy",
+        "WayOfTheElements",
         "WayOfTheMysticArts",
         "WayOfTheShadow",
         "WizardConjurer",
@@ -62,12 +79,11 @@ internal static partial class SubclassEditionContext
     // available in every mode with their 2014 features instead of vanishing from the 2024 modes
     private static readonly HashSet<string> SubclassesPending2024 =
     [
-        "MartialArcaneArcher"
     ];
 
     // subclasses whose 2024 version is a feature swap on the same definition (see BuildFeatureSwaps)
     private static readonly HashSet<string> SubclassesWithFeatureSwap = 
-        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "DomainSun", "DomainMischief", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel", "RoguishSwashbuckler", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand"];
+        ["CircleLand", "CircleOfTheNight", "CollegeOfGuts", "CollegeOfLore", "SorcerousDraconicBloodline", "SorcerousWildMagic", "DomainLife", "DomainSun", "DomainMischief", "OathOfAncients", "OathOfDevotion", "PathBerserker", "PatronArchfey", "PatronCelestial", "PatronFiend", "RangerGloomStalker", "RangerHunter", "InnovationArmor", "InnovationArtillerist", "InnovationWeapon", "RoguishArcaneScoundrel", "RoguishSwashbuckler", "MartialForceKnight", "MartialSpellShield", "MartialTactician", "PathOfTheSpirits", "RoguishThief", "TraditionOpenHand", "MartialArcaneArcher"];
 
     // subclasses with a 2014 and a 2024 feature set on the same definition: always available,
     // the registered action is called with true to apply the 2024 features and false for the 2014 ones
@@ -270,6 +286,16 @@ internal static partial class SubclassEditionContext
 
     private static readonly List<FeatureSwap> FeatureSwaps = [];
 
+    // the level at which a 2024 subclass is chosen and gives its first features
+    private const int SubclassLevel2024 = 3;
+
+    // true for the unlocks of the 2024 features: the settings that move the subclass choice level (and the features
+    // of the subclasses with it) must leave them at level 3 while the 2024 version is active
+    internal static bool IsPinnedTo2024Level(FeatureUnlockByLevel unlock)
+    {
+        return Uses2024 && FeatureSwaps.Any(x => x.Only2024.Contains(unlock) || x.Pinned2024.Contains(unlock));
+    }
+
     private sealed class FeatureSwap(CharacterSubclassDefinition subclass)
     {
         internal CharacterSubclassDefinition Subclass => subclass;
@@ -284,11 +310,21 @@ internal static partial class SubclassEditionContext
         // unlocks that exist in both versions at a different level
         internal readonly List<(FeatureUnlockByLevel Unlock, int Level2014, int Level2024)> Relevel = [];
 
+        // shared unlocks that are granted at level 3 in the 2024 version, whatever the level they have in 2014
+        internal readonly List<FeatureUnlockByLevel> Pinned2024 = [];
+
         // extra work when the version changes
         internal System.Action<bool> Extra;
 
         internal void Apply(bool is2024)
         {
+            // every 2024 subclass starts at level 3: a 2024 feature is never granted at level 1 or 2, whatever
+            // level the 2014 feature it replaces had
+            foreach (var unlock in Only2024.Where(x => x.level < SubclassLevel2024))
+            {
+                unlock.level = SubclassLevel2024;
+            }
+
             Extra?.Invoke(is2024);
 
             subclass.FeatureUnlocks.RemoveAll(x => Only2014.Contains(x) || Only2024.Contains(x));
@@ -484,6 +520,18 @@ internal static partial class SubclassEditionContext
                 SpellGroup(5, Spells(["Daylight"], ["Revivify"])),
                 SpellGroup(7, Spells(["GuardianOfFaith"], ["WallOfFire"])),
                 SpellGroup(9, Spells(["GreaterRestoration"], ["SummonCelestial", "FlameStrike"])));
+
+            // Searing Vengeance 2024 also works for allies within 60 feet and blinds until the end of the turn
+            var searingVengeance = FindUnlock(celestial, "SearingVengeance");
+
+            if (searingVengeance != null)
+            {
+                var celestialSwap = GetOrCreateSwap(celestial);
+
+                celestialSwap.Only2014.Add(searingVengeance);
+                celestialSwap.Only2024.Add(
+                    new FeatureUnlockByLevel(PatronCelestial.PowerSearingVengeance2024, searingVengeance.Level));
+            }
         }
 
         // Fiend Patron. Suggestion and Geas do not exist in the game: Blindness and Flame Strike replace them.
@@ -515,7 +563,7 @@ internal static partial class SubclassEditionContext
 
     // Lore: Cutting Words is a Reaction that cuts an attack roll or ability check (damage rolls are not supported) and
     // Peerless Skill adds the Bardic Inspiration die to your own failed check or attack. Valor: Battle Magic (a bonus
-    // action weapon attack after casting a spell) replaces Gut Deflection. Combat Inspiration is not supported
+    // action weapon attack after casting a spell) replaces Gut Deflection. Combat Inspiration works through the Bardic Inspiration condition
     private static void BuildBardCollegeSwaps()
     {
         var subclassDb = DatabaseRepository.GetDatabase<CharacterSubclassDefinition>();
@@ -603,12 +651,13 @@ internal static partial class SubclassEditionContext
                 var battleMagic = FeatureDefinitionFeatureSetBuilder
                     .Create("FeatureSetCollegeOfGutsBattleMagic")
                     .SetGuiPresentation(Category.Feature)
-                    .AddFeatureSet(Subclasses.CommonBuilders.PowerCasterFightingWarMagic)
+                    .AddFeatureSet(Subclasses.CommonBuilders.FeatureCasterFightingBattleMagic2024)
                     .AddToDB();
                 var swap = GetOrCreateSwap(valor);
 
                 swap.Only2014.Add(deflection);
                 swap.Only2024.Add(new FeatureUnlockByLevel(battleMagic, deflection.Level));
+                swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionBard.BuildCombatInspiration(), 3));
             }
         }
     }
@@ -639,9 +688,25 @@ internal static partial class SubclassEditionContext
         {
             GetOrCreateSwap(draconic).Only2014.Add(presence);
         }
+
+        // Wild Magic Sorcery: Tamed Surge (level 18) replaces Spell Bombardment
+        if (DatabaseRepository.GetDatabase<CharacterSubclassDefinition>()
+            .TryGetElement("SorcerousWildMagic", out var wildMagic))
+        {
+            var bombardment = FindUnlock(wildMagic, "SpellBombardment");
+
+            if (bombardment != null)
+            {
+                var wildMagicSwap = GetOrCreateSwap(wildMagic);
+
+                wildMagicSwap.Only2014.Add(bombardment);
+                wildMagicSwap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.SorcerousWildMagic.PowerTamedSurge2024, 18));
+            }
+        }
     }
 
-    // Moon: 2024 Circle Forms (Temporary Hit Points; the Armor Class and Challenge Rating parts are not supported),
+    // Moon: 2024 Circle Forms (Temporary Hit Points, Armor Class and Challenge Rating),
+    // Moon: 2024 Circle Forms (level 3: Temporary Hit Points, Armor Class and Challenge Rating),
     // Circle of the Moon spells, Moonlight Step (also with a spell slot, with Shared Moonlight) and Lunar Radiance
     // (a toggle) and Lunar Form (Improved Circle Forms only has the Wisdom to Constitution saves). Combat Healing, Primal Strike, Elemental Forms and Monstrous Forms are
     // 2014 only. Land: four land types (chosen once, not on every Long Rest), Land's Aid, Nature's Ward (Poison immunity
@@ -663,11 +728,23 @@ internal static partial class SubclassEditionContext
                 x.FeatureDefinition.Name.Contains("ElementalForms") ||
                 x.FeatureDefinition.Name.Contains("MonstrousForms")));
 
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 2));
+            // Combat Wild Shape (the form list and the bonus action Wild Shape) stays in the 2024 version, from level 3
+            swap.Pinned2024.AddRange(moon.FeatureUnlocks.Where(x =>
+                x.Level <= 3 && !swap.Only2014.Contains(x) && !swap.Only2024.Contains(x)));
+
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildCircleForms(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildImprovedCircleForms(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildMoonlightStep(), 10));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionDruid.BuildLunarForm(), 14));
-            swap.Extra = SubclassEditionDruid.ApplyCircleFormsChallengeRating;
+            swap.Extra = is2024 =>
+            {
+                SubclassEditionDruid.ApplyCircleFormsChallengeRating(is2024);
+
+                foreach (var unlock in swap.Pinned2024)
+                {
+                    unlock.level = is2024 || Main.Settings.EnableDruidToLearnCircleAtLevel3 ? 3 : 2;
+                }
+            };
 
             if (FindSpell("StarryWisp") is { } starryWisp)
             {
@@ -986,13 +1063,21 @@ internal static partial class SubclassEditionContext
 
         var swap = GetOrCreateSwap(scoundrel);
 
+        swap.Extra = is2024 =>
+            SetSubclassText(scoundrel, is2024, "RoguishArcaneScoundrel", "RoguishArcaneScoundrel2024");
+
         swap.Only2014.AddRange(scoundrel.FeatureUnlocks.Where(x =>
             x.FeatureDefinition.Name.Contains("Arcana") ||
             x.FeatureDefinition.Name.Contains("GuilefulCasting") ||
             x.FeatureDefinition.Name.Contains("DistractingAmbush") ||
             x.FeatureDefinition.Name.Contains("ArcaneBackslash") ||
             x.FeatureDefinition.Name.Contains("TricksOfTheTrade")));
-        swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3));
+
+        // Mage Hand is exclusive to the Arcane Trickster, in both versions
+        var mageHand = new FeatureUnlockByLevel(SubclassEditionRogue.BuildMageHandLegerdemian(), 3);
+
+        swap.Only2014.Add(mageHand);
+        swap.Only2024.Add(mageHand);
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildMagicalAmbush(), 9));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildVersatileTrickster(), 13));
         swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionRogue.BuildSpellThief(), 17));
@@ -1053,12 +1138,13 @@ internal static partial class SubclassEditionContext
 
             swap.Extra = is2024 => SetSubclassText(sun, is2024, "DomainSun", "DomainLight");
 
+            // the 2024 Light Domain only has the features below: every other 2014 Sun feature goes away, except
+            // Divine Intervention, which is not a domain feature
             swap.Only2014.AddRange(sun.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&
-                (x.FeatureDefinition.Name.Contains("DomainSun") ||
-                 x.FeatureDefinition.Name.Contains("DivineStrike"))));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildRadianceOfTheDawn(), 2));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildWardingFlare(), 2));
+                !x.FeatureDefinition.Name.Contains("DivineIntervention")));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildRadianceOfTheDawn(), 3));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildWardingFlare(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedWardingFlare(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildCoronaOfLight(), 17));
         }
@@ -1078,11 +1164,13 @@ internal static partial class SubclassEditionContext
 
             swap.Extra = is2024 => SetSubclassText(mischief, is2024, "DomainMischief", "DomainTrickery");
 
+            // the 2024 Trickery Domain only has the features below: every other 2014 Mischief feature goes away,
+            // except Divine Intervention, which is not a domain feature
             swap.Only2014.AddRange(mischief.FeatureUnlocks.Where(x =>
                 !swap.Only2014.Contains(x) &&
-                x.FeatureDefinition.Name.Contains("DomainMischief")));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildBlessingOfTheTrickster(), 1));
-            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildInvokeDuplicity(), 2));
+                !x.FeatureDefinition.Name.Contains("DivineIntervention")));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildBlessingOfTheTrickster(), 3));
+            swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildInvokeDuplicity(), 3));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildTransposition(), 6));
             swap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionCleric.BuildImprovedDuplicity(), 17));
         }
@@ -1123,9 +1211,24 @@ internal static partial class SubclassEditionContext
                     swap.Relevel.Add((unlock, levelRetaliation, levelIntimidatingPresence));
                 }
 
-                foreach (var unlock in intimidatingPresence)
+                // Intimidating Presence: the 2014 version (at its level) or the 2024 one (a Bonus Action that can be
+                // restored by expending a use of your Rage) at level 14
+                swap.Only2014.AddRange(intimidatingPresence);
+                swap.Only2024.Add(
+                    new FeatureUnlockByLevel(SubclassEditionBarbarian.BuildBerserkerIntimidatingPresence(), 14));
+
+                // Frenzy: extra damage dice equal to your Rage Damage bonus, no extra attack and no Exhaustion
+                var frenzy = berserker.FeatureUnlocks.Where(x => x.FeatureDefinition.Name.Contains("Frenzy")).ToArray();
+                var frenzy2024 = SubclassEditionInventor.Find<FeatureDefinition>("AdditionalDamagePathOfTheRavagerFrenzy");
+
+                if (frenzy.Length > 0 && frenzy2024)
                 {
-                    swap.Relevel.Add((unlock, levelIntimidatingPresence, levelRetaliation));
+                    swap.Only2014.AddRange(frenzy);
+                    swap.Only2024.Add(new FeatureUnlockByLevel(frenzy2024, frenzy[0].Level));
+                }
+                else
+                {
+                    Main.Error("SubclassEdition: PathBerserker Frenzy not found.");
                 }
             }
             else
@@ -1176,6 +1279,23 @@ internal static partial class SubclassEditionContext
                     GetOrCreateSwap(devotion).Only2014.Add(unlock);
                 }
             }
+
+            // 2024: Smite of Protection (15) and the 2024 Holy Nimbus (20, with its slot restore) replace the
+            // 2014 Holy Nimbus
+            SubclassEditionPaladin.Build();
+
+            var devotionSwap = GetOrCreateSwap(devotion);
+            var holyNimbus2014 = devotion.FeatureUnlocks
+                .FirstOrDefault(x => x.FeatureDefinition.Name == "PowerOathOfDevotionHolyNimbus");
+
+            if (holyNimbus2014 != null)
+            {
+                devotionSwap.Only2014.Add(holyNimbus2014);
+            }
+
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureSmiteOfProtection, 15));
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureHolyNimbus2024, 20));
+            devotionSwap.Only2024.Add(new FeatureUnlockByLevel(SubclassEditionPaladin.FeatureHolyNimbusRestore2024, 20));
         }
     }
 
@@ -1215,6 +1335,25 @@ internal static partial class SubclassEditionContext
         {
             swap.Only2014.Add(turnFaithless);
         }
+
+        // 2024 oath spells. Speak with Animals, Plant Growth, Commune with Nature and Tree Stride do not exist in the
+        // game: Animal Friendship, Spirit Guardians, Mass Cure Wounds and Insect Plague (same levels) replace them
+        AddAutoPreparedSpellsSwap(
+            "OathOfAncients",
+            "AutoPreparedSpells",
+            SpellGroup(3, Spells(["EnsnaringStrike"], ["SpeakWithAnimals", "AnimalFriendship"])),
+            SpellGroup(5, Spells(["MistyStep"], ["Moonbeam", "MoonBeam"])),
+            SpellGroup(9, Spells(["PlantGrowth", "SpiritGuardians"], ["ProtectionFromEnergy"])),
+            SpellGroup(13, Spells(["IceStorm"], ["Stoneskin"])),
+            SpellGroup(17, Spells(["CommuneWithNature", "MassCureWounds"], ["TreeStride", "InsectPlague"])));
+
+        // Nature's Wrath (each creature within 15 feet), Undying Sentinel (also heals) and Elder Champion
+        ReplaceUnlock(swap, ancients, "PowerOathOfAncientsNaturesWrath", Subclasses.OathOfAncients.PowerNaturesWrath2024);
+        ReplaceUnlock(swap, ancients, "DamageAffinityOathOfAncientsUndyingSentinel",
+            Subclasses.OathOfAncients.FeatureUndyingSentinel2024);
+        ReplaceUnlock(swap, ancients, "PowerOathOfAncientsElderChampion", Subclasses.OathOfAncients.PowerElderChampion2024);
+        swap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.OathOfAncients.PowerElderChampionRestore2024, 20));
+        swap.Only2024.Add(new FeatureUnlockByLevel(Subclasses.OathOfAncients.FeatureSetSwiftSpells2024, 20));
     }
 
     private static void Apply2024Champion(bool is2024)
@@ -1227,6 +1366,7 @@ internal static partial class SubclassEditionContext
     {
         Main.Settings.SwapAbjurationSavant = is2024;
         Subclasses.WizardAbjuration.SwapSavantAndSavant2024();
+        Subclasses.WizardAbjuration.SwapImprovedAbjurationAndSpellBreaker(is2024);
     }
 
     private static void Apply2024Draconic(bool is2024)

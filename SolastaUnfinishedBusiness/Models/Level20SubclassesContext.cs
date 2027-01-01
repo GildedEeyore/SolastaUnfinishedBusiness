@@ -868,6 +868,7 @@ internal static class Level20SubclassesContext
 
         OathOfDevotion.FeatureUnlocks.Add(new FeatureUnlockByLevel(powerOathOfDevotionHolyNimbus, 20));
 
+
         //
         // Oath of Judgement
         //

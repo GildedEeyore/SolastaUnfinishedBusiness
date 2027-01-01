@@ -197,6 +197,8 @@ internal static class RacesContext
 
     internal static void RefreshVisibility()
     {
+        FeatsContext.RefreshMagicInitiateVisibility();
+
         foreach (var race in Races)
         {
             UpdateRaceVisibility(race);

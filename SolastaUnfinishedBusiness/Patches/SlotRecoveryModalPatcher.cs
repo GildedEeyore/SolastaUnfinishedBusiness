@@ -15,6 +15,28 @@ namespace SolastaUnfinishedBusiness.Patches;
 [UsedImplicitly]
 public static class SlotRecoveryModalPatcher
 {
+    //Mordenkainen's Lucubration recovers at most 2 slots and the Spell-Refueling Ring 1
+    private static bool TryGetSlotLimit(string effectSourceName, out int limit)
+    {
+        if (effectSourceName == SpellBuilders.MordenkainensLucubrationName)
+        {
+            limit = SpellBuilders.MordenkainensLucubrationMaxSlots;
+
+            return true;
+        }
+
+        if (effectSourceName == ExtraMagicItemsContext.SpellRefuelingRingName)
+        {
+            limit = 1;
+
+            return true;
+        }
+
+        limit = 0;
+
+        return false;
+    }
+
     [HarmonyPatch(typeof(SlotRecoveryModal), nameof(SlotRecoveryModal.ShowSlotRecovery))]
     internal static class ShowSlotRecovery_Patch
     {
@@ -40,7 +62,7 @@ public static class SlotRecoveryModalPatcher
         [UsedImplicitly]
         public static bool Prefix(SlotRecoveryModal __instance)
         {
-            if (__instance.effectSourceName != SpellBuilders.MordenkainensLucubrationName)
+            if (!TryGetSlotLimit(__instance.effectSourceName, out _))
             {
                 return true;
             }
@@ -58,12 +80,10 @@ public static class SlotRecoveryModalPatcher
         [UsedImplicitly]
         public static void Prefix(SlotRecoveryModal __instance)
         {
-            if (__instance.effectSourceName != SpellBuilders.MordenkainensLucubrationName)
+            if (!TryGetSlotLimit(__instance.effectSourceName, out var left))
             {
                 return;
             }
-
-            var left = SpellBuilders.MordenkainensLucubrationMaxSlots;
 
             foreach (var level in __instance.recoveredSlots.Keys.OrderByDescending(x => x).ToArray())
             {
@@ -107,11 +127,13 @@ public static class SlotRecoveryModalPatcher
 
             //PATCH: Mordenkainen's Lucubration recovers at most 2 slots
             if (available &&
-                modal.effectSourceName == SpellBuilders.MordenkainensLucubrationName &&
-                modal.recoveredSlots.Values.Sum() >= SpellBuilders.MordenkainensLucubrationMaxSlots)
+                TryGetSlotLimit(modal.effectSourceName, out var slotLimit) &&
+                modal.recoveredSlots.Values.Sum() >= slotLimit)
             {
                 available = false;
-                failure = "Failure/&FailureLucubrationSlotLimit";
+                failure = modal.effectSourceName == SpellBuilders.MordenkainensLucubrationName
+                    ? "Failure/&FailureLucubrationSlotLimit"
+                    : "Failure/&FailureSpellRefuelingSlotLimit";
             }
 
             if (!caster.IsSpellPointsEnabled())

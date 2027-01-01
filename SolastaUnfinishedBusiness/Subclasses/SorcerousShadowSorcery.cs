@@ -23,8 +23,8 @@ using static SolastaUnfinishedBusiness.Api.DatabaseHelper.SpellDefinitions;
 
 namespace SolastaUnfinishedBusiness.Subclasses;
 
-// 2024 Shadow Sorcery. Not implemented: seeing normally through the Darkness of your own spells (Eyes of the Dark),
-// the Beasts of Ill Omen "cast it again to end it" rule, and Umbral Form (incorporeal movement does not exist in the game)
+// 2024 Shadow Sorcery (Ravenloft: The Horrors Within). Umbral Form: the Incorporeal Movement lets you walk through
+// enemy creatures (the 1d10 Force damage for ending a turn inside one never applies as the game doesn't allow it)
 [UsedImplicitly]
 public sealed class SorcerousShadowSorcery : AbstractSubclass
 {
@@ -32,9 +32,14 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
     private const string OriginTag = "Origin";
     private const string SummonBeastName = "SummonBeast";
     private const int BeastsSlotLevel = 2;
+    private const int BeastsMaxSlotLevel = 6;
+    private static readonly string[] BeastForms = ["Air", "Land", "Water"];
 
     private static FeatureDefinitionAutoPreparedSpells _autoPreparedSpells;
     private static ConditionDefinition _conditionBeastsOfIllOmen;
+    private static ConditionDefinition _conditionUmbralForm;
+
+    private const string InnateSorceryConditionName = "ConditionSorcererInnateSorcery";
 
     // last damage instance each character took, used to work out the Strength of the Grave save DC
     private static readonly Dictionary<ulong, int> LastDamage = [];
@@ -61,13 +66,19 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         // Power of Shadow
 
         // Eyes of the Dark: Darkvision 120 ft and Blindsight 10 ft
+        // marker: you see through the Darkness you cast yourself
+        var featureOwnDarkness = FeatureDefinitionBuilder
+            .Create($"Feature{Name}OwnDarkness")
+            .SetGuiPresentationNoContent(true)
+            .AddToDB();
+
         var featureSetEyesOfTheDark = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}EyesOfTheDark")
             .SetGuiPresentation(Category.Feature)
             .AddFeatureSet(
                 FeatureDefinitionSenses.SenseDarkvision24,
                 GetDefinition<FeatureDefinitionSense>("SenseBlindSight2"),
-                FeatureDefinitionConditionAffinitys.ConditionAffinityInvocationDevilsSight)
+                featureOwnDarkness)
             .AddToDB();
 
         // Strength of the Grave
@@ -106,19 +117,30 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .SetSilent(Silent.WhenAddedOrRemoved)
             .AddToDB();
 
-        var powerBeastsAir = BuildPowerBeasts("Air", false);
-        var powerBeastsLand = BuildPowerBeasts("Land", false);
-        var powerBeastsWater = BuildPowerBeasts("Water", false);
-        var powerBeastsAirSlot = BuildPowerBeasts("Air", true);
-        var powerBeastsLandSlot = BuildPowerBeasts("Land", true);
-        var powerBeastsWaterSlot = BuildPowerBeasts("Water", true);
+        var beastPowers = new List<FeatureDefinitionPower>();
+        var powerBeasts = BuildBeastsMaster(string.Empty);
+        var powerBeastsSlot = BuildBeastsMaster("Slot");
+        var subPowers = new List<FeatureDefinitionPower>();
+        var subPowersSlot = new List<FeatureDefinitionPower>();
+
+        foreach (var form in BeastForms)
+        {
+            subPowers.Add(BuildPowerBeasts(form, 0));
+
+            for (var slotLevel = BeastsSlotLevel; slotLevel <= BeastsMaxSlotLevel; slotLevel++)
+            {
+                subPowersSlot.Add(BuildPowerBeasts(form, slotLevel));
+            }
+        }
+
+        PowerBundle.RegisterPowerBundle(powerBeasts, true, subPowers);
+        PowerBundle.RegisterPowerBundle(powerBeastsSlot, true, subPowersSlot);
+        beastPowers.AddRange([powerBeasts, .. subPowers, powerBeastsSlot, .. subPowersSlot]);
 
         var featureSetBeastsOfIllOmen = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}BeastsOfIllOmen")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(
-                powerBeastsAir, powerBeastsLand, powerBeastsWater,
-                powerBeastsAirSlot, powerBeastsLandSlot, powerBeastsWaterSlot)
+            .SetFeatureSet([.. beastPowers])
             .AddToDB();
 
         // LEVEL 14
@@ -150,6 +172,48 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .AddFeatureSet(powerShadowWalk)
             .AddToDB();
 
+        // LEVEL 18
+
+        // Umbral Form
+
+        _conditionUmbralForm = ConditionDefinitionBuilder
+            .Create($"Condition{Name}UmbralForm")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionDarkvision)
+            .SetPossessive()
+            .SetFeatures(
+                FeatureDefinitionDamageAffinitys.DamageAffinityAcidResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityBludgeoningResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityColdResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityFireResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityLightningResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityNecroticResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPiercingResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPoisonResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinityPsychicResistance,
+                FeatureDefinitionDamageAffinitys.DamageAffinitySlashingResistanceTrue,
+                FeatureDefinitionDamageAffinitys.DamageAffinityThunderResistance)
+            .AddToDB();
+
+        IncorporealMovement.Register(_conditionUmbralForm.Name);
+
+        var powerUmbralForm = BuildPowerUmbralForm(string.Empty);
+        var powerUmbralFormRestored = BuildPowerUmbralForm("Restored");
+
+        // once per Long Rest, or again by spending 6 Sorcery Points
+        powerUmbralForm.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c =>
+            ValidatorsCharacter.HasAnyOfConditions(InnateSorceryConditionName)(c) &&
+            !c.HasConditionOfType(_conditionUmbralForm.Name)));
+        powerUmbralFormRestored.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c =>
+            ValidatorsCharacter.HasAnyOfConditions(InnateSorceryConditionName)(c) &&
+            !c.HasConditionOfType(_conditionUmbralForm.Name) &&
+            c.GetRemainingPowerUses(powerUmbralForm) == 0));
+
+        var featureSetUmbralForm = FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{Name}UmbralForm")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(powerUmbralForm, powerUmbralFormRestored)
+            .AddToDB();
+
         // MAIN
 
         Subclass = CharacterSubclassDefinitionBuilder
@@ -158,6 +222,7 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .AddFeaturesAtLevel(1, _autoPreparedSpells, featureSetPowerOfShadow)
             .AddFeaturesAtLevel(6, featureSetBeastsOfIllOmen)
             .AddFeaturesAtLevel(14, featureSetShadowWalk)
+            .AddFeaturesAtLevel(18, featureSetUmbralForm)
             .AddToDB();
     }
 
@@ -175,6 +240,56 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
     internal static void LateLoad()
     {
         PsionClass.AddLateAutoPreparedSpells(_autoPreparedSpells, (5, "HungerOfTheVoid"));
+
+        // the 2024 Innate Sorcery condition belongs to the sorcerer 2024 context
+        if (DatabaseRepository.GetDatabase<ConditionDefinition>()
+            .TryGetElement(InnateSorceryConditionName, out var innateSorcery))
+        {
+            innateSorcery.AddCustomSubFeatures(new OnConditionAddedOrRemovedInnateSorceryEnded());
+        }
+    }
+
+    //
+    // Umbral Form
+    //
+
+    // no action, 1 minute (as long as Innate Sorcery lasts, see LateLoad)
+    private static FeatureDefinitionPower BuildPowerUmbralForm(string suffix)
+    {
+        var restored = suffix.Length > 0;
+        var builder = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}UmbralForm{suffix}")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerShadowWalk", Resources.PowerShadowWalk, 128))
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(_conditionUmbralForm))
+                    .SetParticleEffectParameters(PowerRoguishDarkweaverShadowy)
+                    .Build());
+
+        builder = restored
+            ? builder.SetUsesFixed(ActivationTime.NoCost, RechargeRate.SorceryPoints, 6, 0)
+            : builder.SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest);
+
+        return builder.AddToDB();
+    }
+
+    // Umbral Form ends when Innate Sorcery does
+    private sealed class OnConditionAddedOrRemovedInnateSorceryEnded : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            // nothing to do
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            target.RemoveAllConditionsOfType(_conditionUmbralForm.Name);
+        }
     }
 
     //
@@ -183,9 +298,26 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
     // Summon Beast without a slot, preparation or material component, as a Bonus Action for 3 Sorcery Points. The beast is
     // summoned at the spell's base level, lasts 1 minute and needs no Concentration
-    private static FeatureDefinitionPower BuildPowerBeasts(string form, bool slot)
+    private static FeatureDefinitionPower BuildBeastsMaster(string suffix)
     {
-        var suffix = slot ? "Slot" : string.Empty;
+        return FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}BeastsOfIllOmen{suffix}")
+            .SetGuiPresentation(Category.Feature,
+                Sprites.GetSprite("PowerBeastsOfIllOmen", Resources.PowerBeastsOfIllOmen, 128))
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .Build())
+            .AddToDB();
+    }
+
+    private static FeatureDefinitionPower BuildPowerBeasts(string form, int slotLevel)
+    {
+        var slot = slotLevel > 0;
+        var suffix = slot ? $"Slot{slotLevel}" : string.Empty;
         var builder = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}BeastsOfIllOmen{form}{suffix}")
             .SetGuiPresentation(Category.Feature,
@@ -193,7 +325,7 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
             .SetEffectDescription(
                 EffectDescriptionBuilder
                     .Create()
-                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
                     .Build());
 
         builder = slot
@@ -202,37 +334,26 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
 
         var power = builder.AddToDB();
 
-        if (slot)
-        {
-            power.AddCustomSubFeatures(new ValidatorsValidatePowerUse(c => GetSlotLevels(c).Count > 0));
-        }
-
-        power.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBeasts(form, slot));
+        power.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new ValidatorsValidatePowerUse(c => !slot || HasSlot(c, slotLevel)),
+            new PowerOrSpellFinishedByMeBeasts(form, slotLevel));
 
         return power;
     }
 
-    private static List<int> GetSlotLevels(RulesetCharacter character)
+    private static bool HasSlot(RulesetCharacter character, int level)
     {
-        var levels = new List<int>();
         var repertoire = character.GetClassSpellRepertoire(Sorcerer);
 
-        if (repertoire == null)
+        if (repertoire == null || level > repertoire.MaxSpellLevelOfSpellCastingLevel)
         {
-            return levels;
+            return false;
         }
 
-        for (var level = BeastsSlotLevel; level <= System.Math.Min(9, repertoire.MaxSpellLevelOfSpellCastingLevel); level++)
-        {
-            repertoire.GetSlotsNumber(level, out var remaining, out _);
+        repertoire.GetSlotsNumber(level, out var remaining, out _);
 
-            if (remaining > 0)
-            {
-                levels.Add(level);
-            }
-        }
-
-        return levels;
+        return remaining > 0;
     }
 
     // casting it again dismisses the beasts of a previous casting, so they can't be stacked
@@ -262,44 +383,16 @@ public sealed class SorcerousShadowSorcery : AbstractSubclass
         }
     }
 
-    private sealed class PowerOrSpellFinishedByMeBeasts(string form, bool slot) : IPowerOrSpellFinishedByMe
+    private sealed class PowerOrSpellFinishedByMeBeasts(string form, int slotLevel) : IPowerOrSpellFinishedByMe
     {
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
             var attacker = action.ActingCharacter;
             var rulesetCaster = attacker.RulesetCharacter;
-            var level = BeastsSlotLevel;
+            var level = slotLevel > 0 ? slotLevel : BeastsSlotLevel;
 
-            if (slot)
+            if (slotLevel > 0)
             {
-                var levels = GetSlotLevels(rulesetCaster);
-
-                if (levels.Count == 0)
-                {
-                    yield break;
-                }
-
-                level = levels[0];
-
-                if (levels.Count > 1)
-                {
-                    var chosen = -1;
-
-                    yield return attacker.MyReactToSelectOption(
-                        attacker,
-                        "BeastsOfIllOmen",
-                        "CustomReactionBeastsOfIllOmenDescription".Formatted(Category.Reaction),
-                        levels.Select(x => ($"Level {x}", true)).ToList(),
-                        option => chosen = option);
-
-                    if (chosen < 0)
-                    {
-                        yield break;
-                    }
-
-                    level = levels[chosen];
-                }
-
                 var repertoire = rulesetCaster.GetClassSpellRepertoire(Sorcerer);
 
                 repertoire.usedSpellsSlots.TryGetValue(level, out var used);

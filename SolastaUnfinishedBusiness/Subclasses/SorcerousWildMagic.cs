@@ -18,6 +18,7 @@ using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Spells;
 using SolastaUnfinishedBusiness.Validators;
+using TA;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.ActionDefinitions;
@@ -60,6 +61,17 @@ public sealed class SorcerousWildMagic : AbstractSubclass
         .SetUsesFixed(ActivationTime.NoCost)
         .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
         .AddToDB();
+
+    // 2024 level 18: replaces Spell Bombardment
+    internal static readonly FeatureDefinitionPower PowerTamedSurge2024 = FeatureDefinitionPowerBuilder
+        .Create($"Power{Name}TamedSurge2024")
+        .SetGuiPresentation(Category.Feature)
+        .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+        .SetShowCasting(false)
+        .AddCustomSubFeatures(ModifyPowerVisibility.Hidden)
+        .AddToDB();
+
+    private static FeatureDefinitionFeatureSet _featureSetTidesOfChaos;
 
     private static readonly FeatureDefinition FeatureSpellBombardment = FeatureDefinitionBuilder
         .Create($"Feature{Name}SpellBombardment")
@@ -271,17 +283,69 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             .AddCustomSubFeatures(
                 new ValidateDefinitionApplication(
                     c =>
+                        !_use2024 && // 2024: Tides of Chaos is regained by casting a spell with a spell slot
                         !c.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect, ConditionChaos.Name) &&
                         !c.HasConditionOfCategoryAndType(AttributeDefinitions.TagEffect,
                             ConditionTidesOfChaosRechargeMark.Name),
                     ValidatorsCharacter.HasNotAvailablePowerUsage(PowerTidesOfChaos)))
             .AddToDB();
 
+        // 2024: Advantage on one D20 Test chosen before the roll. The condition ends with the first attack roll,
+        // saving throw or ability check
+        var conditionTidesOfChaosAdvantage = ConditionDefinitionBuilder
+            .Create($"Condition{Name}TidesOfChaosAdvantage2024")
+            .SetGuiPresentation(Category.Condition, ConditionBlessed)
+            .SetPossessive()
+            .SetSpecialInterruptions(
+                ConditionInterruption.Attacks, ConditionInterruption.SavingThrow, ConditionInterruption.AbilityCheck)
+            .SetFeatures(
+                FeatureDefinitionCombatAffinityBuilder
+                    .Create($"CombatAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .SetMyAttackAdvantage(AdvantageType.Advantage)
+                    .AddToDB(),
+                FeatureDefinitionSavingThrowAffinityBuilder
+                    .Create($"SavingThrowAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .SetAffinities(CharacterSavingThrowAffinity.Advantage, false,
+                        AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB(),
+                FeatureDefinitionAbilityCheckAffinityBuilder
+                    .Create($"AbilityCheckAffinity{Name}TidesOfChaosAdvantage2024")
+                    .SetGuiPresentation($"Condition{Name}TidesOfChaosAdvantage2024", Category.Condition,
+                        Gui.NoLocalization)
+                    .BuildAndSetAffinityGroups(
+                        CharacterAbilityCheckAffinity.Advantage, AttributeDefinitions.AbilityScoreNames)
+                    .AddToDB())
+            .AddToDB();
+
+        var powerTidesOfChaosAdvantage = FeatureDefinitionPowerSharedPoolBuilder
+            .Create($"Power{Name}TidesOfChaosAdvantage2024")
+            .SetGuiPresentation(Category.Feature)
+            .SetSharedPool(ActivationTime.NoCost, PowerTidesOfChaos)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.UntilLongRest)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionTidesOfChaosAdvantage))
+                    .Build())
+            .AddCustomSubFeatures(
+                new ModifyPowerVisibility((_, _, _) => _use2024),
+                new ValidatorsValidatePowerUse(c =>
+                    _use2024 && !c.HasConditionOfType(conditionTidesOfChaosAdvantage.Name)))
+            .AddToDB();
+
         var featureSetTidesOfChaos = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}TidesOfChaos")
             .SetGuiPresentation(PowerTidesOfChaos.GuiPresentation)
-            .AddFeatureSet(actionAffinityTidesOfChaosRecharge, PowerTidesOfChaos)
+            .AddFeatureSet(actionAffinityTidesOfChaosRecharge, PowerTidesOfChaos, powerTidesOfChaosAdvantage)
             .AddToDB();
+
+        _featureSetTidesOfChaos = featureSetTidesOfChaos;
 
         // LEVEL 06
 
@@ -413,6 +477,16 @@ public sealed class SorcerousWildMagic : AbstractSubclass
     {
         _use2024 = is2024;
         SwitchWildSurgeChanceDieThreshold();
+
+        if (_featureSetTidesOfChaos != null)
+        {
+            var tidesDescription = is2024
+                ? "Feature/&PowerSorcerousWildMagicTidesOfChaos2024Description"
+                : "Feature/&PowerSorcerousWildMagicTidesOfChaosDescription";
+
+            PowerTidesOfChaos.GuiPresentation.description = tidesDescription;
+            _featureSetTidesOfChaos.GuiPresentation.description = tidesDescription;
+        }
 
         if (_powerBendLuck == null)
         {
@@ -588,6 +662,51 @@ public sealed class SorcerousWildMagic : AbstractSubclass
     }
 
     //
+    // Tamed Surge (2024)
+    //
+
+    private static IEnumerator HandleTamedSurge(GameLocationCharacter attacker, RulesetUsablePower usableTamed)
+    {
+        var rulesetAttacker = attacker.RulesetCharacter;
+        var usablePowerPool = PowerProvider.Get(PowerControlledChaos, rulesetAttacker);
+
+        // every row of the table but the last one
+        var usableChoices = new List<RulesetUsablePower>();
+
+        for (var i = 0; i < WildSurgePowers.Count - 1; i++)
+        {
+            usableChoices.Add(PowerProvider.Get(WildSurgePowers[i], rulesetAttacker));
+        }
+
+        rulesetAttacker.UsablePowers.AddRange(usableChoices);
+
+        yield return attacker.MyReactToSpendPowerBundle(
+            usablePowerPool,
+            [attacker],
+            attacker,
+            "ControlledChaos",
+            reactionValidated: ReactionValidated);
+
+        foreach (var usableChoice in usableChoices)
+        {
+            rulesetAttacker.UsablePowers.Remove(usableChoice);
+        }
+
+        yield break;
+
+        void ReactionValidated(ReactionRequestSpendBundlePower reactionRequest)
+        {
+            var selectedRoll = reactionRequest.SelectedSubOption + 1;
+            var selectedPower = WildSurgePowers.ElementAt(reactionRequest.SelectedSubOption);
+
+            rulesetAttacker.UsePower(usableTamed);
+            ApplyWildSurge(
+                attacker, selectedRoll, PowerTamedSurge2024, selectedPower, "Feedback/&ControlledChaosDieChoice",
+                EffectByRow2024[selectedRoll - 1]);
+        }
+    }
+
+    //
     // Spell Bombardment 
     //
 
@@ -648,6 +767,34 @@ public sealed class SorcerousWildMagic : AbstractSubclass
                 AttributeDefinitions.TagEffect, ConditionWildSurgeMark.Name);
             var hasChaos = rulesetAttacker.HasConditionOfCategoryAndType(
                 AttributeDefinitions.TagEffect, ConditionChaos.Name);
+
+            // 2024: Tides of Chaos and Tamed Surge work after a sorcerer spell cast with a spell slot
+            if (_use2024 &&
+                action is CharacterActionCastSpell slotCast &&
+                !slotCast.Countered &&
+                !slotCast.ExecutionFailed &&
+                slotCast.ActiveSpell.SlotLevel > 0 &&
+                slotCast.ActiveSpell.SpellRepertoire != null &&
+                slotCast.ActiveSpell.SpellRepertoire.SpellCastingClass == CharacterClassDefinitions.Sorcerer)
+            {
+                // regain Tides of Chaos and roll on the Wild Magic Surge table automatically
+                var usableTides = PowerProvider.Get(PowerTidesOfChaos, rulesetAttacker);
+
+                if (rulesetAttacker.GetRemainingUsesOfPower(usableTides) <= 0)
+                {
+                    usableTides.RepayUse();
+                    yield return HandleWildSurge(attacker, hasChaos);
+                }
+
+                // Tamed Surge: choose the effect instead of rolling, any row but the last one
+                var levels = rulesetAttacker.GetSubclassLevel(CharacterClassDefinitions.Sorcerer, Name);
+                var usableTamed = levels >= 18 ? PowerProvider.Get(PowerTamedSurge2024, rulesetAttacker) : null;
+
+                if (usableTamed != null && rulesetAttacker.GetRemainingUsesOfPower(usableTamed) > 0)
+                {
+                    yield return HandleTamedSurge(attacker, usableTamed);
+                }
+            }
 
             if (hasUsedWildMarkThisTurn ||
                 action is not CharacterActionCastSpell actionCastSpell ||
@@ -723,7 +870,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (action.AttackRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
                 helper != attacker ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }
@@ -821,7 +969,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
                 helper != defender ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }
@@ -876,7 +1025,8 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
             if (savingThrowData.SaveOutcome is not RollOutcome.Failure ||
                 helper != defender ||
-                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0)
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) <= 0 ||
+                _use2024)
             {
                 yield break;
             }
@@ -1325,17 +1475,16 @@ public sealed class SorcerousWildMagic : AbstractSubclass
             ]);
 
         var effect = effectRoll > 0 ? effectRoll : roll;
-        var random2024 = new PcgRandom((ulong)DateTime.Now.Ticks);
 
         // 2024 final row: roll 1d6, there are no allies to heal so these become self effects
         if (effect == 106)
         {
-            effect = new[] { 3, 3, 9, 9, 20, 3 }[random2024.Next(6)];
+            effect = new[] { 3, 3, 9, 9, 20, 3 }[DeterministicRandom.Range(0, 6)];
         }
         // 2024 random spell row: Fireball, Grease or Mirror Image
         else if (effect == 105)
         {
-            effect = new[] { 2, 12, 13 }[random2024.Next(3)];
+            effect = new[] { 2, 12, 13 }[DeterministicRandom.Range(0, 3)];
         }
 
         switch (effect)
@@ -1552,9 +1701,15 @@ public sealed class SorcerousWildMagic : AbstractSubclass
 
         EnumerateTargetsWithinRange(caster, range, targets, false);
 
-        var random = new PcgRandom((ulong)DateTime.Now.Ticks);
-        var index = random.Next(targets.Count);
-        var target = targets.ElementAt(index);
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        //PATCH: the wall clock differs on every peer, so pick the target from the game's synced random (MULTIPLAYER)
+        targets.Sort((a, b) => a.Guid.CompareTo(b.Guid));
+
+        var target = targets.ElementAt(DeterministicRandom.Range(0, targets.Count));
         var rulesetTarget = target.RulesetCharacter;
 
         EffectHelpers.StartVisualEffect(caster, target, magicEffect, EffectHelpers.EffectType.Effect);

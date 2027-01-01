@@ -108,6 +108,29 @@ internal static class CommonBuilders
                     .AddToDB()))
         .AddToDB();
 
+    // 2024 College of Valor Battle Magic: after you cast a spell that has a casting time of an action (cantrips
+    // included), you can make one attack with a weapon as a Bonus Action
+    internal static readonly FeatureDefinition FeatureCasterFightingBattleMagic2024 = FeatureDefinitionBuilder
+        .Create("FeatureCasterFightingBattleMagic2024")
+        .SetGuiPresentationNoContent(true)
+        .AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new CustomBehaviorCasterFightingBattleMagic2024(
+                ConditionDefinitionBuilder
+                    .Create("ConditionCasterFightingBattleMagic2024")
+                    .SetGuiPresentation("FeatureSetCollegeOfGutsBattleMagic", Category.Feature)
+                    .SetSilent(Silent.WhenRefreshedOrRemoved)
+                    .SetPossessive()
+                    .AddFeatures(
+                        FeatureDefinitionAttackModifierBuilder
+                            .Create("FeatureCasterFightingBattleMagic2024Attack")
+                            .SetGuiPresentation(
+                                "FeatureSetCollegeOfGutsBattleMagic", Category.Feature, Gui.NoLocalization)
+                            .AddCustomSubFeatures(new AddExtraMainHandAttack(ActionDefinitions.ActionType.Bonus))
+                            .AddToDB())
+                    .AddToDB()))
+        .AddToDB();
+
     internal static readonly FeatureDefinitionPower PowerCasterCommandUndead = FeatureDefinitionPowerBuilder
         .Create("PowerCasterCommandUndead")
         .SetGuiPresentation(Category.Feature,
@@ -180,6 +203,40 @@ internal static class CommonBuilders
                 action.ActionParams.activeEffect is not RulesetEffectSpell rulesetEffectSpell ||
                 (!Main.Settings.AllowCantripsTriggeringOnWarMagic &&
                  rulesetEffectSpell.SpellDefinition.SpellLevel <= 0))
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+
+            rulesetAttacker.InflictCondition(
+                conditionDefinition.Name,
+                DurationType.Round,
+                0,
+                TurnOccurenceType.StartOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetAttacker.guid,
+                rulesetAttacker.CurrentFaction.Name,
+                1,
+                conditionDefinition.Name,
+                0,
+                0,
+                0);
+        }
+    }
+
+    private sealed class CustomBehaviorCasterFightingBattleMagic2024(ConditionDefinition conditionDefinition)
+        : IMagicEffectFinishedByMe
+    {
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (Gui.Battle == null ||
+                action.ActionType != ActionDefinitions.ActionType.Main ||
+                action.ActionParams.activeEffect is not RulesetEffectSpell rulesetEffectSpell ||
+                rulesetEffectSpell.SpellDefinition.castingTime != ActivationTime.Action)
             {
                 yield break;
             }

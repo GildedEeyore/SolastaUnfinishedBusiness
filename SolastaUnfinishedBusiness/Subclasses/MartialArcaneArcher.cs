@@ -10,6 +10,7 @@ using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Validators;
 using static ActionDefinitions;
@@ -52,6 +53,15 @@ public sealed class MartialArcaneArcher : AbstractSubclass
             .SetGuiPresentation(Category.Feature)
             .Setup(InvocationPoolTypeCustom.Pools.ArcaneShotChoice, 2)
             .AddToDB();
+
+    internal static FeatureDefinitionCustomInvocationPool InvocationPoolArcaneShotChoice1 { get; private set; }
+
+    // the 2014 Arcane Shot options are offered unless the character is a 2024 Arcane Archer (see MartialArcaneArcher2024)
+    internal static bool IsArcaneArcher2024(RulesetCharacter character)
+    {
+        return SubclassEditionContext.Uses2024 &&
+               character.GetSubclassLevel(CharacterClassDefinitions.Fighter, Name) > 0;
+    }
 
     public MartialArcaneArcher()
     {
@@ -122,7 +132,7 @@ public sealed class MartialArcaneArcher : AbstractSubclass
             .SetFixedValue(PowerArcaneShot, 2)
             .AddToDB();
 
-        var invocationPoolArcaneShotChoice1 =
+        var invocationPoolArcaneShotChoice1 = InvocationPoolArcaneShotChoice1 =
             CustomInvocationPoolDefinitionBuilder
                 .Create("InvocationPoolArcaneShotChoice1")
                 .SetGuiPresentation(Category.Feature)
@@ -227,8 +237,18 @@ public sealed class MartialArcaneArcher : AbstractSubclass
     // ReSharper disable once UnassignedGetOnlyAutoProperty
     internal override DeityDefinition DeityDefinition { get; }
 
-    private static IsWeaponValidHandler IsBow =>
-        ValidatorsWeapon.IsOfWeaponType(WeaponTypeDefinitions.LongbowType, WeaponTypeDefinitions.ShortbowType);
+    private static bool Is2014Option(RulesetCharacter character, BaseDefinition definition, out string requirement)
+    {
+        requirement = null;
+
+        return !IsArcaneArcher2024(character);
+    }
+
+    internal static IsWeaponValidHandler IsBow =>
+        ValidatorsWeapon.IsOfWeaponType(
+            WeaponTypeDefinitions.LongbowType, WeaponTypeDefinitions.ShortbowType,
+            WeaponTypeDefinitions.HeavyCrossbowType, WeaponTypeDefinitions.LightCrossbowType,
+            SolastaUnfinishedBusiness.Models.CustomWeaponsContext.HandXbowWeaponType);
 
     private static List<FeatureDefinitionPower> BuildArcaneShotPowers(
         FeatureDefinitionPower pool,
@@ -585,6 +605,7 @@ public sealed class MartialArcaneArcher : AbstractSubclass
                 .SetPoolType(InvocationPoolTypeCustom.Pools.ArcaneShotChoice)
                 .SetGrantedFeature(power)
                 .AddCustomSubFeatures(ModifyInvocationVisibility.Marker)
+                .AddValidators(Is2014Option)
                 .AddToDB();
         }
 

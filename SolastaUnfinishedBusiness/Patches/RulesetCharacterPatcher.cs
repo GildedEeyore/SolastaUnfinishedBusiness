@@ -99,6 +99,22 @@ public static class RulesetCharacterPatcher
         }
     }
 
+    [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.CanMoveThroughEnemy))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class CanMoveThroughEnemy_Patch
+    {
+        [UsedImplicitly]
+        public static void Postfix(RulesetCharacter __instance, ref bool __result)
+        {
+            //PATCH: supports Incorporeal Movement (Shadow Sorcery Umbral Form) and Ghostly Flight (Undead Patron)
+            if (!__result && IncorporealMovement.IsIncorporeal(__instance))
+            {
+                __result = true;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.RefreshSenseModes))]
     [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
     [UsedImplicitly]
@@ -334,6 +350,8 @@ public static class RulesetCharacterPatcher
         [UsedImplicitly]
         public static void Prefix(RulesetCharacter __instance)
         {
+            Subclasses.MartialArcaneArcher2024.OnIndomitableUsed(__instance);
+
             if (!Main.Settings.EnableFighterIndomitableSaving2024)
             {
                 return;
@@ -760,6 +778,9 @@ public static class RulesetCharacterPatcher
             //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
             PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
 
+            //PATCH: Great Old One Psychic Spells skips verbal and somatic components of enchantment and illusion spells
+            PatronGreatOldOne.ValidatePsychicSpells(__instance, spellDefinition, ref __result, ref failure);
+
             //PATCH: Silencing Satchel curse prevents casting spells with a Verbal component
             MoreMagicItemsContext.ValidateSilencingSatchel(__instance, ref __result, ref failure);
         }
@@ -793,6 +814,9 @@ public static class RulesetCharacterPatcher
 
             //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
             PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
+
+            //PATCH: Great Old One Psychic Spells skips verbal and somatic components of enchantment and illusion spells
+            PatronGreatOldOne.ValidatePsychicSpells(__instance, spellDefinition, ref __result, ref failure);
 
             //PATCH: Spell Duelist's Trophy Helping Hand skips somatic components of spells cast with a spell slot
             MagicItemsContext.ValidateHelpingHand(__instance, spellDefinition, ref __result, ref failure);
@@ -2037,6 +2061,12 @@ public static class RulesetCharacterPatcher
             var myRestoreAllSpellSlotsMethod =
                 new Action<RulesetSpellRepertoire, RulesetCharacter, RestType>(RestoreAllSpellSlots).Method;
 
+            //PATCH: a simulated rest (the rest screen's recovery list) doesn't recharge invocations: the game's call
+            // to RulesetInvocation.Recharge for long rest invocations isn't guarded by simulate (RestPreviewContext)
+            var rechargeInvocationMethod = typeof(RulesetInvocation).GetMethod("Recharge");
+            var myRechargeInvocationMethod =
+                new Action<RulesetInvocation, bool>(RestPreviewContext.RechargeInvocation).Method;
+
             return instructions
                 .ReplaceCalls(bind,
                     "RulesetCharacter.ApplyRest.MaxUses",
@@ -2046,7 +2076,11 @@ public static class RulesetCharacterPatcher
                     "RulesetCharacter.ApplyRest.RestoreAllSpellSlots",
                     new CodeInstruction(OpCodes.Ldarg_0),
                     new CodeInstruction(OpCodes.Ldarg_1),
-                    new CodeInstruction(OpCodes.Call, myRestoreAllSpellSlotsMethod));
+                    new CodeInstruction(OpCodes.Call, myRestoreAllSpellSlotsMethod))
+                .ReplaceCalls(rechargeInvocationMethod,
+                    "RulesetCharacter.ApplyRest.RechargeInvocation",
+                    new CodeInstruction(OpCodes.Ldarg_2),
+                    new CodeInstruction(OpCodes.Call, myRechargeInvocationMethod));
         }
 
         private static int GetMaxUsesOfPower(

@@ -21,6 +21,7 @@ internal static class SubclassEditionRogue
     private const string Name = "RoguishArcaneScoundrel";
     private const string ConditionMagicalAmbushName = $"Condition{Name}MagicalAmbush";
     private const string ConditionSpellThiefName = $"Condition{Name}SpellThief";
+    private const string ConditionSpellLearnedName = $"Condition{Name}SpellThiefLearned";
     private const string ConditionSpellStolenName = $"Condition{Name}SpellStolen";
 
     //
@@ -44,80 +45,24 @@ internal static class SubclassEditionRogue
     }
 
     //
-    // Versatile Trickster (level 13): a Bonus Action to distract a creature next to your Mage Hand, giving you
-    // Advantage on attack rolls against it until the end of the turn
+    // Versatile Trickster (level 13): the Trip option of Cunning Strike also hits a creature within 5 feet of the
+    // Mage Hand. The effect itself is applied by the Cunning Strike behavior when this marker feature is present
     //
+
+    internal const string VersatileTricksterMarkerName = $"Feature{Name}VersatileTricksterMarker";
 
     internal static FeatureDefinition BuildVersatileTrickster()
     {
-        var conditionSelf = ConditionDefinitionBuilder
-            .Create($"Condition{Name}VersatileTricksterSelf")
+        var marker = FeatureDefinitionBuilder
+            .Create(VersatileTricksterMarkerName)
             .SetGuiPresentationNoContent(true)
-            .SetSilent(Silent.WhenAddedOrRemoved)
-            .AddToDB();
-
-        var conditionTarget = ConditionDefinitionBuilder
-            .Create($"Condition{Name}VersatileTrickster")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionMarkedByHunter)
-            .SetConditionType(ConditionType.Detrimental)
-            .SetSilent(Silent.None)
-            .AddFeatures(
-                FeatureDefinitionCombatAffinityBuilder
-                    .Create($"CombatAffinity{Name}VersatileTrickster")
-                    .SetGuiPresentationNoContent(true)
-                    .SetAttackOnMeAdvantage(AdvantageType.Advantage)
-                    .SetSituationalContext(SituationalContext.SourceHasCondition, conditionSelf)
-                    .AddToDB())
-            .AddToDB();
-
-        var power = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}VersatileTrickster")
-            .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerRoguishHoodlumDirtyFighting)
-            .SetUsesFixed(ActivationTime.BonusAction)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Round, 1, TurnOccurenceType.EndOfSourceTurn)
-                    .SetTargetingData(Side.Enemy, RangeType.Distance, 24, TargetType.IndividualsUnique)
-                    .SetEffectForms(
-                        EffectFormBuilder
-                            .Create()
-                            .SetConditionForm(conditionTarget, ConditionForm.ConditionOperation.Add)
-                            .Build(),
-                        EffectFormBuilder
-                            .Create()
-                            .SetConditionForm(conditionSelf, ConditionForm.ConditionOperation.Add, true, true)
-                            .Build())
-                    .Build())
-            .AddCustomSubFeatures(
-                new ValidatorsValidatePowerUse(c => SpellBuilders.GetMageHand(c) != null),
-                new FilterTargetingCharacterVersatileTrickster())
             .AddToDB();
 
         return FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}VersatileTrickster")
             .SetGuiPresentation(Category.Feature)
-            .AddFeatureSet(power)
+            .AddFeatureSet(marker)
             .AddToDB();
-    }
-
-    private sealed class FilterTargetingCharacterVersatileTrickster : IFilterTargetingCharacter
-    {
-        public bool EnforceFullSelection => false;
-
-        public bool IsValid(CursorLocationSelectTarget __instance, GameLocationCharacter target)
-        {
-            var hand = SpellBuilders.GetMageHand(__instance.ActionParams.ActingCharacter.RulesetCharacter);
-
-            var isValid = hand != null && DistanceCalculation.GetDistanceFromCharacters(hand, target) <= 1;
-
-            if (!isValid)
-            {
-                __instance.actionModifier.FailureFlags.Add("Failure/&MustBeWithinMageHandRange");
-            }
-
-            return isValid;
-        }
     }
 
     //
@@ -193,9 +138,8 @@ internal static class SubclassEditionRogue
 
     //
     // Spell Thief (level 17): a Reaction when a spell targets you or includes you. The caster makes an Intelligence
-    // saving throw against your spell save DC. On a failure the spell has no effect on you, the caster can't cast
-    // that spell for 8 hours, and you regain an expended spell slot of up to the spell's level (4th at most).
-    // The game can't hand the spell itself over, so this is the tactical equivalent
+    // saving throw against your spell save DC. On a failure the spell has no effect on you and, if it is level 1+ and
+    // of a level you can cast, you have it prepared for 8 hours while the caster can't cast it
     //
 
     internal static FeatureDefinition BuildSpellThief()
@@ -208,6 +152,7 @@ internal static class SubclassEditionRogue
             .AddToDB();
 
         BuildConditionSpellStolen();
+        BuildConditionSpellLearned();
 
         var powerSpellThief = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}SpellThief")
@@ -297,53 +242,47 @@ internal static class SubclassEditionRogue
             }
 
             var spell = spellEffect.SpellDefinition;
-
-            // the caster can't cast that spell for 8 hours
-            if (spell.SpellLevel > 0)
-            {
-                var index = SpellIndex(spell);
-
-                rulesetAttacker.InflictCondition(
-                    ConditionSpellStolenName,
-                    DurationType.Hour,
-                    8,
-                    TurnOccurenceType.EndOfTurn,
-                    AttributeDefinitions.TagEffect,
-                    rulesetDefender.guid,
-                    rulesetDefender.CurrentFaction.Name,
-                    1,
-                    ConditionSpellStolenName,
-                    index + 1,
-                    0,
-                    0);
-            }
-
-            // the Arcane Trickster regains an expended slot of up to the spell's level (4th at most)
             var repertoire = rulesetDefender.GetClassSpellRepertoire(CharacterClassDefinitions.Rogue);
 
-            if (repertoire == null)
+            // the knowledge is only stolen if the spell is level 1+ and of a level the Arcane Trickster can cast
+            if (repertoire == null ||
+                spell.SpellLevel < 1 ||
+                spell.SpellLevel > repertoire.MaxSpellLevelOfSpellCastingLevel)
             {
                 yield break;
             }
 
-            var maxLevel = System.Math.Min(System.Math.Max(spellEffect.SlotLevel, spell.SpellLevel), 4);
+            var index = SpellIndex(spell);
 
-            for (var level = maxLevel; level >= 1; level--)
-            {
-                if (!repertoire.usedSpellsSlots.TryGetValue(level, out var used) || used <= 0)
-                {
-                    continue;
-                }
+            // the caster can't cast that spell for 8 hours
+            rulesetAttacker.InflictCondition(
+                ConditionSpellStolenName,
+                DurationType.Hour,
+                8,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetDefender.guid,
+                rulesetDefender.CurrentFaction.Name,
+                1,
+                ConditionSpellStolenName,
+                index + 1,
+                0,
+                0);
 
-                repertoire.usedSpellsSlots[level] = used - 1;
-                repertoire.RepertoireRefreshed?.Invoke(repertoire);
-                rulesetDefender.LogCharacterActivatesAbility(
-                    Gui.Localize($"FeatureSet{Name}SpellThiefTitle"),
-                    "Feedback/&RecoverSpellSlotOfLevel",
-                    extra: [(ConsoleStyleDuplet.ParameterType.Positive, level.ToString())]);
-
-                break;
-            }
+            // and the Arcane Trickster has it prepared for 8 hours
+            rulesetDefender.InflictCondition(
+                ConditionSpellLearnedName,
+                DurationType.Hour,
+                8,
+                TurnOccurenceType.EndOfTurn,
+                AttributeDefinitions.TagEffect,
+                rulesetDefender.guid,
+                rulesetDefender.CurrentFaction.Name,
+                1,
+                ConditionSpellLearnedName,
+                index + 1,
+                0,
+                0);
         }
     }
 
@@ -365,6 +304,71 @@ internal static class SubclassEditionRogue
         _allSpells ??= DatabaseRepository.GetDatabase<SpellDefinition>().GetAllElements().ToList();
 
         return _allSpells.IndexOf(spell);
+    }
+
+    private static void BuildConditionSpellLearned()
+    {
+        ConditionDefinitionBuilder
+            .Create(ConditionSpellLearnedName)
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBlessed)
+            .SetConditionType(ConditionType.Beneficial)
+            .SetSilent(Silent.None)
+            .SetAmountOrigin(ConditionDefinition.OriginOfAmount.Fixed)
+            .AddCustomSubFeatures(new OnConditionAddedOrRemovedSpellLearned())
+            .AddToDB();
+    }
+
+    // the stolen spell is added to the Arcane Trickster's prepared spells while the condition lasts. The amount holds
+    // the spell index + 1, plus a flag when the spell was not already prepared (so it is only removed if we added it)
+    private sealed class OnConditionAddedOrRemovedSpellLearned : IOnConditionAddedOrRemoved
+    {
+        public void OnConditionAdded(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var amount = rulesetCondition.Amount;
+
+            if (amount <= 0 || amount >= FlagMultiplier)
+            {
+                return;
+            }
+
+            _allSpells ??= DatabaseRepository.GetDatabase<SpellDefinition>().GetAllElements().ToList();
+
+            var spell = _allSpells.ElementAtOrDefault(amount - 1);
+            var repertoire = target.GetClassSpellRepertoire(CharacterClassDefinitions.Rogue);
+
+            if (spell == null ||
+                repertoire == null ||
+                repertoire.AutoPreparedSpells.Contains(spell) ||
+                repertoire.PreparedSpells.Contains(spell))
+            {
+                return;
+            }
+
+            repertoire.AutoPreparedSpells.Add(spell);
+            rulesetCondition.Amount = amount + (AutoPreparedFlag * FlagMultiplier);
+        }
+
+        public void OnConditionRemoved(RulesetCharacter target, RulesetCondition rulesetCondition)
+        {
+            var amount = rulesetCondition.Amount;
+
+            if (amount < AutoPreparedFlag * FlagMultiplier)
+            {
+                return;
+            }
+
+            _allSpells ??= DatabaseRepository.GetDatabase<SpellDefinition>().GetAllElements().ToList();
+
+            var spell = _allSpells.ElementAtOrDefault((amount % FlagMultiplier) - 1);
+            var repertoire = target.GetClassSpellRepertoire(CharacterClassDefinitions.Rogue);
+
+            if (spell == null || repertoire == null)
+            {
+                return;
+            }
+
+            repertoire.AutoPreparedSpells.Remove(spell);
+        }
     }
 
     private static void BuildConditionSpellStolen()

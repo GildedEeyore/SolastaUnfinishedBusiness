@@ -90,7 +90,7 @@ public static partial class Tabletop2024Context
         .AddCustomSubFeatures(new CustomBehaviorRelentlessHunter())
         .AddToDB();
 
-    private static readonly FeatureDefinitionPower PowerFavoredEnemyHuntersMark = FeatureDefinitionPowerBuilder
+    internal static readonly FeatureDefinitionPower PowerFavoredEnemyHuntersMark = FeatureDefinitionPowerBuilder
         .Create("PowerFavoredEnemyHuntersMark")
         .SetGuiPresentation(HuntersMark.GuiPresentation)
         .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest, 1, 0)

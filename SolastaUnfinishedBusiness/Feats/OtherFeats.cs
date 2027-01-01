@@ -363,7 +363,6 @@ internal static class OtherFeats
                         .SetSpellOrCantripPool(HeroDefinitions.PointsPoolType.Spell, 1, spellList,
                             FeatMagicInitiateTag, 1, 1)
                         .AddToDB())
-                .SetFeatFamily(NAME)
                 .AddToDB();
 
             magicInitiateFeats.Add(featMagicInitiate);
@@ -2429,7 +2428,7 @@ internal static class OtherFeats
         return feat;
     }
 
-    private sealed class CustomBehaviorLucky(FeatureDefinitionPower powerLucky)
+    internal sealed class CustomBehaviorLucky(FeatureDefinitionPower powerLucky)
         : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck, ITryAlterOutcomeSavingThrow
     {
         public int HandlerPriority => -10;

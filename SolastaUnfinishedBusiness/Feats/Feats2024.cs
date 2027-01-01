@@ -69,6 +69,13 @@ internal static class Feats2024
         GroupFeats.FeatGroupDefenseCombat.AddFeats(groupSentinel);
         GroupFeats.FeatGroupMeleeCombat.AddFeats(groupSentinel, groupPolearmMaster);
         GroupFeats.FeatGroupSpellCombat.AddFeats(groupSpellSubterfuge);
+
+        var groupDualWielder = BuildDualWielder(feats);
+        var groupMediumArmorMaster = BuildMediumArmorMaster(feats);
+
+        GroupFeats.FeatGroupTwoWeaponCombat.AddFeats(groupDualWielder);
+        GroupFeats.FeatGroupMeleeCombat.AddFeats(groupDualWielder);
+        GroupFeats.FeatGroupDefenseCombat.AddFeats(groupMediumArmorMaster);
     }
 
     private static bool IsFinesse(RulesetItem rulesetItem)
@@ -1657,6 +1664,79 @@ internal static class Feats2024
                 attacker.SetStealthy(true);
             }
         }
+    }
+
+    #endregion
+
+    #region Dual Wielder (2024)
+
+    private static FeatDefinition BuildDualWielder(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatDualWielder2024";
+        const string FAMILY = "DualWielder2024";
+
+        var featStr = FeatDefinitionWithPrerequisitesBuilder
+            .Create($"{NAME}Str")
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Einar, FeatureDefinitionAttackModifiers.AttackModifierFeatAmbidextrous)
+            .SetValidators(ValidatorsFeat.IsLevel4, IsStrengthOrDexterity13)
+            .SetFeatFamily(FAMILY)
+            .AddToDB();
+
+        var featDex = FeatDefinitionWithPrerequisitesBuilder
+            .Create($"{NAME}Dex")
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Misaye, FeatureDefinitionAttackModifiers.AttackModifierFeatAmbidextrous)
+            .SetValidators(ValidatorsFeat.IsLevel4, IsStrengthOrDexterity13)
+            .SetFeatFamily(FAMILY)
+            .AddToDB();
+
+        feats.AddRange(featStr, featDex);
+
+        return GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupDualWielder2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featDex);
+    }
+
+    #endregion
+
+    #region Medium Armor Master (2024)
+
+    internal static readonly List<FeatDefinition> MediumArmorMaster2024Feats = [];
+
+    private static FeatDefinition BuildMediumArmorMaster(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatMediumArmorMaster2024";
+        const string FAMILY = "MediumArmorMaster2024";
+
+        var featStr = FeatDefinitionWithPrerequisitesBuilder
+            .Create($"{NAME}Str")
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Einar)
+            .SetArmorProficiencyPrerequisite(EquipmentDefinitions.MediumArmorCategory)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .SetFeatFamily(FAMILY)
+            .AddToDB();
+
+        var featDex = FeatDefinitionWithPrerequisitesBuilder
+            .Create($"{NAME}Dex")
+            .SetGuiPresentation(Category.Feat)
+            .SetFeatures(AttributeModifierCreed_Of_Misaye)
+            .SetArmorProficiencyPrerequisite(EquipmentDefinitions.MediumArmorCategory)
+            .SetValidators(ValidatorsFeat.IsLevel4)
+            .SetFeatFamily(FAMILY)
+            .AddToDB();
+
+        feats.AddRange(featStr, featDex);
+        MediumArmorMaster2024Feats.Clear();
+        MediumArmorMaster2024Feats.AddRange(featStr, featDex);
+
+        var group = GroupFeats.MakeGroupWithPreRequisite(
+            "FeatGroupMediumArmorMaster2024", FAMILY, ValidatorsFeat.IsLevel4, featStr, featDex);
+
+        group.armorProficiencyPrerequisite = true;
+        group.armorProficiencyCategory = EquipmentDefinitions.MediumArmorCategory;
+
+        return group;
     }
 
     #endregion

@@ -26,6 +26,8 @@ internal static class SubclassEditionBarbarian
 {
     private const string Name = "PathOfTheSpiritsWildHeart";
 
+    internal static string LionActiveConditionName;
+
     private static FeatureDefinitionFeatureSet BuildOption(string option, params FeatureDefinition[] features)
     {
         return FeatureDefinitionFeatureSetBuilder
@@ -127,14 +129,42 @@ internal static class SubclassEditionBarbarian
                 DamageAffinitySlashingResistanceTrue,
                 DamageAffinityThunderResistance));
 
-        // Dash and Disengage as a Bonus Action while the Rage is active
-        var eagle = BuildOption("RageOfTheWildsEagle",
-            BuildRagePower("RageOfTheWildsEagle", "RageOfTheWildsEagle",
-                FeatureDefinitionActionAffinityBuilder
-                    .Create($"ActionAffinity{Name}RageOfTheWildsEagle")
-                    .SetGuiPresentation($"FeatureSet{Name}RageOfTheWildsEagle", Category.Feature, Gui.NoLocalization)
-                    .SetAuthorizedActions(Id.DashBonus, Id.DisengageBonus)
-                    .AddToDB()));
+        // Dash and Disengage as part of activating the Rage, and both together as a Bonus Action while it is active
+        var eagleStart = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}RageOfTheWildsEagleStart")
+            .SetGuiPresentation($"FeatureSet{Name}RageOfTheWildsEagle", Category.Feature)
+            .SetUsesFixed(ActivationTime.OnRageStartAutomatic)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 0, TurnOccurenceType.EndOfTurn)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(ConditionDefinitions.ConditionDashingBonus),
+                        EffectFormBuilder.ConditionForm(ConditionDefinitions.ConditionDisengaging))
+                    .Build())
+            .AddToDB();
+
+        var eagleAction = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}RageOfTheWildsEagleAction")
+            .SetGuiPresentation($"FeatureSet{Name}RageOfTheWildsEagle", Category.Feature,
+                FeatureDefinitionPowers.PowerMonkStepOfTheWindDash)
+            .SetUsesFixed(ActivationTime.BonusAction)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 0, TurnOccurenceType.EndOfTurn)
+                    .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                    .SetEffectForms(
+                        EffectFormBuilder.ConditionForm(ConditionDefinitions.ConditionDashingBonus),
+                        EffectFormBuilder.ConditionForm(ConditionDefinitions.ConditionDisengaging))
+                    .Build())
+            .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
+            .AddToDB();
+
+        var eagle = BuildOption("RageOfTheWildsEagle", eagleStart, eagleAction);
 
         // Allies have Advantage against enemies within 5 feet of you (the Totem Warrior's Wolf Leadership)
         var wolf = BuildOption("RageOfTheWildsWolf",
@@ -239,9 +269,49 @@ internal static class SubclassEditionBarbarian
         var falcon = BuildOption("PowerOfTheWildsFalcon",
             Find<FeatureDefinitionPower>("PowerPathOfTheSpiritsHonedAnimalAspectsEagle"));
 
-        // enemies within 5 feet have Disadvantage against targets other than you (the honed bear)
-        var lion = BuildOption("PowerOfTheWildsLion",
-            Find<FeatureDefinitionPower>("PowerPathOfTheSpiritsHonedAnimalAspectsBear"));
+        // enemies within 5 feet have Disadvantage on attack rolls against targets other than you or another Barbarian
+        // who has this option active (a marker condition tells which Barbarians have it active)
+        var lionActive = BuildRagePower("PowerOfTheWildsLionActive", "PowerOfTheWildsLion");
+
+        var combatAffinityLion = FeatureDefinitionCombatAffinityBuilder
+            .Create($"CombatAffinity{Name}PowerOfTheWildsLion")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature, Gui.NoLocalization)
+            .SetMyAttackAdvantage(AdvantageType.Disadvantage)
+            .SetSituationalContext(ExtraSituationalContext.IsNotConditionSourceOrLionBarbarian)
+            .AddToDB();
+
+        var conditionLionAura = ConditionDefinitionBuilder
+            .Create($"Condition{Name}PowerOfTheWildsLionAura")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature,
+                ConditionDefinitions.ConditionDistracted)
+            .SetPossessive()
+            .SetSilent(Silent.WhenAddedOrRemoved)
+            .SetSpecialInterruptions(ExtraConditionInterruption.SourceRageStop)
+            .SetFeatures(combatAffinityLion)
+            .AddToDB();
+
+        combatAffinityLion.requiredCondition = conditionLionAura;
+
+        var lionAura = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}PowerOfTheWildsLionAura")
+            .SetGuiPresentation($"FeatureSet{Name}PowerOfTheWildsLion", Category.Feature)
+            .SetUsesFixed(ActivationTime.PermanentUnlessIncapacitated)
+            .SetShowCasting(false)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Permanent)
+                    .SetTargetingData(Side.Enemy, RangeType.Self, 0, TargetType.Cube, 3)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnStart)
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionLionAura))
+                    .Build())
+            .AddCustomSubFeatures(ValidatorsValidatePowerUse.IsRaging)
+            .AddToDB();
+
+        LionActiveConditionName = $"Condition{Name}PowerOfTheWildsLionActive";
+
+        var lion = BuildOption("PowerOfTheWildsLion", lionActive, lionAura);
 
         var ramPower = FeatureDefinitionPowerBuilder
             .Create($"Power{Name}PowerOfTheWildsRam")
@@ -267,4 +337,51 @@ internal static class SubclassEditionBarbarian
         return BuildChoice("PowerOfTheWilds", falcon, lion, ram);
     }
 
+    // Path of the Berserker: Intimidating Presence is a Bonus Action that doesn't need a Rage, and it is restored
+    // by expending a use of your Rage (here a second power that costs a use of your Rage)
+    internal static FeatureDefinition BuildBerserkerIntimidatingPresence()
+    {
+        const string BerserkerName = "PathBerserkerIntimidatingPresence2024";
+
+        var powerLongRest = FeatureDefinitionPowerBuilder
+            .Create($"Power{BerserkerName}")
+            .SetGuiPresentation($"FeatureSet{BerserkerName}", Category.Feature,
+                FeatureDefinitionPowers.PowerBerserkerIntimidatingPresence)
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.LongRest)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Self, 0, TargetType.Sphere, 6)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, true,
+                        EffectDifficultyClassComputation.AbilityScoreAndProficiency, AttributeDefinitions.Strength, 8)
+                    .SetParticleEffectParameters(FeatureDefinitionPowers.PowerBerserkerIntimidatingPresence)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
+                            .SetConditionForm(
+                                ConditionDefinitions.ConditionFrightened,
+                                ConditionForm.ConditionOperation.Add)
+                            .Build())
+                    .Build())
+            .AddToDB();
+
+        powerLongRest.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => c.GetRemainingPowerUses(powerLongRest) > 0));
+
+        var powerRageCost = FeatureDefinitionPowerBuilder
+            .Create(powerLongRest, $"Power{BerserkerName}RageCost")
+            .SetUsesFixed(ActivationTime.BonusAction, RechargeRate.RagePoints)
+            .AddToDB();
+
+        powerRageCost.AddCustomSubFeatures(
+            new ValidatorsValidatePowerUse(c => c.GetRemainingPowerUses(powerLongRest) == 0));
+
+        return FeatureDefinitionFeatureSetBuilder
+            .Create($"FeatureSet{BerserkerName}")
+            .SetGuiPresentation(Category.Feature)
+            .AddFeatureSet(powerLongRest, powerRageCost)
+            .AddToDB();
+    }
 }

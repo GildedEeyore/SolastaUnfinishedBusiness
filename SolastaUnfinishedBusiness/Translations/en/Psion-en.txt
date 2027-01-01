@@ -93,3 +93,4 @@ Reaction/&CustomReactionPsykineticTechniqueNone=None
 Reaction/&CustomReactionPsykineticTechniqueBoost=Boost: +10 feet Speed until your next turn
 Reaction/&CustomReactionPsykineticTechniqueDisorient=Disorient: no Opportunity Attacks until your next turn
 Reaction/&CustomReactionPsykineticTechniqueBolt=Telekinetic Bolt: force damage
+Tooltip/&PortraitPoolPowerPsionicEnergyDicePointsFormat=Psionic Energy Dice: {0}/{1}

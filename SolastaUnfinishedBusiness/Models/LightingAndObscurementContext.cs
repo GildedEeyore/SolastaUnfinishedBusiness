@@ -960,6 +960,15 @@ internal static class LightingAndObscurementContext
         SwitchOfficialObscurementRules();
     }
 
+    // the Darkness a Way of Shadow monk or a Shadow Sorcerer casts doesn't blind them
+    internal static bool IsImmuneToOwnDarkness(RulesetActor actor, string conditionType, ulong sourceGuid)
+    {
+        return sourceGuid == actor.Guid &&
+               conditionType is RuleDefinitions.ConditionDarkness or "ConditionBlindedByDarkness" &&
+               actor is RulesetCharacter character &&
+               character.HasAnyFeature("PowerWayOfTheShadowDarkness", "FeatureSorcerousShadowSorceryOwnDarkness");
+    }
+
     //used by patches to check if condition is ConditionDarkness, return it for similar conditions
     internal static ConditionDefinition CheckForDarknessCondition(ConditionForm conditionForm)
     {

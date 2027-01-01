@@ -3,6 +3,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Spells;
 
 namespace SolastaUnfinishedBusiness.Interfaces;
@@ -15,6 +16,11 @@ public interface ICharacterBeforeTurnStartListener
 public interface ICharacterTurnStartListener
 {
     void OnCharacterTurnStarted(GameLocationCharacter locationCharacter);
+}
+
+public interface IOtherCharacterTurnStartedListener
+{
+    void OnOtherCharacterTurnStarted(GameLocationCharacter owner, GameLocationCharacter starter);
 }
 
 public interface IOtherCharacterTurnEndedListener
@@ -107,12 +113,34 @@ public static class CharacterBattleListenersPatch
         //PATCH: supports Summon Undead Putrid spirit's Festering Aura
         SpellBuilders.HandleSummonUndeadFesteringAura(locationCharacter);
 
+        //PATCH: supports Conjure Animals (2024) spectral pack
+        Tabletop2024Context.HandleConjureAnimalsPack(locationCharacter);
+
         //PATCH: supports Oath of Vengeance Avenging Angel's Frightful Aura
         Subclasses.OathOfVengeance.HandleFrightfulAura(locationCharacter);
 
         foreach (var listener in rulesetCharacter.GetSubFeaturesByType<ICharacterTurnStartListener>())
         {
             listener.OnCharacterTurnStarted(locationCharacter);
+        }
+
+        // notifies the other contenders that this character starts its turn
+        if (Gui.Battle == null)
+        {
+            return;
+        }
+
+        foreach (var other in Gui.Battle.AllContenders.Where(x => x != locationCharacter).ToList())
+        {
+            if (other.RulesetCharacter is not { IsDeadOrDyingOrUnconscious: false } rulesetOther)
+            {
+                continue;
+            }
+
+            foreach (var listener in rulesetOther.GetSubFeaturesByType<IOtherCharacterTurnStartedListener>())
+            {
+                listener.OnOtherCharacterTurnStarted(other, locationCharacter);
+            }
         }
     }
 

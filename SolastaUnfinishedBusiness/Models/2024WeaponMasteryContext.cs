@@ -654,6 +654,36 @@ public static partial class Tabletop2024Context
                 mastery = rulesetAttacker.GetMastery(attackMode);
             }
 
+            var masteries = new List<MasteryProperty> { mastery };
+
+            // features that apply one more mastery property in addition to the one of the weapon
+            if (mastery != MasteryProperty.None)
+            {
+                foreach (var extra in rulesetAttacker
+                             .GetSubFeaturesByType<IExtraWeaponMasteryProvider>()
+                             .SelectMany(x => x.GetExtraMasteries(rulesetAttacker, attackMode)))
+                {
+                    if (!masteries.Contains(extra))
+                    {
+                        masteries.Add(extra);
+                    }
+                }
+            }
+
+            foreach (var currentMastery in masteries)
+            {
+                ApplyMastery(attacker, defender, attackMode, rollOutcome, damageAmount, currentMastery);
+            }
+        }
+
+        private static void ApplyMastery(
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            RulesetAttackMode attackMode,
+            RollOutcome rollOutcome,
+            int damageAmount,
+            MasteryProperty mastery)
+        {
             if (rollOutcome is RollOutcome.Success or RollOutcome.CriticalSuccess)
             {
                 // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault

@@ -102,6 +102,8 @@ public static partial class Tabletop2024Context
 
     internal static void SwitchSorcererMetamagic()
     {
+        MetamagicContext.Switch2024Metamagic();
+
         var level = Main.Settings.EnableSorcererMetamagic2024 ? 2 : 3;
 
         Sorcerer.FeatureUnlocks.FirstOrDefault(x => x.FeatureDefinition == PointPoolSorcererMetamagic)!.level = level;
@@ -127,7 +129,8 @@ public static partial class Tabletop2024Context
 
         foreach (var featureUnlock in origins
                      .SelectMany(school => school.FeatureUnlocks
-                         .Where(featureUnlock => featureUnlock.level == fromLevel)))
+                         .Where(featureUnlock => featureUnlock.level == fromLevel &&
+                                  !SubclassEditionContext.IsPinnedTo2024Level(featureUnlock))))
         {
             featureUnlock.level = toLevel;
         }

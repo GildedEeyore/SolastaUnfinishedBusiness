@@ -169,6 +169,38 @@ internal static class CustomWeaponsContext
         }
     }
 
+    // the listed weapons plus the standard item of every other Martial weapon type in the game (vanilla and custom:
+    // Pike, Halberd, Scimitar, Hand Crossbow, Heavy Crossbow...), so magic weapons can be made for any of them.
+    // The names of the listed weapons are kept as they are, so existing items are unchanged
+    internal static List<(string name, ItemDefinition definition)> WithAllMartialWeapons(
+        IEnumerable<(string name, ItemDefinition definition)> listed)
+    {
+        var result = listed.ToList();
+
+        foreach (var weaponType in DatabaseRepository.GetDatabase<WeaponTypeDefinition>()
+                     .Where(x => x.WeaponCategory == EquipmentDefinitions.MartialWeaponCategory)
+                     .OrderBy(x => x.Name))
+        {
+            var item = GetStandardWeaponOfType(weaponType.Name);
+
+            if (!item || result.Any(x => x.definition == item))
+            {
+                continue;
+            }
+
+            var name = item.Name.StartsWith("CE") ? item.Name.Substring(2) : item.Name;
+
+            if (result.Any(x => x.name == name))
+            {
+                continue;
+            }
+
+            result.Add((name, item));
+        }
+
+        return result;
+    }
+
     internal static ItemDefinition GetStandardWeaponOfType(string type)
     {
         //Darts for some reason are not marked as `Standard`, so return regular Dart for this type 

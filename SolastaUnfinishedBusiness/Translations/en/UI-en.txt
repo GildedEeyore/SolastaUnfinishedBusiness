@@ -21,4 +21,5 @@ UI/&LootAllScrollsTitle=Scrolls
 UI/&LootAllScrollsTooltip=Loots all spell scrolls from this container.
 Failure/&FailureFlagTargetOutOfRangeStrength=Target Out of Range (Strength)
 Failure/&FailureFlagBlockedByWallOfForce=Blocked by a Wall of Force
+Failure/&FailureFlagNotWithinReachOfHomunculus=Not within reach of the caster or the homunculus
 Feature/&ListSeparatorTitle=, 

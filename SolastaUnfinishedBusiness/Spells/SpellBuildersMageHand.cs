@@ -1,4 +1,5 @@
 using System.Linq;
+using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -27,26 +28,23 @@ internal static partial class SpellBuilders
         return proxy == null ? null : GameLocationCharacter.GetFromActor(proxy);
     }
 
-    // The hand is an effect proxy placed at a point you choose. It can't attack and isn't moved by an action: casting
-    // the spell again relocates it, as in the rules (the hand vanishes if you cast the spell again).
+    // The hand is an effect proxy placed at a point you choose. It can't attack. As an action you move it up to 30 feet,
+    // and casting the spell again relocates it, as in the rules (the hand vanishes if you cast the spell again).
     // The Legerdemian version is only granted by the Arcane Trickster: it is cast as a Bonus Action
     internal static SpellDefinition BuildMageHand(bool legerdemian = false)
     {
         var name = legerdemian ? MageHandLegerdemianName : MageHandName;
         var sprite = Sprites.GetSprite(MageHandName, Resources.MageHand, 128);
 
+        // the hand is moved as an action, up to 30 feet, see ExtraActionId.ProxyMageHand
         var proxy = EffectProxyDefinitionBuilder
-            .Create(EffectProxyDefinitions.ProxyArcaneSword, $"Proxy{name}")
+            .Create(EffectProxyDefinitions.ProxyDaylight, $"Proxy{name}")
             .SetGuiPresentation(Category.Proxy, Gui.NoLocalization, sprite)
             .SetPortrait(sprite)
-            .SetCanMove(false, false)
-            .SetAdditionalFeatures()
+            .SetActionId(ExtraActionId.ProxyMageHand)
+            .SetCanMove()
+            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeFly6)
             .AddToDB();
-
-        // the hand can't attack
-        proxy.actionId = ActionDefinitions.Id.NoAction;
-        proxy.freeActionId = ActionDefinitions.Id.NoAction;
-        proxy.firstAttackIsFree = false;
 
         var spell = SpellDefinitionBuilder
             .Create(name)

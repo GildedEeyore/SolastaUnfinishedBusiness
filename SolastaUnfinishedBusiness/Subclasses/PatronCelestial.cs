@@ -26,6 +26,8 @@ public class PatronCelestial : AbstractSubclass
 {
     private const string Name = "Celestial";
 
+    internal static FeatureDefinitionPower PowerSearingVengeance2024 { get; private set; }
+
     public PatronCelestial()
     {
         // LEVEL 01
@@ -232,6 +234,45 @@ public class PatronCelestial : AbstractSubclass
             ModifyPowerVisibility.Hidden,
             new OnReducedToZeroHpByEnemySearingVengeance(powerSearingVengeance));
 
+        // Searing Vengeance 2024: triggers when the warlock or an ally within 60 ft drops to 0 HP
+
+        var conditionBlindedBySearingVengeance2024 = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionBlinded, "ConditionBlindedBySearingVengeance2024")
+            .SetOrUpdateGuiPresentation(Category.Condition)
+            .SetParentCondition(ConditionDefinitions.ConditionBlinded)
+            .SetSpecialInterruptions(ConditionInterruption.AnyBattleTurnEnd)
+            .SetFeatures()
+            .AddToDB();
+
+        conditionBlindedBySearingVengeance2024.GuiPresentation.description = "Rules/&ConditionBlindedDescription";
+
+        PowerSearingVengeance2024 = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}SearingVengeance2024")
+            .SetGuiPresentation(Category.Feature)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest)
+            .SetExplicitAbilityScore(AttributeDefinitions.Charisma)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Round, 1)
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 0, TargetType.IndividualsUnique)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypeRadiant, 2, DieType.D8)
+                            .SetBonusMode(AddBonusMode.AbilityBonus)
+                            .Build(),
+                        EffectFormBuilder.ConditionForm(conditionBlindedBySearingVengeance2024))
+                    .SetParticleEffectParameters(PowerDomainSunHeraldOfTheSun)
+                    .SetCasterEffectParameters(
+                        HolyAura.EffectDescription.EffectParticleParameters.effectParticleReference)
+                    .Build())
+            .AddToDB();
+
+        PowerSearingVengeance2024.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new OnAllyReducedToZeroHpSearingVengeance(PowerSearingVengeance2024));
+
         //
         // Main
         //
@@ -364,6 +405,57 @@ public class PatronCelestial : AbstractSubclass
                 var hitPoints = rulesetCharacter.MissingHitPoints / 2;
 
                 defender.MyExecuteActionStabilizeAndStandUp(hitPoints);
+            }
+        }
+    }
+
+    //
+    // Searing Vengeance 2024
+    //
+
+    private sealed class OnAllyReducedToZeroHpSearingVengeance(FeatureDefinitionPower powerSearingVengeance)
+        : IOnAllyReducedToZeroHp
+    {
+        public IEnumerator HandleAllyReducedToZeroHp(
+            GameLocationCharacter attacker,
+            GameLocationCharacter downedCreature,
+            GameLocationCharacter owner,
+            RulesetAttackMode attackMode,
+            RulesetEffect activeEffect)
+        {
+            // only heroes have to make death saving throws
+            if (Gui.Battle == null ||
+                downedCreature.RulesetCharacter is not RulesetCharacterHero ||
+                owner.RulesetCharacter is not { IsDead: false } rulesetOwner ||
+                (owner != downedCreature && rulesetOwner.IsDeadOrDyingOrUnconscious))
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(powerSearingVengeance, rulesetOwner);
+
+            if (rulesetOwner.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                yield break;
+            }
+
+            var targets = Gui.Battle.GetContenders(owner, withinRange: 6);
+
+            yield return owner.MyReactToUsePower(
+                ActionDefinitions.Id.PowerNoCost,
+                usablePower,
+                targets,
+                downedCreature,
+                "SearingVengeance2024",
+                reactionValidated: ReactionValidated);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                // half of the hit point maximum: the creature is at 0 hit points
+                downedCreature.MyExecuteActionStabilizeAndStandUp(
+                    downedCreature.RulesetCharacter.MissingHitPoints / 2);
             }
         }
     }

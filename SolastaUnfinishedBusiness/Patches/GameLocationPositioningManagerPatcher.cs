@@ -6,6 +6,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.Helpers;
+using SolastaUnfinishedBusiness.Behaviors;
 using TA;
 
 namespace SolastaUnfinishedBusiness.Patches;
@@ -112,6 +113,20 @@ public static class GameLocationPositioningManagerPatcher
         GameLocationCharacter character,
         int3 position)
     {
+        //PATCH: Antilife Shell keeps creatures out of its aura
+        if (AntilifeShellContext.IsBlocked(character, position))
+        {
+            return true;
+        }
+
+        //PATCH: a creature caged by Forcecage can't be placed anywhere else, which also stops it from teleporting out
+        if (character?.RulesetCharacter != null &&
+            character.RulesetCharacter.HasConditionOfType("ConditionForcecage") &&
+            !character.LocationBoundingBox.Contains(position))
+        {
+            return true;
+        }
+
         var gridAccessor =
             new GridAccessor(positioningManager.GameLocationService, positioningManager.cachedSectorForHelpers);
 

@@ -52,7 +52,7 @@ public static class SmiteSpells2024Context
 
     internal static void SwitchSmiteSpells()
     {
-        if (Main.Settings.EnableSmiteSpells2024)
+        if (SpellEditionContext.Uses2024)
         {
             SmiteSpells.ForEach(SwitchSmiteSpellOn);
             SmiteDamages.ForEach(SwitchSmiteDamageOn);
@@ -80,7 +80,8 @@ public static class SmiteSpells2024Context
         static void SwitchSmiteSpellOn(SpellDefinition spell)
         {
             spell.castingTime = ActivationTime.OnAttackHit;
-            spell.requiresConcentration = false;
+            // Shining Smite is the one 2024 smite that lasts and requires Concentration
+            spell.requiresConcentration = spell == SpellDefinitions.BrandingSmite;
             spell.effectDescription.speedParameter = -1;
         }
 
@@ -372,7 +373,7 @@ public static class SmiteSpells2024Context
 
         if (hero.ClassesHistory.Contains(CharacterClassDefinitions.Paladin)) { return true; }
 
-        if (!Main.Settings.EnableSmiteSpells2024) { return false; }
+        if (!SpellEditionContext.Uses2024) { return false; }
 
         return hero.SpellRepertoires.Any(repertoire =>
             AlLSmiteSpells.Any(spell => repertoire.HasKnowledgeOfSpell(spell) && repertoire.IsSpellReady(spell)));

@@ -337,8 +337,8 @@ internal static partial class SpellBuilders
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
             .SetSilent(Silent.WhenAddedOrRemoved)
-            // shows the emanation around the caster, the same way Spirit Guardians does
-            .CopyParticleReferences(ConditionDefinitions.ConditionSpiritGuardiansSelf)
+            // crackling lightning around the caster (the Shocked effect), not the Spirit Guardians spirits
+            .CopyParticleReferences(ConditionDefinitions.ConditionShocked)
             .SetFeatures(powerLine)
             .AddCustomSubFeatures(AddUsablePowersFromCondition.Marker)
             .AddToDB();

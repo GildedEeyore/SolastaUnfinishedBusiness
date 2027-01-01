@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -454,7 +454,9 @@ public static class GameLocationBattleManagerPatcher
                 {
                     // Can I always reduce a fixed damage amount (i.e.: Heavy Armor Feat)
                     case AdditionalDamageTriggerCondition.AlwaysActive:
+                        FeatureDefinitionReduceDamage.CurrentEffect = rulesetEffect;
                         totalReducedDamage = feature.ReducedDamage(attacker, defender);
+                        FeatureDefinitionReduceDamage.CurrentEffect = null;
                         break;
 
                     // Can I reduce the damage consuming slots? (i.e.: Blade Dancer)
@@ -564,8 +566,9 @@ public static class GameLocationBattleManagerPatcher
             //TODO: create an interface if ever required by other use cases
             if (attackParams.attacker.RulesetActor is RulesetCharacter rulesetCharacter &&
                 rulesetCharacter.Items
-                    .Any(x => x.DynamicItemProperties
-                        .Any(y => y.FeatureDefinition.Name == "MagicAffinityInfusionEnhanceArcaneFocus")))
+                    .Any(x => x.DynamicItemProperties?
+                        .Any(y => y?.FeatureDefinition != null &&
+                                  y.FeatureDefinition.Name == "MagicAffinityInfusionEnhanceArcaneFocus") == true))
             {
                 attackParams.attackModifier.coverType = CoverType.None;
             }
@@ -767,6 +770,49 @@ public static class GameLocationBattleManagerPatcher
                     {
                         yield return onReducedToZeroHpByMeOrAlly.HandleReducedToZeroHpByMeOrAlly(
                             attacker, downedCreature, ally, rulesetAttackMode, activeEffect);
+                    }
+                }
+            }
+
+            if (__instance.Battle != null)
+            {
+                //PATCH: Support for `IOnAllyReducedToZeroHp` feature (owner or allies within 60 ft of the owner)
+                var owners = __instance.Battle
+                    .GetContenders(downedCreature, isOppositeSide: false, excludeSelf: false)
+                    .ToList();
+
+                // the downed creature is unconscious and not returned above
+                if (!owners.Contains(downedCreature))
+                {
+                    owners.Add(downedCreature);
+                }
+
+                foreach (var owner in owners)
+                {
+                    if (owner != downedCreature && !owner.IsWithinRange(downedCreature, 12))
+                    {
+                        continue;
+                    }
+
+                    foreach (var onAllyReducedToZeroHp in
+                             owner.RulesetActor.GetSubFeaturesByType<IOnAllyReducedToZeroHp>())
+                    {
+                        yield return onAllyReducedToZeroHp.HandleAllyReducedToZeroHp(
+                            attacker, downedCreature, owner, rulesetAttackMode, activeEffect);
+                    }
+                }
+            }
+
+            if (__instance.Battle != null && attacker.IsOppositeSide(downedCreature.Side))
+            {
+                //PATCH: Support for `IOnSideAllyReducedToZeroHp` feature
+                foreach (var owner in __instance.Battle
+                             .GetContenders(downedCreature, isOppositeSide: false, excludeSelf: false))
+                {
+                    foreach (var onSideAllyReducedToZeroHp in
+                             owner.RulesetActor.GetSubFeaturesByType<IOnSideAllyReducedToZeroHp>())
+                    {
+                        yield return onSideAllyReducedToZeroHp.HandleSideAllyReducedToZeroHp(attacker, downedCreature, owner);
                     }
                 }
             }

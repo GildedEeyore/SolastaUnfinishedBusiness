@@ -4,6 +4,7 @@ using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Feats;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Subclasses;
 using SolastaUnfinishedBusiness.Validators;
 using TA;
@@ -65,6 +66,14 @@ internal static class CustomSituationalContext
                 IsNotConditionSource(contextParams.source, contextParams.condition, contextParams.target.guid) &&
                 // this is required whenever condition is on target
                 IsNotConditionSource(contextParams.target, contextParams.condition, contextParams.source.guid),
+
+            // Wild Heart Lion: the target is neither the Barbarian the condition comes from nor another Barbarian
+            // who has the Lion option active
+            ExtraSituationalContext.IsNotConditionSourceOrLionBarbarian =>
+                IsNotConditionSource(contextParams.source, contextParams.condition, contextParams.target.guid) &&
+                IsNotConditionSource(contextParams.target, contextParams.condition, contextParams.source.guid) &&
+                !(SubclassEditionBarbarian.LionActiveConditionName != null &&
+                  contextParams.target.HasConditionOfType(SubclassEditionBarbarian.LionActiveConditionName)),
 
             ExtraSituationalContext.IsNotConditionSourceNotRanged =>
                 // this is required whenever condition is on source

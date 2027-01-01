@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Subclasses.Builders;
+using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 
 namespace SolastaUnfinishedBusiness.Models;
 
@@ -105,6 +106,18 @@ internal static partial class SubclassEditionContext
                 SubclassEditionFighter.BuildArcaneCharge());
             ReplaceUnlock(swap, eldritchKnight, "ActionAffinitySpellShieldRangedDefense",
                 SubclassEditionFighter.BuildImprovedWarMagic());
+
+            // Eldritch Strike is the mod's Blade Weaving
+            swap.Extra = is2024 =>
+            {
+                foreach (var name in new[] { "MagicAffinitySpellShieldCombatMagicVigor" })
+                {
+                    SubclassEditionInventor.SwapTitle(SubclassEditionInventor.Find<FeatureDefinition>(name), is2024);
+                }
+
+                SubclassEditionInventor.SwapTitle(
+                    SubclassEditionInventor.Find<ConditionDefinition>("ConditionSpellShieldBladeWeaving"), is2024);
+            };
         }
 
         // Psi Warrior: the 2024 Psionic Energy Dice table and Guarded Mind
@@ -132,7 +145,11 @@ internal static partial class SubclassEditionContext
             ReplaceUnlock(swap, psiWarrior, "FeatureMartialForceKnightForceOfWill",
                 SubclassEditionFighter.BuildGuardedMind());
 
-            // Telekinetic Thrust moves a target 10 feet instead of 15
+            // Protective Field replaces Kinetic Barrier and Force Drive, Psi-Powered Leap has no Disengage, the
+            // Telekinetic Thrust moves a target 10 feet instead of 15 and several features take the PHB names
+            var protectiveField = SubclassEditionFighter.BuildProtectiveField(pool);
+            var telekineticMovement = SubclassEditionFighter.BuildTelekineticMovement(pool);
+
             swap.Extra = is2024 =>
             {
                 var push = SubclassEditionInventor.Find<FeatureDefinitionPower>("PowerMartialForceKnightPsionicAdeptPush");
@@ -148,13 +165,80 @@ internal static partial class SubclassEditionContext
                     form.MotionForm.distance = is2024 ? 2 : 3;
                 }
 
+                // level 3: Protective Field instead of Kinetic Barrier and Force Drive
+                var initiate = SubclassEditionInventor.Find<FeatureDefinitionFeatureSet>(
+                    "FeatureSetMartialForceKnightPsionicInitiate");
+
+                if (initiate)
+                {
+                    foreach (var name in new[]
+                             {
+                                 "PowerMartialForceKnightKineticBarrier", "PowerMartialForceKnightForceDrive",
+                                 "PowerMartialForceKnightForceDriveOncePerShort"
+                             })
+                    {
+                        var feature = SubclassEditionInventor.Find<FeatureDefinitionPower>(name);
+
+                        if (!feature)
+                        {
+                            continue;
+                        }
+
+                        initiate.FeatureSet.Remove(feature);
+
+                        if (!is2024)
+                        {
+                            initiate.FeatureSet.Add(feature);
+                        }
+                    }
+
+                    initiate.FeatureSet.Remove(protectiveField);
+                    initiate.FeatureSet.Remove(telekineticMovement);
+
+                    if (is2024)
+                    {
+                        initiate.FeatureSet.Add(protectiveField);
+                        initiate.FeatureSet.Add(telekineticMovement);
+                    }
+                }
+
+                // level 7: Psi-Powered Leap doesn't prevent Opportunity Attacks
+                for (var i = 2; i <= 18; i += 2)
+                {
+                    var leap = SubclassEditionInventor.Find<ConditionDefinition>(
+                        $"ConditionMartialForceKnightPsionicPropulsion{i}");
+
+                    if (!leap)
+                    {
+                        continue;
+                    }
+
+                    leap.Features.Remove(FeatureDefinitionCombatAffinitys.CombatAffinityDisengaging);
+
+                    if (!is2024)
+                    {
+                        leap.Features.Add(FeatureDefinitionCombatAffinitys.CombatAffinityDisengaging);
+                    }
+                }
+
                 foreach (var name in new[]
                          {
                              "FeatureSetMartialForceKnightPsionicInitiate", "PowerMartialForceKnightPsionicInitiate",
-                             "FeatureSetMartialForceKnightPsionicAdept", "PowerMartialForceKnightPsionicAdeptPush"
+                             "FeatureSetMartialForceKnightPsionicAdept", "PowerMartialForceKnightPsionicAdeptPush",
+                             "FeatureSetMartialForceKnightPsionicPropulsion", "PowerMartialForceKnightPsionicPropulsion",
+                             "PowerMartialForceKnightPsionicPropulsionOncePerShort",
+                             "FeatureSetMartialForceKnightForceBulwark", "PowerMartialForceKnightForceBulwark",
+                             "PowerMartialForceKnightForceBulwarkOncePerLong",
+                             "FeatureSetMartialForceKnightTelekineticGrasp", "PowerMartialForceKnightTelekineticGrasp",
+                             "PowerMartialForceKnightTelekineticGraspOncePerLong"
                          })
                 {
-                    SubclassEditionInventor.SwapDescription(SubclassEditionInventor.Find<FeatureDefinition>(name), is2024);
+                    var definition = SubclassEditionInventor.Find<FeatureDefinition>(name);
+
+                    SubclassEditionInventor.SwapDescription(definition, is2024);
+
+                    // the PHB names
+                    SubclassEditionInventor.SwapTitle(definition, is2024);
                 }
             };
         }
@@ -196,6 +280,21 @@ internal static partial class SubclassEditionContext
             }
 
             swap.Extra = SubclassEditionMonk.ApplyQuiveringPalm;
+        }
+
+        // Arcane Archer: the 2024 version replaces everything from level 3 on except the lore and the cantrip
+        if (subclassDb.TryGetElement("MartialArcaneArcher", out var archer))
+        {
+            var swap = GetOrCreateSwap(archer);
+
+            foreach (var unlock in archer.FeatureUnlocks.ToList().Where(x =>
+                         x.FeatureDefinition.Name is not
+                             ("FeatureSetMartialArcaneArcherArcaneLore" or "CastSpellMartialArcaneArcherArcaneMagic")))
+            {
+                swap.Only2014.Add(unlock);
+            }
+
+            swap.Only2024.AddRange(Subclasses.MartialArcaneArcher2024.Build());
         }
 
         // Thief: Use Magic Device

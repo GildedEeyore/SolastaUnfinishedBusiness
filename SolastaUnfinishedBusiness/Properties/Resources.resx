@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- ReSharper disable file ResxNotResolved -->
 <root>
   <!-- 
@@ -19,7 +19,9 @@
     <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
     <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
     <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+  </data>
     <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+  </data>
     <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
         <value>[base64 mime encoded serialized .NET Framework object]</value>
     </data>
@@ -619,6 +621,16 @@
   </data>
   <data name="Bolgrif" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Races/Bolgrif.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="Dhampir" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Races/Dhampir.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="Reborn" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Races/Reborn.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
@@ -3788,6 +3800,360 @@
   <data name="SorcerousShadowSorcery" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>../Resources/Subclasses/SorcerousShadowSorcery.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PowerWordPain" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/PowerWordPain.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WailOfTheBanshee" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/WailOfTheBanshee.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="DisruptiveTune" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/DisruptiveTune.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Enervation" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Enervation.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Detonate" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Detonate.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="VisionOfElapsingEons" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/VisionOfElapsingEons.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Transfix" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Transfix.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="HomunculusServant" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/HomunculusServant.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="EgoWhip" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/EgoWhip.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonAstralEntity" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SummonAstralEntity.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ThoughtForm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/ThoughtForm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Doomtide" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Doomtide.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SpellfireStorm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SpellfireStorm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SorcerousBurst" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SorcerousBurst.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="OtilukesResilientSphere" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/OtilukesResilientSphere.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+    </value>
+  </data>
+  <data name="PathOfTheZealot" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\PathOfTheZealot.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PathOfTheWorldTree" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\PathOfTheWorldTree.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PathOfTheSpiritualGuardian" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\PathOfTheSpiritualGuardian.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PathOfTheRagingElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\PathOfTheRagingElements.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="RangerHollowWarden" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\RangerHollowWarden.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="RangerBeastMaster" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\RangerBeastMaster.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="RoguishScionOfTheThree" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\RoguishScionOfTheThree.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="RoguishPhantom" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\RoguishPhantom.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SorcerousClockworkSorcery" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\SorcerousClockworkSorcery.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SorcerousAberrantSorcery" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\SorcerousAberrantSorcery.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PatronGreatOldOne" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\PatronGreatOldOne.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Hex" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Hex.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PlantGrowth" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\PlantGrowth.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ConjureBarrage" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\ConjureBarrage.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Blink" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Blink.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="BigbysHand" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\BigbysHand.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="AntilifeShell" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\AntilifeShell.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Forcecage" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Forcecage.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="FleshToStone" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\FleshToStone.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Imprisonment" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Imprisonment.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="PrismaticWall" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\PrismaticWall.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="StormOfVengeance" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\StormOfVengeance.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Tsunami" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\Tsunami.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="MomentOfPrescience" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\MomentOfPrescience.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonConstruct" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonConstruct.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonAberration" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonAberration.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonFiend" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Spells\SummonFiend.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="CircleOfTheSea" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\CircleOfTheSea.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WayOfTheElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\WayOfTheElements.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WayOfMercy" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Subclasses\WayOfMercy.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WandOfParalysis" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfParalysis.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WandOfWeb" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfWeb.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WandOfTeeth" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfTeeth.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BellowsOfStrangulation" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BellowsOfStrangulation.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ScimitarOfSpeed" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ScimitarOfSpeed.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BootsOfSpeed" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BootsOfSpeed.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfFreeAction" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfFreeAction.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="StaffOfStriking" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StaffOfStriking.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="StaffOfWithering" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StaffOfWithering.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DazzlingWeapon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\DazzlingWeapon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MaceOfDisruption" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\MaceOfDisruption.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="JavelinOfLightning" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\JavelinOfLightning.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="TramontaneArmor" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\TramontaneArmor.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RepulsionShield" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RepulsionShield.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ThunderousGreatclub" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ThunderousGreatclub.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RopeOfEntanglement" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RopeOfEntanglement.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfTheRam" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfTheRam.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="GiantSlayer" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\GiantSlayer.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DragonSlayer" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\DragonSlayer.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ArrowCatchingShield" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ArrowCatchingShield.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WallopingAmmunition" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WallopingAmmunition.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="SpellRefuelingRing" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\SpellRefuelingRing.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BootsOfTheWindingPath" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BootsOfTheWindingPath.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BloodAmulet" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BloodAmulet.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="PotionOfDragonsBreath" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\PotionOfDragonsBreath.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MartialistsQuarterstaff" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\MartialistsQuarterstaff.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
     </value>
   </data>
 </root>

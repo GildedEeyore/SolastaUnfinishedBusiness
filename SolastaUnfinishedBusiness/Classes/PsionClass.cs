@@ -28,19 +28,19 @@ internal static class PsionClass
     internal static readonly HashSet<string> ModSpellNames =
     [
         // cantrips
-        "BladeWard", "MindSpike", "TelekineticFling",
+        "BladeWard", "MageHand", "MindSpike", "TelekineticFling",
         // level 1
         "CommandSpell", "DissonantWhispers", "Sanctuary", "LifeSiphon",
         // level 2
-        "CrownOfMadness", "EctoplasmicTrail", "EnlargeReduce", "MindSpikeSpell", "MirrorImage", "PsychicWhip",
+        "CrownOfMadness", "EctoplasmicTrail", "EgoWhip", "EnlargeReduce", "MindSpikeSpell", "MirrorImage", "PsychicWhip",
         // level 3
-        "BleedingDarkness", "EnemiesAbound", "IntellectFortress", "TelekineticCrush",
+        "BleedingDarkness", "EnemiesAbound", "IntellectFortress", "SummonAstralEntity", "TelekineticCrush",
         // level 4
         "Compulsion", "LifeInversionField", "Polymorph", "PsychicLance",
         // level 5
         "SynapticStatic", "Telekinesis",
         // level 6
-        "MentalPrison", "GreaterPsionicBlast",
+        "MentalPrison", "GreaterPsionicBlast", "ThoughtForm",
         // level 7
         "PowerWordFortify", "ReverseGravity",
         // level 8
@@ -77,6 +77,10 @@ internal static class PsionClass
 
     internal static void Build()
     {
+        // shows the remaining Psionic Energy Dice next to the portrait, like the Sorcery Points
+        PowerPsionicEnergyDice.AddCustomSubFeatures(new PowerPortraitPointPool(
+            PowerPsionicEnergyDice, Sprites.GetSprite("PsionPictogram", Resources.PsionPictogram, 64)));
+
         var builder = CharacterClassDefinitionBuilder
             .Create(ClassName)
             .SetGuiPresentation(Category.Class, Sprites.GetSprite(ClassName, Resources.Psion, 1024, 576), hidden: true)

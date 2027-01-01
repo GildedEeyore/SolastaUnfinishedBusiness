@@ -170,15 +170,28 @@ public static partial class Tabletop2024Context
                 {"Troublemaker", "FeatSkilled" }
         };
 
+    // the 2014 origin feats that have a 2024 version: backgrounds only offer the 2024 one
+    private static readonly Dictionary<string, string> Origin2024Feats = new()
+    {
+        { "FeatAlert", "FeatAlert2024" },
+        { "FeatLucky", "FeatLucky2024" },
+        { "FeatHealer", "FeatHealer2024" }
+    };
+
+    private static string To2024Feat(string featName)
+    {
+        return Origin2024Feats.TryGetValue(featName, out var featName2024) ? featName2024 : featName;
+    }
+
     private static Dictionary<string, FeatureDefinitionFeatureSet> BackgroundASISets = new();
     private static Dictionary<CharacterRaceDefinition, FeatureUnlockByLevel> ASIFeaturesToRemove = new();
     private static readonly List<string> originFeats =
         new()
         {
-                "FeatAlert",
+                "FeatAlert2024",
                 "FeatTough",
-                "FeatLucky",
-                "FeatHealer",
+                "FeatLucky2024",
+                "FeatHealer2024",
                 "FeatSavageAttack",
                 "FeatMagicInitiateCleric",
                 "FeatMagicInitiateWizard",
@@ -220,7 +233,7 @@ public static partial class Tabletop2024Context
                     .Distinct())
         {
             var feat = DatabaseRepository.GetDatabase<FeatDefinition>()
-                .FirstOrDefault(f => f.Name == featNameKey);
+                .FirstOrDefault(f => f.Name == To2024Feat(featNameKey));
 
             var featTitle = feat.GuiPresentation.Title;
             var featDescription = feat.GuiPresentation.Description;
@@ -233,7 +246,7 @@ public static partial class Tabletop2024Context
                         featTitle))
                     .SetPool(HeroDefinitions.PointsPoolType.Feat, 1)
                     .RestrictChoices(
-                        [featNameKey, .. ArcanaUnleashedFeats.OriginFeatChoices, .. GetOriginFeatNames().Distinct()])
+                        [To2024Feat(featNameKey), .. ArcanaUnleashedFeats.OriginFeatChoices, .. GetOriginFeatNames().Distinct()])
                     .AddToDB();
         }
 
@@ -443,7 +456,11 @@ public static partial class Tabletop2024Context
                 continue;
             }
 
-            yield return feat.Name;
+            // origin feats are the 2024 versions only
+            if (!Origin2024Feats.ContainsKey(feat.Name))
+            {
+                yield return feat.Name;
+            }
 
             foreach (var sub in feat.GetFirstSubFeatureOfType<IGroupedFeat>()?.GetSubFeats(true) ?? [])
             {
@@ -458,7 +475,7 @@ public static partial class Tabletop2024Context
         var originGroup = GroupFeats.FeatGroupOrigin;
         var feats = new List<FeatDefinition> { originGroup };
 
-        feats.AddRange(BackgroundFeatSets.Values.Concat(GetOriginFeatNames())
+        feats.AddRange(BackgroundFeatSets.Values.Select(To2024Feat).Concat(GetOriginFeatNames())
             .Select(x => dbFeats.GetElement(x, true)));
 
         FeatsContext.SwitchFeatGroup(originGroup, true);

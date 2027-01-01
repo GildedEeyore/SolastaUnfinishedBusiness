@@ -195,7 +195,7 @@ internal static class AdditionalMagicItemsContext
     {
         const string NAME = "ViciousWeapon";
 
-        foreach (var (weaponName, weapon) in Weapons)
+        foreach (var (weaponName, weapon) in CustomWeaponsContext.WithAllMartialWeapons(Weapons))
         {
             // the extra 2d6 is a second damage form on the weapon itself, so it is applied on every hit and is shown
             // on the weapon's damage line (e.g. 1d8 + 2d6); it uses the same damage type as the weapon's normal damage
@@ -210,6 +210,12 @@ internal static class AdditionalMagicItemsContext
                 .SetGold(4000)
                 .SetWeaponDescription(new WeaponDescription(weapon.WeaponDescription))
                 .AddToDB();
+
+            // make sure the copy keeps the tags (Thrown, Ammunition...) and ranges of the weapon
+            item.WeaponDescription.weaponTags = [.. weapon.WeaponDescription.WeaponTags];
+            item.WeaponDescription.reachRange = weapon.WeaponDescription.reachRange;
+            item.WeaponDescription.closeRange = weapon.WeaponDescription.closeRange;
+            item.WeaponDescription.maxRange = weapon.WeaponDescription.maxRange;
 
             item.WeaponDescription.EffectDescription.effectForms.Add(
                 EffectFormBuilder
@@ -237,7 +243,7 @@ internal static class AdditionalMagicItemsContext
             .SetInitiativeAffinity(AdvantageType.Advantage)
             .AddToDB();
 
-        foreach (var (weaponName, weapon) in Weapons)
+        foreach (var (weaponName, weapon) in CustomWeaponsContext.WithAllMartialWeapons(Weapons))
         {
             var item = ItemDefinitionBuilder
                 .Create(weapon, $"{NAME}{weaponName}")

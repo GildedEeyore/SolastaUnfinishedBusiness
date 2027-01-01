@@ -100,10 +100,13 @@ public static class RulesetActorPatcher
     public static class HasSpecialHalfDamage_Patch
     {
         [UsedImplicitly]
-        public static void Postfix(RulesetActor __instance, ref bool __result)
+        public static void Postfix(RulesetActor __instance, string __0, ref bool __result)
         {
+            var savingThrowAbility = __0;
+
             __result = __result ||
                        SorcerousSpellfire.HasSpellAvoidance(__instance) ||
+                       CollegeOfDance.HasSharedLeadingEvasion(__instance, savingThrowAbility) ||
                        RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.ElminstersElusionTarget == __instance ||
                        RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.InterposeShieldTarget == __instance;
         }
@@ -232,6 +235,9 @@ public static class RulesetActorPatcher
             {
                 rolledDamage /= 2;
             }
+
+            //PATCH: Great Old One Thought Shield returns the Psychic damage to the creature that dealt it
+            PatronGreatOldOne.OnInflictDamageThoughtShield(formsParams, rolledDamage, damageType);
 
             //PATCH: support for FeatureDefinitionReduceDamage
             var reduction = FeatureDefinitionReduceDamage.DamageReduction(formsParams, rolledDamage, damageType);
@@ -1401,6 +1407,39 @@ public static class RulesetActorPatcher
                         immunityRemovingFeature.ShouldRemoveImmunityLevel(((ISpellAffinityProvider)x)
                             .IsImmuneToSpellLevel));
                 }
+            }
+        }
+    }
+
+    //PATCH: a Way of Shadow monk or a Shadow Sorcerer isn't blinded by the Darkness they cast themselves
+    [HarmonyPatch]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class IsImmuneToCondition_OwnDarkness_Patch
+    {
+        [UsedImplicitly]
+        public static MethodBase TargetMethod()
+        {
+            return typeof(RulesetActor)
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .First(x =>
+                {
+                    var parameters = x.GetParameters();
+
+                    return x.Name == nameof(RulesetActor.IsImmuneToCondition) &&
+                           parameters.Length == 3 &&
+                           parameters[0].ParameterType == typeof(string) &&
+                           parameters[1].ParameterType == typeof(ulong);
+                });
+        }
+
+        [UsedImplicitly]
+        public static void Postfix(RulesetActor __instance, string conditionDefinitionName, ulong sourceGuid, ref bool __result)
+        {
+            if (!__result &&
+                LightingAndObscurementContext.IsImmuneToOwnDarkness(__instance, conditionDefinitionName, sourceGuid))
+            {
+                __result = true;
             }
         }
     }

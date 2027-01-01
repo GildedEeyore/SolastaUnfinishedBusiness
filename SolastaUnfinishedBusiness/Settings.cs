@@ -48,6 +48,7 @@ public class Settings : UnityModManager.ModSettings
     public bool DisplaySubracesToggle { get; set; }
     public bool DisplayBackgroundsToggle { get; set; }
     public bool DisplayFeatsToggle { get; set; }
+    [Tag(Type = TagType.T2024)] public bool FeatsOnly2024 { get; set; }
     public bool DisplayFeatGroupsToggle { get; set; }
     public bool DisplayFightingStylesToggle { get; set; }
     public bool DisplayInvocationsToggle { get; set; }
@@ -110,7 +111,6 @@ public class Settings : UnityModManager.ModSettings
     public bool EnableUnlimitedInventoryActions { get; set; }
     [Tag(Type = TagType.T2014)] public bool UseOfficialAdvantageDisadvantageRules { get; set; }
     public bool UseAlternateSpellPointsSystem { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableSmiteSpells2024 { get; set; }
     [Tag(Type = TagType.T2024)] public bool UseWeaponMasterySystem { get; set; }
     [Tag(Type = TagType.T2024)] public bool UseWeaponMasterySystemAddWeaponTag { get; set; }
     public bool UseWeaponMasteryMonkWayOfBlade { get; set; }
@@ -440,6 +440,7 @@ public class Settings : UnityModManager.ModSettings
     public bool HideQuickenedActionWhenMetamagicOff { get; set; }
     [Tag(Type = TagType.T2024)] public bool EnableSorcererSorcerousRestoration2024 { get; set; }
     [Tag(Type = TagType.T2024)] public bool EnableSorcererMetamagic2024 { get; set; }
+    [Tag(Type = TagType.T2024)] public bool EnableSorcererMetamagicOptions2024 { get; set; }
     [Tag(Type = TagType.T2024)] public bool EnableSorcererDraconicBloodlineAC2024 { get; set; }
     [Tag(Type = TagType.T2024)] public bool EnableSorcererOrigin2024 { get; set; }
     [Tag(Type = TagType.T2024)] public bool EnableWarlockInvocationProgression2024 { get; set; }
@@ -495,6 +496,7 @@ public class Settings : UnityModManager.ModSettings
     public List<string> FeatEnabled { get; } = [];
     public int FeatGroupSliderPosition { get; set; } = ModUi.DontDisplayDescription;
     public List<string> FeatGroupEnabled { get; } = [];
+    public List<string> FeatsEnabledByDefaultOnce { get; } = [];
     public int FightingStyleSliderPosition { get; set; } = ModUi.DontDisplayDescription;
     public List<string> FightingStyleEnabled { get; } = [];
     public int InvocationSliderPosition { get; set; } = ModUi.DontDisplayDescription;
@@ -522,22 +524,8 @@ public class Settings : UnityModManager.ModSettings
     public bool UseHeightOneCylinderEffect { get; set; }
     [Tag(Type = TagType.T2014)] public bool FixEldritchBlastRange { get; set; }
     public bool ModifyGravitySlam { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndBarkskinSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndChillTouchCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndBladeWardCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndDamagingSpellsUpgrade { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHealingSpellsUpgrade { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndDivineFavorSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndGuidanceSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHideousLaughterSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndHuntersMarkSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndLesserRestorationSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndMagicWeaponSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndPowerWordStunSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndSpiderClimbSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndStoneSkinSpell { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndTrueStrikeCantrip { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EnableOneDndWitchBoltSpell { get; set; }
+    // 0: 2014 spells only, 1: 2024 spells only, 2: 2024 spells plus the 2014 ones not updated
+    public int SpellEditionMode { get; set; } = 2;
     public bool SwapShineCantrip { get; set; }
     public bool AllowHasteCasting { get; set; }
     public bool AllowStackedMaterialComponent { get; set; }
