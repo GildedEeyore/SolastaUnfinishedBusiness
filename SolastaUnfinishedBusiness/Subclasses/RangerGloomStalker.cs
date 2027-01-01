@@ -271,7 +271,8 @@ public sealed class RangerGloomStalker : AbstractSubclass
     // Umbral Sight
     //
 
-    internal sealed class CustomBehaviorUmbralSight(FeatureDefinitionSense senseDarkvision18)
+    internal sealed class CustomBehaviorUmbralSight(
+        FeatureDefinitionSense senseDarkvision18, bool onlyInDarkness = false)
         : ICustomLevelUpLogic, IPreventEnemySenseMode
     {
         public void ApplyFeature(RulesetCharacterHero hero, string tag)
@@ -290,6 +291,14 @@ public sealed class RangerGloomStalker : AbstractSubclass
 
         public List<SenseMode.Type> PreventedSenseModes(GameLocationCharacter attacker, RulesetCharacter defender)
         {
+            // 2024: only while you are entirely in Darkness
+            if (onlyInDarkness &&
+                GameLocationCharacter.GetFromActor(defender)?.LightingState !=
+                LocationDefinitions.LightingState.Darkness)
+            {
+                return [];
+            }
+
             return Main.Settings.AllowAlliesToPerceiveRangerGloomStalkerInNaturalDarkness &&
                    attacker.Side == defender.Side
                 ? []

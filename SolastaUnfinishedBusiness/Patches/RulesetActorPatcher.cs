@@ -100,10 +100,13 @@ public static class RulesetActorPatcher
     public static class HasSpecialHalfDamage_Patch
     {
         [UsedImplicitly]
-        public static void Postfix(RulesetActor __instance, ref bool __result)
+        public static void Postfix(RulesetActor __instance, string __0, ref bool __result)
         {
+            var savingThrowAbility = __0;
+
             __result = __result ||
                        SorcerousSpellfire.HasSpellAvoidance(__instance) ||
+                       CollegeOfDance.HasSharedLeadingEvasion(__instance, savingThrowAbility) ||
                        RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.ElminstersElusionTarget == __instance ||
                        RulesetImplementationManagerPatcher.ApplyDamageForm_Patch.InterposeShieldTarget == __instance;
         }

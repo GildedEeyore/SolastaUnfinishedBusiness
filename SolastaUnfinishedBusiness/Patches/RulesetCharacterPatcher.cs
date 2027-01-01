@@ -99,6 +99,22 @@ public static class RulesetCharacterPatcher
         }
     }
 
+    [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.CanMoveThroughEnemy))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [UsedImplicitly]
+    public static class CanMoveThroughEnemy_Patch
+    {
+        [UsedImplicitly]
+        public static void Postfix(RulesetCharacter __instance, ref bool __result)
+        {
+            //PATCH: supports Incorporeal Movement (Shadow Sorcery Umbral Form) and Ghostly Flight (Undead Patron)
+            if (!__result && IncorporealMovement.IsIncorporeal(__instance))
+            {
+                __result = true;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(RulesetCharacter), nameof(RulesetCharacter.RefreshSenseModes))]
     [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
     [UsedImplicitly]
@@ -334,6 +350,8 @@ public static class RulesetCharacterPatcher
         [UsedImplicitly]
         public static void Prefix(RulesetCharacter __instance)
         {
+            Subclasses.MartialArcaneArcher2024.OnIndomitableUsed(__instance);
+
             if (!Main.Settings.EnableFighterIndomitableSaving2024)
             {
                 return;

@@ -87,6 +87,9 @@ internal static class RulesetActorExtensions
             OathOfAncients.ConditionElderChampionName,
             OathOfAncients.ConditionElderChampionEnemy);
         OnRollSavingThrowOath(rulesetActorCaster, rulesetActorTarget, sourceDefinition,
+            OathOfAncients.ConditionElderChampion2024Name,
+            OathOfAncients.ConditionElderChampionEnemy);
+        OnRollSavingThrowOath(rulesetActorCaster, rulesetActorTarget, sourceDefinition,
             OathOfDread.ConditionAspectOfDreadName,
             OathOfDread.ConditionAspectOfDreadEnemy);
 

@@ -1,6 +1,6 @@
 Condition/&ConditionPatronUndeadFormOfDreadDescription=You are an avatar of your patron's dreadful power. You are immune to the Frightened condition, and once per turn when you hit a creature with an attack roll you can force it to make a Wisdom saving throw or be Frightened until the end of your next turn.
 Condition/&ConditionPatronUndeadFormOfDreadTitle=Form of Dread
-Condition/&ConditionPatronUndeadSuperiorDreadDescription=You have resistance to Bludgeoning, Piercing and Slashing damage and a fly speed equal to your speed.
+Condition/&ConditionPatronUndeadSuperiorDreadDescription=You have resistance to Bludgeoning, Piercing and Slashing damage and a fly speed equal to your speed, and you can move through enemy creatures.
 Condition/&ConditionPatronUndeadSuperiorDreadTitle=Superior Dread
 Feature/&AutoPreparedSpellsPatronUndeadDescription=You always have these spells prepared from the warlock level shown. {0}.
 Feature/&AutoPreparedSpellsPatronUndeadLevelFormat=Level {0}: {1}
@@ -9,7 +9,7 @@ Feature/&FeaturePatronUndeadArcaneNecrosisDescription=Once per turn when you cas
 Feature/&FeaturePatronUndeadArcaneNecrosisTitle=Arcane Necrosis
 Feature/&FeaturePatronUndeadDreadedNecrosisDescription=Once per turn while using your Form of Dread, when you hit a creature with an attack roll and deal Necrotic damage, you roll one additional damage die for the Necrotic damage.
 Feature/&FeaturePatronUndeadDreadedNecrosisTitle=Dreaded Necrosis
-Feature/&FeaturePatronUndeadSuperiorDreadDescription=Your Form of Dread improves, granting you the following benefits while you are using it.\n• <b>Dread Resistance.</b> You have Resistance to Bludgeoning, Piercing, and Slashing damage.\n• <b>Ghostly Flight.</b> You have a Fly Speed equal to your Speed and can hover.\n• <b>Profane Casting.</b> Whenever you cast a Warlock spell from the Conjuration or Necromancy school, you cast it without any Verbal, Somatic, or Material components, except Material components that are costly or consumed.
+Feature/&FeaturePatronUndeadSuperiorDreadDescription=Your Form of Dread improves, granting you the following benefits while you are using it.\n• <b>Dread Resistance.</b> You have Resistance to Bludgeoning, Piercing, and Slashing damage.\n• <b>Ghostly Flight.</b> You have a Fly Speed equal to your Speed, can hover and can move through enemy creatures.\n• <b>Profane Casting.</b> Whenever you cast a Warlock spell from the Conjuration or Necromancy school, you cast it without any Verbal, Somatic, or Material components, except Material components that are costly or consumed.
 Feature/&FeaturePatronUndeadSuperiorDreadTitle=Superior Dread
 Feature/&FeatureSetPatronUndeadFormOfDreadDescription=Bonus Action, 1 minute, uses equal to your Charisma modifier (minimum 1) per Long Rest. You gain 1d10 + your warlock level Temporary Hit Points and immunity to Frightened. Once per turn when you hit with an attack roll, the target makes a Wisdom save against your spell save DC or is Frightened until the end of your next turn.
 Feature/&FeatureSetPatronUndeadFormOfDreadTitle=Form of Dread

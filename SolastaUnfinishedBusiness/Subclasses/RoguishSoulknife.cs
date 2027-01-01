@@ -15,6 +15,7 @@ using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
+using TA;
 using static RuleDefinitions;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper;
 using static SolastaUnfinishedBusiness.Api.DatabaseHelper.FeatureDefinitionPowers;
@@ -135,7 +136,26 @@ public sealed class RoguishSoulknife : AbstractSubclass
                     .Build())
             .AddToDB();
 
-        powerPsychicTeleportation.AddCustomSubFeatures(new ModifyEffectDescriptionPsychicTeleportation(powerPsychicTeleportation));
+        // targeting helper used to choose the destination again within the rolled range
+        var powerPsychicTeleportationRange = FeatureDefinitionPowerBuilder
+            .Create($"Power{Name}PsychicTeleportationRange")
+            .SetGuiPresentation(Category.Feature, hidden: true)
+            .SetUsesFixed(ActivationTime.NoCost)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Instantaneous)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 2, TargetType.Position)
+                    .Build())
+            .AddToDB();
+
+        powerPsychicTeleportationRange.AddCustomSubFeatures(
+            ModifyPowerVisibility.Hidden,
+            new ModifyEffectDescriptionPsychicTeleportationRange(powerPsychicTeleportationRange));
+
+        powerPsychicTeleportation.AddCustomSubFeatures(
+            new ModifyEffectDescriptionPsychicTeleportation(powerPsychicTeleportation),
+            new PowerOrSpellInitiatedByMePsychicTeleportation(powerPsychicTeleportation, powerPsychicTeleportationRange));
 
         var featureSetSoulBlades = FeatureDefinitionFeatureSetBuilder
             .Create($"FeatureSet{Name}SoulBlades")
@@ -647,6 +667,64 @@ public sealed class RoguishSoulknife : AbstractSubclass
             effectDescription.rangeParameter = 2 * DiceMaxValue[(int)GetDieType(character)];
 
             return effectDescription;
+        }
+    }
+
+    // the range of the cursor is the highest face of the die; once the die is rolled the destination has to be
+    // within 10 feet times the roll, and if it is farther the player chooses it again within the rolled range
+    private static int _rolledTeleportRange = 2;
+
+    private sealed class ModifyEffectDescriptionPsychicTeleportationRange(FeatureDefinitionPower power)
+        : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition == power;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            effectDescription.rangeParameter = _rolledTeleportRange;
+
+            return effectDescription;
+        }
+    }
+
+    private sealed class PowerOrSpellInitiatedByMePsychicTeleportation(
+        FeatureDefinitionPower power,
+        FeatureDefinitionPower powerRange) : IPowerOrSpellInitiatedByMe
+    {
+        public IEnumerator OnPowerOrSpellInitiatedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
+        {
+            if (baseDefinition != power || action.ActionParams.Positions.Count == 0)
+            {
+                yield break;
+            }
+
+            var attacker = action.ActingCharacter;
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var dieType = GetDieType(rulesetAttacker);
+            var dieRoll = RollDie(dieType, AdvantageType.None, out var firstRoll, out var secondRoll);
+
+            rulesetAttacker.ShowDieRoll(
+                dieType, firstRoll, secondRoll, advantage: AdvantageType.None, title: power.GuiPresentation.Title);
+
+            // one cell is 5 feet
+            var rolledRange = 2 * dieRoll;
+            var distance = (int)Math.Ceiling(int3.Distance(attacker.LocationPosition, action.ActionParams.Positions[0]));
+
+            if (distance <= rolledRange)
+            {
+                yield break;
+            }
+
+            _rolledTeleportRange = rolledRange;
+
+            yield return CampaignsContext.SelectPosition(action, powerRange);
         }
     }
 
