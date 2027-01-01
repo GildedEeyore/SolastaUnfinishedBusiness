@@ -30,6 +30,7 @@ Feature/&PowerBigbysHandGraspingHandDescription=Grapple a creature within 5 feet
 Feature/&PowerBigbysHandGraspingHandTitle=Grasping Hand
 Feature/&PowerBigbysHandInterposingHandDescription=Grant half cover to an ally within 60 feet until the start of their next turn.
 Feature/&PowerBigbysHandInterposingHandTitle=Interposing Hand
+Feedback/&BlinkStays={0} uses {1} but rolls a {2} and stays
 Feedback/&BlinkVanishes={0} uses {1} and vanishes until the start of their next turn
 Feedback/&MomentOfPrescienceUsed={0} uses {1}: the roll of {2} becomes {3}
 Monster/&AttackBigbysHandClenchedFistDescription=Melee spell attack, reach 5 ft. Hit: 5d8 force damage, plus 2d8 for each slot level above 5th.

@@ -212,10 +212,20 @@ internal static partial class SpellBuilders
                 return;
             }
 
-            var roll = rulesetCharacter.RollDie(DieType.D6, RollContext.None, false, AdvantageType.None, out _, out _);
+            var roll = rulesetCharacter.RollDie(
+                DieType.D6, RollContext.None, false, AdvantageType.None, out var firstRoll, out var secondRoll);
+
+            // show the d6 on screen like other visible rolls
+            rulesetCharacter.ShowDieRoll(
+                DieType.D6, firstRoll, secondRoll, advantage: AdvantageType.None, title: feature.GuiPresentation.Title);
 
             if (roll < 4)
             {
+                rulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&BlinkStays", extra:
+                [
+                    (ConsoleStyleDuplet.ParameterType.Negative, roll.ToString())
+                ]);
+
                 return;
             }
 
