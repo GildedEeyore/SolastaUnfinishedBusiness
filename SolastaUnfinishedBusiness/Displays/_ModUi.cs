@@ -704,7 +704,6 @@ internal static class ModUi
         "WandOfBinding",
         "WandOfParalysis",
         "WandOfTeeth",
-        "WandOfWeb",
         "Wardaway",
         "WardingBond",
         "WavesOfExhaustion",

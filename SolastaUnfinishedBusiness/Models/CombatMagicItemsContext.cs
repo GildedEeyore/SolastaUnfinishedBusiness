@@ -19,13 +19,12 @@ using Color = UnityEngine.Color;
 
 namespace SolastaUnfinishedBusiness.Models;
 
-// Wand of Paralysis, Wand of Web, Wand of Teeth, Bellows of Strangulation, Scimitar of Speed, Boots of Speed,
+// Wand of Paralysis, Wand of Teeth, Bellows of Strangulation, Scimitar of Speed, Boots of Speed,
 // Ring of Free Action, Staff of Striking, Staff of Withering, Dazzling Weapon, Mace of Disruption,
 // Javelin of Lightning, Tramontane Armor, Repulsion Shield and Thunderous Greatclub
 internal static class CombatMagicItemsContext
 {
     private const string WandOfParalysisName = "WandOfParalysis";
-    private const string WandOfWebName = "WandOfWeb";
     private const string WandOfTeethName = "WandOfTeeth";
     private const string BellowsName = "BellowsOfStrangulation";
     private const string ScimitarOfSpeedName = "ScimitarOfSpeed";
@@ -71,7 +70,6 @@ internal static class CombatMagicItemsContext
     internal static void Load()
     {
         BuildWandOfParalysis();
-        BuildWandOfWeb();
         BuildWandOfTeeth();
         BuildBellowsOfStrangulation();
         BuildScimitarOfSpeed();
@@ -226,34 +224,6 @@ internal static class CombatMagicItemsContext
             .AddToDB();
 
         Register(item, ShopItemType.MagicItemRare);
-    }
-
-    #endregion
-
-    #region Wand of Web
-
-    private static void BuildWandOfWeb()
-    {
-        var item = ItemDefinitionBuilder
-            .Create(ItemDefinitions.WandMagicMissile, WandOfWebName)
-            .SetGuiPresentation(Category.Item, Sprites.GetSprite(WandOfWebName, Resources.WandOfWeb, 128))
-            .SetItemRarity(ItemRarity.Uncommon)
-            .MakeMagical()
-            .SetRequiresIdentification(false)
-            .RequireAttunement(MagicItemsContext.SpellcasterClasses)
-            .SetGold(500)
-            .SetUsableDeviceDescription(
-                new UsableDeviceDescriptionBuilder()
-                    .SetUsage(EquipmentDefinitions.ItemUsage.Charges)
-                    .SetChargesCapitalNumber(7)
-                    .SetRecharge(RechargeRate.Dawn, 1, DieType.D6, 1)
-                    .SetOutOfChargesConsequence(EquipmentDefinitions.ItemOutOfCharges.DestroyOnRoll1)
-                    .SetSaveDc(13)
-                    .AddFunctions(ChargeSpellFunction(SpellsContext.Web, 1))
-                    .Build())
-            .AddToDB();
-
-        Register(item, ShopItemType.MagicItemUncommon);
     }
 
     #endregion

@@ -44,7 +44,7 @@ public sealed class CircleOfTheSea : AbstractSubclass
             .SetAutoTag("Circle")
             .SetPreparedSpellGroups(
                 BuildSpellGroup(3, FogCloud, MistyStep, Shatter, Thunderwave),
-                BuildSpellGroup(5, LightningBolt, DatabaseRepository.GetDatabase<SpellDefinition>().GetElement("WaterBreathing")),
+                BuildSpellGroup(5, LightningBolt),
                 BuildSpellGroup(7, FreedomOfMovement, IceStorm),
                 BuildSpellGroup(9, ConjureElemental, HoldMonster))
             .SetSpellcastingClass(Druid)
