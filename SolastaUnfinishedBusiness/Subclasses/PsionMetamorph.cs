@@ -196,12 +196,12 @@ public sealed class PsionMetamorph : AbstractSubclass
                  })
         {
             StonyConditions.Add(damageType, ConditionDefinitionBuilder
-                .Create($"Condition{Name}StonyEpidermis{damageType}")
+                .Create($"Condition{Name}StonyEpidermis{damageType.Replace("Damage", string.Empty)}")
                 .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionShielded)
                 .SetPossessive()
                 .SetFeatures(
                     FeatureDefinitionDamageAffinityBuilder
-                        .Create($"DamageAffinity{Name}StonyEpidermis{damageType}")
+                        .Create($"DamageAffinity{Name}StonyEpidermis{damageType.Replace("Damage", string.Empty)}")
                         .SetGuiPresentationNoContent(true)
                         .SetDamageAffinityType(DamageAffinityType.Resistance)
                         .SetDamageType(damageType)
