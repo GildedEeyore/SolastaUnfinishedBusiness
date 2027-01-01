@@ -94,6 +94,21 @@ public static class CharacterActionAttackPatcher
             }
 
             var targets = actionParams.TargetCharacters;
+
+            //PATCH: allow a character next to the target to take a ranged attack in its place (Arrow-Catching Shield)
+            if (Gui.Battle != null && attackMode.Ranged)
+            {
+                foreach (var ally in Gui.Battle.GetContenders(actingCharacter))
+                {
+                    foreach (var redirect in ally.RulesetCharacter
+                                 .GetSubFeaturesByType<IPhysicalAttackRedirectOnMeOrAlly>())
+                    {
+                        yield return redirect.OnPhysicalAttackRedirectOnMeOrAlly(
+                            battleManager, __instance, actingCharacter, targets[0], ally, attackMode);
+                    }
+                }
+            }
+
             var target = targets[0];
             var rulesetDefender = target.RulesetActor;
             var defenderWasConscious = !rulesetDefender.IsDeadOrDyingOrUnconscious;

@@ -121,6 +121,7 @@ internal static class MagicItemsContext
         MoreMagicItemsContext.Load();
         RareMagicItemsContext.Load();
         CombatMagicItemsContext.Load();
+        ExtraMagicItemsContext.Load();
         WrapsOfUnarmedPowerContext.Load();
     }
 

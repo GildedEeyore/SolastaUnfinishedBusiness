@@ -98,7 +98,7 @@ internal static class CombatMagicItemsContext
 
     #region Helpers
 
-    private static DeviceFunctionDescription ChargePowerFunction(FeatureDefinitionPower power, int charges)
+    internal static DeviceFunctionDescription ChargePowerFunction(FeatureDefinitionPower power, int charges)
     {
         return new DeviceFunctionDescriptionBuilder()
             .SetUsage(
@@ -109,7 +109,7 @@ internal static class CombatMagicItemsContext
             .Build();
     }
 
-    private static DeviceFunctionDescription ChargeSpellFunction(SpellDefinition spell, int charges)
+    internal static DeviceFunctionDescription ChargeSpellFunction(SpellDefinition spell, int charges)
     {
         return new DeviceFunctionDescriptionBuilder()
             .SetUsage(
@@ -121,7 +121,7 @@ internal static class CombatMagicItemsContext
     }
 
     // a hidden power used by a device to show and recharge its charges
-    private static FeatureDefinitionPower BuildChargesPower(string name)
+    internal static FeatureDefinitionPower BuildChargesPower(string name)
     {
         return FeatureDefinitionPowerBuilder
             .Create($"Power{name}Charges")
@@ -132,7 +132,7 @@ internal static class CombatMagicItemsContext
             .AddToDB();
     }
 
-    private static bool IsWielding(RulesetCharacter character, string itemNamePrefix)
+    internal static bool IsWielding(RulesetCharacter character, string itemNamePrefix)
     {
         return character.GetOriginalHero() is { } hero &&
                new[] { EquipmentDefinitions.SlotTypeMainHand, EquipmentDefinitions.SlotTypeOffHand }
@@ -140,7 +140,7 @@ internal static class CombatMagicItemsContext
                    .Any(item => item != null && item.ItemDefinition.Name.StartsWith(itemNamePrefix));
     }
 
-    private static RulesetItemDevice GetHeldDevice(RulesetCharacter character, string itemName)
+    internal static RulesetItemDevice GetHeldDevice(RulesetCharacter character, string itemName)
     {
         return character.GetOriginalHero()?.CharacterInventory.InventorySlotsByName.Values
             .Where(x => x.SlotTypeDefinition != SlotTypeDefinitions.ContainerSlot)
@@ -149,7 +149,7 @@ internal static class CombatMagicItemsContext
             .FirstOrDefault(x => x.ItemDefinition.Name == itemName);
     }
 
-    private static bool IsAttackWithItem(RulesetAttackMode attackMode, string itemName)
+    internal static bool IsAttackWithItem(RulesetAttackMode attackMode, string itemName)
     {
         return attackMode is { thrown: false } &&
                attackMode.SourceDefinition is ItemDefinition { Name: var name } &&
@@ -310,13 +310,21 @@ internal static class CombatMagicItemsContext
     {
         const int DC = 15;
 
-        var conditionIncapacitated = ConditionDefinitionBuilder
-            .Create(ConditionDefinitions.ConditionIncapacitated, $"Condition{BellowsName}Incapacitated")
-            .SetParentCondition(ConditionDefinitions.ConditionIncapacitated)
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionIncapacitated)
-            .AddToDB();
+        // one condition per command word so that each tooltip shows its own range / area, save and duration
+        ConditionDefinition BuildCondition(string name)
+        {
+            return ConditionDefinitionBuilder
+                .Create(ConditionDefinitions.ConditionIncapacitated, name)
+                .SetParentCondition(ConditionDefinitions.ConditionIncapacitated)
+                .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionIncapacitated)
+                .AddToDB();
+        }
 
-        FeatureDefinitionPower BuildPower(string suffix, TargetType targetType, RangeType rangeType, int range)
+        var conditionSingle = BuildCondition($"Condition{BellowsName}Incapacitated");
+        var conditionCone = BuildCondition($"Condition{BellowsName}ConeIncapacitated");
+
+        FeatureDefinitionPower BuildPower(
+            string suffix, TargetType targetType, RangeType rangeType, int range, ConditionDefinition condition)
         {
             return FeatureDefinitionPowerBuilder
                 .Create($"Power{BellowsName}{suffix}")
@@ -339,7 +347,7 @@ internal static class CombatMagicItemsContext
                         .SetEffectForms(
                             EffectFormBuilder
                                 .Create()
-                                .SetConditionForm(conditionIncapacitated, ConditionForm.ConditionOperation.Add)
+                                .SetConditionForm(condition, ConditionForm.ConditionOperation.Add)
                                 .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
                                 .Build())
                         .SetParticleEffectParameters(SpellDefinitions.Slow)
@@ -348,8 +356,8 @@ internal static class CombatMagicItemsContext
                 .AddToDB();
         }
 
-        var powerSingle = BuildPower("Single", TargetType.IndividualsUnique, RangeType.Distance, Range60);
-        var powerCone = BuildPower("Cone", TargetType.Cone, RangeType.Self, 0);
+        var powerSingle = BuildPower("Single", TargetType.IndividualsUnique, RangeType.Distance, Range60, conditionSingle);
+        var powerCone = BuildPower("Cone", TargetType.Cone, RangeType.Self, 0, conditionCone);
 
         var item = ItemDefinitionBuilder
             .Create(ItemDefinitions.WandMagicMissile, BellowsName)
