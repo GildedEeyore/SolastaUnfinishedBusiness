@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -50,8 +49,7 @@ internal static class ArmorFeats
         RulesetCharacterHero rulesetCharacterHero)
     {
         return armorDescription.ArmorTypeDefinition.ArmorCategory == MediumArmorCategory &&
-               (rulesetCharacterHero.TrainedFeats.Contains(FeatMediumArmorMaster) ||
-                rulesetCharacterHero.TrainedFeats.Any(x => x.Name.StartsWith("FeatMediumArmorMaster2024")));
+               rulesetCharacterHero.TrainedFeats.Contains(FeatMediumArmorMaster);
     }
 
     internal static void CreateFeats([NotNull] List<FeatDefinition> feats)

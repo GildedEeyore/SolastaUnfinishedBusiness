@@ -224,6 +224,7 @@ internal static class ModUi
         "FeatGroupAthlete2024",
         "FeatGroupBoonOfCombatProwess",
         "FeatGroupBoonOfDimensionalTravel",
+        "FeatGroupBoonOfEnergyResistance",
         "FeatGroupBoonOfFate",
         "FeatGroupBoonOfFortitude",
         "FeatGroupBoonOfIrresistibleOffense",

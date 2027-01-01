@@ -24,7 +24,7 @@ internal static class Feats2024Set
         "FeatGroupTelekinetic", "FeatGroupWarCaster", "FeatGroupWeaponMastery", "FeatSkulker",
         // PHB General, fork 2024 versions
         "FeatCrossbowExpert2024", "FeatDefensiveDuelist2024", "FeatGreatWeaponMaster2024",
-        "FeatGroupCrusher2024", "FeatGroupGrappler2024", "FeatGroupMageSlayer2024",
+        "FeatGroupCrusher2024", "FeatGroupDualWielder2024", "FeatGroupMediumArmorMaster2024", "FeatGroupGrappler2024", "FeatGroupMageSlayer2024",
         "FeatGroupPolearmMaster2024", "FeatGroupSentinel2024", "FeatSharpshooter2024", "FeatShieldMaster2024",
         // PHB Fighting Style feats
         "FeatGroupFightingStyle",
