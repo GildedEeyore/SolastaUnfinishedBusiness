@@ -543,8 +543,12 @@ internal static partial class SpellBuilders
                             .Build(),
                         EffectFormBuilder.Create().SetSummonEffectProxyForm(proxy).Build(),
                         EffectFormBuilder.TopologyForm(TopologyForm.Type.SightImpaired, false),
-                        EffectFormBuilder.TopologyForm(TopologyForm.Type.DifficultThrough, false))
-                    .SetParticleEffectParameters(CallLightning)
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.DifficultThrough, false),
+                        // marks the tiles of the storm as dangerous so the area is visible
+                        EffectFormBuilder.TopologyForm(TopologyForm.Type.DangerousZone, true))
+                    // the storm cloud covers the whole area, the lightning strikes come on top of it
+                    .SetParticleEffectParameters(SleetStorm)
+                    .SetImpactEffectParameters(CallLightning)
                     .Build())
             .AddToDB();
     }
