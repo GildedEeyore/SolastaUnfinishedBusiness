@@ -40,7 +40,7 @@ public sealed class CircleOfTheSea : AbstractSubclass
 
         var autoPreparedSpells = FeatureDefinitionAutoPreparedSpellsBuilder
             .Create($"AutoPreparedSpells{Name}")
-            .SetGuiPresentation("Subclass/&CircleOfTheSeaTitle", "Feature/&DomainSpellsDescription")
+            .SetGuiPresentation("Subclass/&CircleOfTheSeaTitle", "Feature/&AutoPreparedSpellsCircleOfTheSeaDescription")
             .SetAutoTag("Circle")
             .SetPreparedSpellGroups(
                 BuildSpellGroup(3, FogCloud, MistyStep, Shatter, Thunderwave),

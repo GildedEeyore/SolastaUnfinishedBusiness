@@ -20,3 +20,4 @@ Feature/&PowerCircleOfTheSeaWrathStrikeDescription=While your Emanation is activ
 Feature/&PowerCircleOfTheSeaWrathStrikeTitle=Wrath of the Sea (Strike)
 Subclass/&CircleOfTheSeaDescription=Druids of the Circle of the Sea draw on the tempestuous forces of oceans and storms. Some view themselves as embodiments of nature's wrath, seeking vengeance against those who despoil nature. Others seek mystical unity with nature by attuning themselves to the ebb and flow of the tides.
 Subclass/&CircleOfTheSeaTitle=Circle of the Sea
+Feature/&AutoPreparedSpellsCircleOfTheSeaDescription=Always prepared. Level 3: Fog Cloud, Misty Step, Shatter, Thunderwave. Level 5: Lightning Bolt, Water Breathing. Level 7: Freedom of Movement, Ice Storm. Level 9: Conjure Elemental, Hold Monster.

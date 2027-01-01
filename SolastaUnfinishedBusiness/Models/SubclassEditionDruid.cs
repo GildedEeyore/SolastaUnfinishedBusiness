@@ -587,7 +587,7 @@ internal static class SubclassEditionDruid
     {
         return FeatureDefinitionFeatureSetBuilder
             .Create("FeatureSetCircleLandSpells2024")
-            .SetGuiPresentation("FeatureSetCircleLandCircleSpells2024", Category.Feature)
+            .SetGuiPresentationNoContent(true)
             .AddFeatureSet([.. LandSpells.Values])
             .AddToDB();
     }
