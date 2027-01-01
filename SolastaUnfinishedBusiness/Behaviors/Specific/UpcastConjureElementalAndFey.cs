@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
@@ -12,20 +11,6 @@ internal static class UpcastConjureElementalAndFey
     private static readonly Dictionary<SpellDefinition, int> SlotLevelBySubspell = [];
 
     private static List<SpellDefinition> _filteredSubspells;
-
-    // the filtered list has exactly one subspell registered for a slot level: nothing to choose from
-    internal static bool HasSingleChoice => _filteredSubspells is { Count: 1 };
-
-    // waits a frame, so the modal has finished showing, then casts the only option and closes the modal
-    internal static IEnumerator AutoSelectSingleChoice(SubspellSelectionModal modal)
-    {
-        yield return null;
-
-        if (HasSingleChoice)
-        {
-            CheckSubSpellActivated(modal, 0);
-        }
-    }
 
     internal static void RegisterSlotLevelSubspell(SpellDefinition subspell, int slotLevel)
     {

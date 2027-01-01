@@ -707,7 +707,7 @@ internal static partial class SpellBuilders
         var conditionAttackRoll = BuildSummonSpiritConditionAttackRoll(NAME);
         var attackBase = GetSummonSpiritBaseAttack(Monster("Golem_Clay"), "Attack_Golem_Clay_Slam");
         var sizeLarge = GetDefinition<CharacterSizeDefinition>("Large");
-        var subSpells = new List<SpellDefinition>();
+        var hands = new Dictionary<int, MonsterDefinition>();
 
         // Grasping Hand: escape with a Strength check against the caster's spell save DC, like Grasping Vine
         var conditionGrappled = ConditionDefinitionBuilder
@@ -852,15 +852,69 @@ internal static partial class SpellBuilders
 
             hand.SizeDefinition = sizeLarge;
 
-            var subSpell = BuildSummonSubSpell(
-                NAME, "Fist", level, 5, hand, SchoolOfMagicDefinitions.SchoolEvocation, sprite, ConjureElemental,
-                conditionAttackRoll, null);
-
-            subSpell.AddCustomSubFeatures(new PowerOrSpellFinishedByMeBigbysHandHitPoints());
-            subSpells.Add(subSpell);
+            hands.Add(level, hand);
         }
 
-        return BuildSummonParentSpell(NAME, 5, SchoolOfMagicDefinitions.SchoolEvocation, sprite, subSpells);
+        // a single form: no choice window, the hand for the slot level is picked when the spell is cast
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, sprite)
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(5)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetSomaticComponent(true)
+            .SetVerboseComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Buff)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Hour, 1)
+                    .SetTargetingData(Side.Ally, RangeType.Distance, 18, TargetType.Position)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetSummonCreatureForm(1, hands[5].Name)
+                            .Build())
+                    .SetParticleEffectParameters(ConjureElemental)
+                    .Build())
+            .AddCustomSubFeatures(
+                new PowerOrSpellFinishedByMeSummonSpirit(conditionAttackRoll, null),
+                new PowerOrSpellFinishedByMeBigbysHandHitPoints(),
+                new ModifyEffectDescriptionBigbysHandSummon(NAME, hands))
+            .AddToDB();
+
+        return spell;
+    }
+
+    // the hand that is summoned depends on the slot level the spell is cast with
+    private sealed class ModifyEffectDescriptionBigbysHandSummon(
+        string spellName,
+        Dictionary<int, MonsterDefinition> hands) : IModifyEffectDescription
+    {
+        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
+        {
+            return definition.Name == spellName;
+        }
+
+        public EffectDescription GetEffectDescription(
+            BaseDefinition definition,
+            EffectDescription effectDescription,
+            RulesetCharacter character,
+            RulesetEffect rulesetEffect)
+        {
+            var slotLevel = rulesetEffect is RulesetEffectSpell { SlotLevel: > 0 } spell ? spell.SlotLevel : 5;
+            var summonForm = effectDescription.EffectForms
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Summon);
+
+            if (summonForm != null && hands.TryGetValue(Math.Min(Math.Max(slotLevel, 5), 9), out var hand))
+            {
+                summonForm.SummonForm.monsterDefinitionName = hand.Name;
+            }
+
+            return effectDescription;
+        }
     }
 
     private const int ForcefulKind = 0;
