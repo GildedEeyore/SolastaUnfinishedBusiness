@@ -2037,6 +2037,12 @@ public static class RulesetCharacterPatcher
             var myRestoreAllSpellSlotsMethod =
                 new Action<RulesetSpellRepertoire, RulesetCharacter, RestType>(RestoreAllSpellSlots).Method;
 
+            //PATCH: a simulated rest (the rest screen's recovery list) doesn't recharge invocations: the game's call
+            // to RulesetInvocation.Recharge for long rest invocations isn't guarded by simulate (RestPreviewContext)
+            var rechargeInvocationMethod = typeof(RulesetInvocation).GetMethod("Recharge");
+            var myRechargeInvocationMethod =
+                new Action<RulesetInvocation, bool>(RestPreviewContext.RechargeInvocation).Method;
+
             return instructions
                 .ReplaceCalls(bind,
                     "RulesetCharacter.ApplyRest.MaxUses",
@@ -2046,7 +2052,11 @@ public static class RulesetCharacterPatcher
                     "RulesetCharacter.ApplyRest.RestoreAllSpellSlots",
                     new CodeInstruction(OpCodes.Ldarg_0),
                     new CodeInstruction(OpCodes.Ldarg_1),
-                    new CodeInstruction(OpCodes.Call, myRestoreAllSpellSlotsMethod));
+                    new CodeInstruction(OpCodes.Call, myRestoreAllSpellSlotsMethod))
+                .ReplaceCalls(rechargeInvocationMethod,
+                    "RulesetCharacter.ApplyRest.RechargeInvocation",
+                    new CodeInstruction(OpCodes.Ldarg_2),
+                    new CodeInstruction(OpCodes.Call, myRechargeInvocationMethod));
         }
 
         private static int GetMaxUsesOfPower(
