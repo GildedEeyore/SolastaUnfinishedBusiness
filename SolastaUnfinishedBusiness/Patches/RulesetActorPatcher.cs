@@ -236,6 +236,9 @@ public static class RulesetActorPatcher
                 rolledDamage /= 2;
             }
 
+            //PATCH: Great Old One Thought Shield returns the Psychic damage to the creature that dealt it
+            PatronGreatOldOne.OnInflictDamageThoughtShield(formsParams, rolledDamage, damageType);
+
             //PATCH: support for FeatureDefinitionReduceDamage
             var reduction = FeatureDefinitionReduceDamage.DamageReduction(formsParams, rolledDamage, damageType);
 

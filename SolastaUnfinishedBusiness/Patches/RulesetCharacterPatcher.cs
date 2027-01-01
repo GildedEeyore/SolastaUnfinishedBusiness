@@ -778,6 +778,9 @@ public static class RulesetCharacterPatcher
             //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
             PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
 
+            //PATCH: Great Old One Psychic Spells skips verbal and somatic components of enchantment and illusion spells
+            PatronGreatOldOne.ValidatePsychicSpells(__instance, spellDefinition, ref __result, ref failure);
+
             //PATCH: Silencing Satchel curse prevents casting spells with a Verbal component
             MoreMagicItemsContext.ValidateSilencingSatchel(__instance, ref __result, ref failure);
         }
@@ -811,6 +814,9 @@ public static class RulesetCharacterPatcher
 
             //PATCH: Psionic Spellcasting ignores verbal, somatic and material components of Psion spells
             PsionClass.ValidatePsionicSpellcasting(__instance, spellDefinition, false, ref __result, ref failure);
+
+            //PATCH: Great Old One Psychic Spells skips verbal and somatic components of enchantment and illusion spells
+            PatronGreatOldOne.ValidatePsychicSpells(__instance, spellDefinition, ref __result, ref failure);
 
             //PATCH: Spell Duelist's Trophy Helping Hand skips somatic components of spells cast with a spell slot
             MagicItemsContext.ValidateHelpingHand(__instance, spellDefinition, ref __result, ref failure);
