@@ -132,7 +132,7 @@ public static partial class Tabletop2024Context
         _conjureAnimalsSubSpells2014 = [.. _conjureAnimals.SubspellsList];
 
         var proxy = EffectProxyDefinitionBuilder
-            .Create(EffectProxyDefinitions.ProxyDarkness, "ProxyConjureAnimals")
+            .Create(EffectProxyDefinitions.ProxyInsectPlague, "ProxyConjureAnimals")
             .SetOrUpdateGuiPresentation("ProxyConjureAnimals", Category.Proxy)
             .SetPortrait(_conjureAnimals.GuiPresentation.SpriteReference)
             .SetActionId(ExtraActionId.ProxyConjureAnimals)
