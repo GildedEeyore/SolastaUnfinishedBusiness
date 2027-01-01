@@ -672,7 +672,6 @@ internal static class ModUi
         "TrollsBloodElixirGreater",
         "TrollsBloodElixirSuperior",
         "TrollsBloodElixirSupreme",
-        "Tsunami",
         "ViciousWeaponBattleaxe",
         "ViciousWeaponDagger",
         "ViciousWeaponGreataxe",

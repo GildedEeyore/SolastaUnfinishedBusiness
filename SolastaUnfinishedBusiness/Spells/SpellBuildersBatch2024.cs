@@ -22,7 +22,7 @@ using static SolastaUnfinishedBusiness.Api.DatabaseHelper.SpellDefinitions;
 namespace SolastaUnfinishedBusiness.Spells;
 
 // 2024 PHB and Arcana Unleashed spells added in one batch: Hex, Plant Growth, Conjure Barrage, Blink, Bigby's Hand,
-// Antilife Shell, Forcecage, Flesh to Stone, Imprisonment, Prismatic Wall, Storm of Vengeance, Tsunami,
+// Antilife Shell, Forcecage, Flesh to Stone, Imprisonment, Prismatic Wall, Storm of Vengeance,
 // Moment of Prescience, Summon Construct, Summon Aberration and Summon Fiend
 internal static partial class SpellBuilders
 {
@@ -420,7 +420,7 @@ internal static partial class SpellBuilders
 
     #endregion
 
-    #region Prismatic Wall and Tsunami
+    #region Prismatic Wall
 
     private static SpellDefinition BuildWall(
         string name,
@@ -495,21 +495,6 @@ internal static partial class SpellBuilders
             "PrismaticWall", 9, SchoolOfMagicDefinitions.SchoolAbjuration, Resources.PrismaticWall, PrismaticSpray, true, 20, 2,
             Layer(DamageTypeFire), Layer(DamageTypeAcid), Layer(DamageTypeLightning), Layer(DamageTypePoison),
             Layer(DamageTypeCold));
-    }
-
-    internal static SpellDefinition BuildTsunami()
-    {
-        var spell = BuildWall(
-            "Tsunami", 8, SchoolOfMagicDefinitions.SchoolConjuration, Resources.Tsunami, SleetStorm, false, 60, 10,
-            EffectFormBuilder
-                .Create()
-                .HasSavingThrow(EffectSavingThrowType.HalfDamage)
-                .SetDamageForm(DamageTypeBludgeoning, 6, DieType.D10)
-                .Build());
-
-        spell.EffectDescription.savingThrowAbility = AttributeDefinitions.Strength;
-
-        return spell;
     }
 
     #endregion

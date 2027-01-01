@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -507,7 +507,6 @@ internal static class SpellsContext
 
         // 8th level
         RegisterSpell(BuildMomentOfPrescience(), 0, SpellListWizard);
-        RegisterSpell(BuildTsunami(), 0, SpellListDruid);
         RegisterSpell(BuildAbiDalzimHorridWilting(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildGlibness(), 0, SpellListBard, SpellListWarlock);
         RegisterSpell(BuildMindBlank(), 0, SpellListBard, SpellListWizard);
