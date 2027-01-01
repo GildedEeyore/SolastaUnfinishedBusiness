@@ -230,6 +230,11 @@ internal static partial class SpellBuilders
             }
 
             rulesetCharacter.LogCharacterUsedFeature(feature, "Feedback/&BlinkVanishes");
+
+            // vanishing must not drop the caster's concentration: use the same guard TerminateSpell honours
+            var keptConcentration =
+                locationCharacter.UsedSpecialFeatures.TryAdd(CharacterActionExtensions.ShouldKeepConcentration, 0);
+
             rulesetCharacter.InflictCondition(
                 ConditionBanished.Name,
                 DurationType.Round,
@@ -243,6 +248,11 @@ internal static partial class SpellBuilders
                 0,
                 0,
                 0);
+
+            if (keptConcentration)
+            {
+                locationCharacter.UsedSpecialFeatures.Remove(CharacterActionExtensions.ShouldKeepConcentration);
+            }
         }
     }
 
