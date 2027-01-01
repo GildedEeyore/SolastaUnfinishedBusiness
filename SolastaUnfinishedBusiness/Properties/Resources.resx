@@ -4010,6 +4010,79 @@
   <data name="WayOfMercy" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Subclasses\WayOfMercy.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b03f5f7f11d50a3a
+  <data name="WandOfParalysis" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfParalysis.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WandOfWeb" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfWeb.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WandOfTeeth" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WandOfTeeth.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BellowsOfStrangulation" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BellowsOfStrangulation.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ScimitarOfSpeed" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ScimitarOfSpeed.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BootsOfSpeed" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BootsOfSpeed.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfFreeAction" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfFreeAction.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="StaffOfStriking" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StaffOfStriking.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="StaffOfWithering" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\StaffOfWithering.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DazzlingWeapon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\DazzlingWeapon.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MaceOfDisruption" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\MaceOfDisruption.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="JavelinOfLightning" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\JavelinOfLightning.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="TramontaneArmor" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\TramontaneArmor.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RepulsionShield" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RepulsionShield.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ThunderousGreatclub" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ThunderousGreatclub.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
     </value>
   </data>
 </root>

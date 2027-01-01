@@ -120,6 +120,7 @@ internal static class MagicItemsContext
         AdditionalMagicItemsContext.Load();
         MoreMagicItemsContext.Load();
         RareMagicItemsContext.Load();
+        CombatMagicItemsContext.Load();
         WrapsOfUnarmedPowerContext.Load();
     }
 
@@ -561,7 +562,7 @@ internal static class MagicItemsContext
         return item;
     }
 
-    private static ItemDefinition BuildStaff(
+    internal static ItemDefinition BuildStaff(
         string name,
         ItemRarity rarity,
         int gold,
