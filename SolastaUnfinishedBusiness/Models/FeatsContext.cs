@@ -376,10 +376,25 @@ internal static class FeatsContext
             .Where(x => !x.GuiPresentation.Hidden && !Feats2024Set.IsHiddenBy2024Mode(x))
             .ToArray();
 
-        panel.relevantFeats.SetRange(visibleFeats
+        var relevantFeats = visibleFeats
             .Where(f => f.GetFirstSubFeatureOfType<IGroupedFeat>() is not { } group
                         || group.GetSubFeats().Count(s => visibleFeats.Contains(s)) > 1)
-        );
+            .ToArray();
+
+        // 2024: the level 19 feat is an Epic Boon, so only the Epic Boon group is offered while leveling up to 19
+        if (Main.Settings.EpicBoonOnlyAtLevel19 &&
+            Global.LevelUpHero is { } hero &&
+            hero.ClassesHistory.Count == 19)
+        {
+            var boons = relevantFeats.Where(x => x.Name == "FeatGroupEpicBoon").ToArray();
+
+            if (boons.Length > 0)
+            {
+                relevantFeats = boons;
+            }
+        }
+
+        panel.relevantFeats.SetRange(relevantFeats);
     }
 
     internal static void ForceSameWidth(RectTransform table, bool active, FeatSubPanel panel)

@@ -107,6 +107,15 @@ internal static class ProficienciesDisplay
         UI.Label(Gui.Localize("ModUi/&FeatsOnly2024Help"));
         UI.Label();
 
+        var epicBoonOnly = Main.Settings.EpicBoonOnlyAtLevel19;
+        if (UI.Toggle(Gui.Localize("ModUi/&EpicBoonOnlyAtLevel19"), ref epicBoonOnly, UI.AutoWidth()))
+        {
+            Main.Settings.EpicBoonOnlyAtLevel19 = epicBoonOnly;
+            GuiWrapperContext.RecacheFeats();
+        }
+
+        UI.Label();
+
         var displayToggle = Main.Settings.DisplayFeatGroupsToggle;
         var sliderPos = Main.Settings.FeatGroupSliderPosition;
         ModUi.DisplayDefinitions(
