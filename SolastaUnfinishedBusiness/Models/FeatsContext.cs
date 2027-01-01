@@ -382,8 +382,7 @@ internal static class FeatsContext
             .ToArray();
 
         // 2024: the level 19 feat is an Epic Boon, so only the Epic Boon group is offered while leveling up to 19
-        if (Main.Settings.EpicBoonOnlyAtLevel19 &&
-            Global.LevelUpHero is { } hero &&
+        if (Global.LevelUpHero is { } hero &&
             hero.ClassesHistory.Count == 19)
         {
             var boons = relevantFeats.Where(x => x.Name == "FeatGroupEpicBoon").ToArray();

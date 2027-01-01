@@ -49,7 +49,6 @@ public class Settings : UnityModManager.ModSettings
     public bool DisplayBackgroundsToggle { get; set; }
     public bool DisplayFeatsToggle { get; set; }
     [Tag(Type = TagType.T2024)] public bool FeatsOnly2024 { get; set; }
-    [Tag(Type = TagType.T2024)] public bool EpicBoonOnlyAtLevel19 { get; set; } = true;
     public bool DisplayFeatGroupsToggle { get; set; }
     public bool DisplayFightingStylesToggle { get; set; }
     public bool DisplayInvocationsToggle { get; set; }
