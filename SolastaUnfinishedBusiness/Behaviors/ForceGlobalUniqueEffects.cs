@@ -153,6 +153,7 @@ internal static class ForceGlobalUniqueEffects
     {
         DomainSmithReinforceArmor,
         Familiar,
+        HomunculusServant,
         GrenadierGrenadeMode,
         InventorSpellStoringItem,
         MageHand,

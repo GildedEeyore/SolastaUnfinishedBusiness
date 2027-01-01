@@ -3790,4 +3790,79 @@
       PublicKeyToken=b03f5f7f11d50a3a
     </value>
   </data>
+  <data name="PowerWordPain" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/PowerWordPain.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="WailOfTheBanshee" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/WailOfTheBanshee.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="DisruptiveTune" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/DisruptiveTune.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Enervation" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Enervation.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Detonate" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Detonate.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="VisionOfElapsingEons" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/VisionOfElapsingEons.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Transfix" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Transfix.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="HomunculusServant" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/HomunculusServant.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="EgoWhip" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/EgoWhip.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SummonAstralEntity" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SummonAstralEntity.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="ThoughtForm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/ThoughtForm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="Doomtide" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/Doomtide.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SpellfireStorm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SpellfireStorm.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="SorcerousBurst" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/SorcerousBurst.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
+  <data name="OtilukesResilientSphere" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>../Resources/Spells/OtilukesResilientSphere.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b03f5f7f11d50a3a
+    </value>
+  </data>
 </root>

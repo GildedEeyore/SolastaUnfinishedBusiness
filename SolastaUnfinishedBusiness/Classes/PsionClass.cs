@@ -32,15 +32,15 @@ internal static class PsionClass
         // level 1
         "CommandSpell", "DissonantWhispers", "Sanctuary", "LifeSiphon",
         // level 2
-        "CrownOfMadness", "EctoplasmicTrail", "EnlargeReduce", "MindSpikeSpell", "MirrorImage", "PsychicWhip",
+        "CrownOfMadness", "EctoplasmicTrail", "EgoWhip", "EnlargeReduce", "MindSpikeSpell", "MirrorImage", "PsychicWhip",
         // level 3
-        "BleedingDarkness", "EnemiesAbound", "IntellectFortress", "TelekineticCrush",
+        "BleedingDarkness", "EnemiesAbound", "IntellectFortress", "SummonAstralEntity", "TelekineticCrush",
         // level 4
         "Compulsion", "LifeInversionField", "Polymorph", "PsychicLance",
         // level 5
         "SynapticStatic", "Telekinesis",
         // level 6
-        "MentalPrison", "GreaterPsionicBlast",
+        "MentalPrison", "GreaterPsionicBlast", "ThoughtForm",
         // level 7
         "PowerWordFortify", "ReverseGravity",
         // level 8

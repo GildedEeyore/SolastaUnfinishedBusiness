@@ -175,3 +175,4 @@ Condition/&ConditionOathOfDevotionHolyNimbus2024Title=Holy Nimbus
 Condition/&ConditionOathOfDevotionHolyNimbus2024Description=Bright light shines from you in a 30-foot radius. Whenever an enemy starts its turn in the aura, that creature takes Radiant damage equal to your Charisma modifier plus your Proficiency Bonus. You have Advantage on any saving throw you are forced to make by a Fiend or an Undead.
 Feature/&PowerOathOfDevotionHolyNimbus2024RestoreTitle=Restore Holy Nimbus
 Feature/&PowerOathOfDevotionHolyNimbus2024RestoreDescription=Expend a level 5 spell slot to regain your use of Holy Nimbus.
+Feature/&PointPoolWarlockMysticArcanum9Title=Mystic Arcanum (9th level)

@@ -1,0 +1,25 @@
+# findings that already existed when preBuildCheck.py was added
+[duplicate-helper] BuildEldritchCannonPower(level) builds a fixed name and is called 3 times
+[duplicate-helper] BuildGambitPoolIncrease() builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Air) builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Land) builds a fixed name and is called 2 times
+[duplicate-helper] BuildPowerBeasts(Water) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Charisma) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Intelligence) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTelekinesis(AttributeDefinitions.Wisdom) builds a fixed name and is called 2 times
+[duplicate-helper] BuildTinyEldritchCannonPower(level) builds a fixed name and is called 3 times
+[duplicate-helper] BuildWeapon(name) builds a fixed name and is called 3 times
+[duplicate-helper] MakeBreathBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] MakePreciseBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] MakeSplashBombPower(DAMAGE) builds a fixed name and is called 10 times
+[duplicate-helper] NewRace(name) builds a fixed name and is called 2 times
+[loop-helper] AdaptFeature(variant) builds a fixed name and is called inside a loop
+[loop-helper] BuildKit(*Kit) builds a fixed name and is called inside a loop
+[missing-key] Condition/&ConditionShadeKnightControlsDescription is not in the English translations
+[missing-key] Condition/&ConditionShadeKnightControlsTitle is not in the English translations
+[missing-key] Feature/&FeatureMagicStoneDescription is not in the English translations
+[missing-key] Feature/&FeatureMagicStoneTitle is not in the English translations
+[missing-key] Feature/&FeatureSetShadeKnightSummonShadeDescription is not in the English translations
+[missing-key] Feature/&FeatureSetShadeKnightSummonShadeTitle is not in the English translations
+[missing-key] Subclass/&MartialShadeKnightDescription is not in the English translations
+[missing-key] Subclass/&MartialShadeKnightTitle is not in the English translations

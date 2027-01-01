@@ -1282,4 +1282,196 @@ internal static partial class SpellBuilders
     }
 
     #endregion
+
+    #region Doomtide
+
+    // Forgotten Realms - Heroes of Faerun spell: a drifting Sphere of fog, modeled on Cloud Kill's moving zone
+    internal static SpellDefinition BuildDoomtide()
+    {
+        const string NAME = "Doomtide";
+
+        var savingThrowAffinity = FeatureDefinitionSavingThrowAffinityBuilder
+            .Create($"SavingThrowAffinity{NAME}")
+            .SetGuiPresentation($"Condition{NAME}", Category.Condition, Gui.NoLocalization)
+            .SetModifiers(FeatureDefinitionSavingThrowAffinity.ModifierType.RemoveDice, DieType.D6, 1, false,
+                AttributeDefinitions.Strength, AttributeDefinitions.Dexterity, AttributeDefinitions.Constitution,
+                AttributeDefinitions.Intelligence, AttributeDefinitions.Wisdom, AttributeDefinitions.Charisma)
+            .AddToDB();
+
+        // subtracts 1d6 from saving throws until the end of the creature's next turn
+        var conditionDoomtide = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBaned)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .SetFeatures(savingThrowAffinity)
+            .AddToDB();
+
+        // the fog zone (obscuring topology and the 10 feet move away from the caster) comes from Cloud Kill
+        var cloudKillForms = CloudKill.EffectDescription.EffectForms.Skip(1).ToArray();
+
+        return SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("Doomtide", Properties.Resources.Doomtide, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolConjuration)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.Mundane)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create(CloudKill.EffectDescription)
+                    .SetDurationData(DurationType.Minute, 1)
+                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.Sphere, 4)
+                    .SetSavingThrowData(false, AttributeDefinitions.Wisdom, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnEnd)
+                    .SetEffectForms(
+                        [
+                            EffectFormBuilder
+                                .Create()
+                                .SetDamageForm(DamageTypePsychic, 5, DieType.D6)
+                                .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                                .Build(),
+                            EffectFormBuilder
+                                .Create()
+                                .SetConditionForm(conditionDoomtide, ConditionForm.ConditionOperation.Add)
+                                .HasSavingThrow(EffectSavingThrowType.Negates)
+                                .Build(),
+                            .. cloudKillForms
+                        ])
+                    .Build())
+            .AddCustomSubFeatures(RecurrentEffectOncePerTurn.Mark)
+            .AddToDB();
+    }
+
+    #endregion
+
+    #region Spellfire Storm
+
+    // a pillar of spellfire: radiant damage in a 20-foot-radius, 20-foot-high Cylinder, and spells cast from inside it
+    // can fail
+    internal static SpellDefinition BuildSpellfireStorm()
+    {
+        const string NAME = "SpellfireStorm";
+
+        var conditionWard = ConditionDefinitionBuilder
+            .Create($"Condition{NAME}")
+            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBaned)
+            .SetConditionType(ConditionType.Detrimental)
+            .SetSpecialDuration(DurationType.Round, 1)
+            .AddToDB();
+
+        var spell = SpellDefinitionBuilder
+            .Create(NAME)
+            .SetGuiPresentation(Category.Spell, Sprites.GetSprite("SpellfireStorm", Properties.Resources.SpellfireStorm, 128))
+            .SetSchoolOfMagic(SchoolOfMagicDefinitions.SchoolEvocation)
+            .SetSpellLevel(4)
+            .SetCastingTime(ActivationTime.Action)
+            .SetMaterialComponent(MaterialComponentType.None)
+            .SetVerboseComponent(true)
+            .SetSomaticComponent(true)
+            .SetVocalSpellSameType(VocalSpellSemeType.Attack)
+            .SetRequiresConcentration(true)
+            .SetEffectDescription(
+                EffectDescriptionBuilder
+                    .Create()
+                    .SetDurationData(DurationType.Minute, 1)
+                    // RAW you designate creatures to be unaffected, here the caster's allies are
+                    .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.CylinderWithDiameter, 8, 4)
+                    .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
+                    .SetSavingThrowData(false, AttributeDefinitions.Constitution, false,
+                        EffectDifficultyClassComputation.SpellCastingFeature)
+                    .SetRecurrentEffect(
+                        RecurrentEffect.OnActivation | RecurrentEffect.OnEnter | RecurrentEffect.OnTurnStart |
+                        RecurrentEffect.OnTurnEnd)
+                    .SetParticleEffectParameters(SpiritGuardians)
+                    .SetEffectForms(
+                        EffectFormBuilder
+                            .Create()
+                            .SetDamageForm(DamageTypeRadiant, 4, DieType.D10)
+                            .HasSavingThrow(EffectSavingThrowType.HalfDamage)
+                            .Build(),
+                        EffectFormBuilder
+                            .Create()
+                            .SetTopologyForm(TopologyForm.Type.DangerousZone, true)
+                            .Build(),
+                        EffectFormBuilder.ConditionForm(conditionWard))
+                    .Build())
+            .AddCustomSubFeatures(RecurrentEffectOncePerTurn.Mark)
+            .AddToDB();
+
+        conditionWard.AddCustomSubFeatures(new MagicEffectInitiatedByMeSpellfireStorm(conditionWard, spell));
+
+        return spell;
+    }
+
+    // whenever a creature in the Cylinder casts a spell, it makes a Constitution saving throw or the spell fails
+    private sealed class MagicEffectInitiatedByMeSpellfireStorm(ConditionDefinition conditionWard, SpellDefinition storm)
+        : IMagicEffectInitiatedByMe
+    {
+        public IEnumerator OnMagicEffectInitiatedByMe(
+            CharacterAction action,
+            RulesetEffect activeEffect,
+            GameLocationCharacter attacker,
+            List<GameLocationCharacter> targets)
+        {
+            if (activeEffect is not RulesetEffectSpell rulesetEffectSpell ||
+                rulesetEffectSpell.SpellDefinition == storm)
+            {
+                yield break;
+            }
+
+            var rulesetCharacter = attacker.RulesetCharacter;
+
+            if (!rulesetCharacter.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionWard.Name, out var activeCondition))
+            {
+                yield break;
+            }
+
+            var rulesetCaster = EffectHelpers.GetCharacterByGuid(activeCondition.SourceGuid);
+            var saveDc = rulesetCaster?.SpellRepertoires
+                .Where(x => x.HasKnowledgeOfSpell(storm))
+                .Select(x => x.SaveDC)
+                .DefaultIfEmpty(13)
+                .Max() ?? 13;
+            var constitutionModifier = AttributeDefinitions.ComputeAbilityScoreModifier(
+                rulesetCharacter.TryGetAttributeValue(AttributeDefinitions.Constitution));
+
+            rulesetCharacter.RollSavingThrow(
+                0,
+                AttributeDefinitions.Constitution,
+                null,
+                new List<TrendInfo>(),
+                new List<TrendInfo>(),
+                constitutionModifier,
+                saveDc,
+                true,
+                out var outcome,
+                out _);
+
+            if (outcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure))
+            {
+                yield break;
+            }
+
+            action.Countered = true;
+
+            // the slot of the failed spell isn't expended
+            if (rulesetEffectSpell.SlotLevel > 0 &&
+                rulesetEffectSpell.OriginItem == null &&
+                rulesetEffectSpell.SpellRepertoire != null)
+            {
+                rulesetEffectSpell.SpellRepertoire.RecoverMissingSlots(
+                    new Dictionary<int, int> { { rulesetEffectSpell.SlotLevel, 1 } });
+            }
+        }
+    }
+
+    #endregion
 }

@@ -37,3 +37,16 @@ Raw keys such as `UI/&CustomFeatureSelectionTooltipTypePsionicDiscipline` have a
 - `Title` and `Description` for every selectable `CustomInvocation<Name>` and for the feature it grants
 
 Search the translations for each key before building, and mention this check in the report.
+
+## Pre-build check: run it before every build
+
+`Scripts/preBuildCheck.py` catches the mistakes that crashed a build at launch (a definition created twice, such as a helper called once per slot level with a fixed name) and raw-key text in game. It needs no game files, takes about 20 seconds, and also runs automatically as the `PreBuildCheck` target of the csproj, so a build fails when it finds something new:
+
+```
+python3 Scripts/preBuildCheck.py --warnings
+```
+
+It checks for: (1) duplicate definition names, `Create(...)` names that don't use the loop variable, and fixed-name helpers called in a loop or twice; (2) base-game DLC lookups without `TryGetDefinition`; (3) lookups and spell-name lists (`Spells2024`, `Spells2014`, `PsionClass.ModSpellNames`, the © list) that match no real definition, plus warnings for lookups of mod definitions that depend on creation order; (4) definitions with `SetGuiPresentation(Category.X)` that lack a Title or Description key (for files changed against `origin/release`, or every file with `--all`) and translation lines that can't be parsed.
+
+Findings that existed before the script are in `Scripts/preBuildCheck-baseline.txt` and don't fail it. Fix a new finding rather than adding it to the baseline, unless it is a false positive: say so in the report. Pass `-p:SkipPreBuildCheck=true` only to build something already known to be broken.
+

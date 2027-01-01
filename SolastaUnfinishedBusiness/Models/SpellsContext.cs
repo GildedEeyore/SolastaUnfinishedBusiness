@@ -57,6 +57,7 @@ internal static class SpellsContext
     internal static readonly SpellDefinition Command = BuildCommand();
     internal static readonly SpellDefinition CorruptingBolt = BuildCorruptingBolt();
     internal static readonly SpellDefinition CausticZap = BuildCausticZap();
+    internal static readonly SpellDefinition SorcerousBurst = BuildSorcerousBurst();
     internal static readonly SpellDefinition ColorBurst = BuildColorBurst();
     internal static readonly SpellDefinition DivineWrath = BuildDivineWrath();
     internal static readonly SpellDefinition ElementalInfusion = BuildElementalInfusion();
@@ -244,6 +245,17 @@ internal static class SpellsContext
         }
     }
 
+    internal static void RefreshSpellEditionAvailability()
+    {
+        foreach (var spell in Spells.Where(x => SpellEditionContext.IsEditionSpecific(x.Name)))
+        {
+            foreach (var spellListContext in SpellListContextTab.Values)
+            {
+                spellListContext.ApplyEdition(spell);
+            }
+        }
+    }
+
     internal static void RecalculateDisplayedSpells()
     {
         foreach (var spellListContext in SpellListContextTab.Values)
@@ -299,6 +311,7 @@ internal static class SpellsContext
             spellListInventorClass);
         RegisterSpell(BuildSwordStorm(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard,
             spellListInventorClass);
+        RegisterSpell(SorcerousBurst, 0, SpellListSorcerer);
         RegisterSpell(BuildStarryWisp(), 0, SpellListBard, SpellListDruid);
         RegisterSpell(BuildTollTheDead(), 0, SpellListCleric, SpellListWarlock, SpellListWizard);
         RegisterSpell(ThornyVines, 0, SpellListDruid, spellListInventorClass);
@@ -351,7 +364,7 @@ internal static class SpellsContext
         RegisterSpell(BuildEctoplasmicTrail(), 0, SpellListWarlock);
         RegisterSpell(BuildKineticJaunt(), 0, SpellListBard, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
-        RegisterSpell(BuildDragonsBreath(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildDragonsBreath(), 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildEnlargeReduce(), 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
         RegisterSpell(BuildNoxiousSpray(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock, SpellListWizard);
@@ -402,6 +415,7 @@ internal static class SpellsContext
         // 4th level
         RegisterSpell(BuildAuraOfPerseverance(), 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(AuraOfLife, 0, SpellListCleric, SpellListPaladin);
+        RegisterSpell(BuildConjureWoodlandBeings(), 0, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildBacklash(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BlessingOfRime, 0, SpellListBard, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildBrainBulwark(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard,
@@ -417,6 +431,7 @@ internal static class SpellsContext
         RegisterSpell(BuildGraspingVine(), 0, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildGravitySinkhole(), 0, SpellListWizard);
         RegisterSpell(BuildIrresistiblePerformance(), 0, SpellListBard);
+        RegisterSpell(BuildOtilukesResilientSphere(), 0, SpellListWizard, spellListInventorClass);
         RegisterSpell(BuildLifeInversionField(), 0, SpellListCleric, SpellListSorcerer);
         RegisterSpell(Polymorph, 0, SpellListBard, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(PsychicLance, 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
@@ -428,7 +443,7 @@ internal static class SpellsContext
 
         //5th level
         RegisterSpell(BanishingSmite, 0, SpellListPaladin);
-        RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin);
+        RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin, spellListInventorClass);
         RegisterSpell(BuildDawn(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(BuildSummonCelestial(), 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BuildSummonDragon(), 0, SpellListWizard);
@@ -509,6 +524,19 @@ internal static class SpellsContext
         RegisterSpell(BuildSimbulsSynostodweomer(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildHolyStarOfMystra(), 0, SpellListCleric, SpellListWizard);
         RegisterSpell(BuildBladeOfDisaster(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDoomtide(), 0, SpellListBard, SpellListCleric, SpellListWarlock);
+        RegisterSpell(BuildSpellfireStorm(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildPowerWordPain(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildWailOfTheBanshee(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDisruptiveTune(), 0, SpellListBard, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildEnervation(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildDetonate(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildVisionOfElapsingEons(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildTransfix(), 0, SpellListBard, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildHomunculusServant(), 0, InventorClass.SpellList);
+        RegisterSpell(BuildEgoWhip(), 0);
+        RegisterSpell(BuildSummonAstralEntity(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildThoughtForm(), 0);
 
         // Arcana Unleashed and Player's Handbook
         RegisterSpell(BuildFountOfMoonlight(), 0, SpellListBard, SpellListDruid);
@@ -1061,6 +1089,31 @@ internal static class SpellsContext
             }
         }
 
+        // shows or hides a spell according to the spell edition without changing what the player selected
+        internal void ApplyEdition([NotNull] SpellDefinition spellDefinition)
+        {
+            if (!Main.Settings.SpellListSpellEnabled.ContainsKey(SpellList.Name) ||
+                (!SpellList.HasCantrips && spellDefinition.SpellLevel == 0))
+            {
+                return;
+            }
+
+            var offered = SelectedSpells.Contains(spellDefinition.Name) &&
+                          SpellEditionContext.IsAvailable(spellDefinition.Name);
+
+            if (offered)
+            {
+                SpellList.AddSpell(spellDefinition);
+
+                return;
+            }
+
+            foreach (var spellsByLevel in SpellList.SpellsByLevel)
+            {
+                spellsByLevel.Spells.RemoveAll(x => x == spellDefinition);
+            }
+        }
+
         internal void Switch([NotNull] SpellDefinition spellDefinition, bool active)
         {
             var spellListName = SpellList.Name;
@@ -1081,12 +1134,16 @@ internal static class SpellsContext
 
             if (active)
             {
-                SpellList.AddSpell(spellDefinition);
-
-                // sync shock arcanist list with wizard
-                if (SpellList == SpellListWizard && spellDefinition.SchoolOfMagic == SchoolEvocation)
+                // a spell that doesn't belong to the current spell edition stays selected but is not offered
+                if (SpellEditionContext.IsAvailable(spellName))
                 {
-                    SpellListShockArcanist.AddSpell(spellDefinition);
+                    SpellList.AddSpell(spellDefinition);
+
+                    // sync shock arcanist list with wizard
+                    if (SpellList == SpellListWizard && spellDefinition.SchoolOfMagic == SchoolEvocation)
+                    {
+                        SpellListShockArcanist.AddSpell(spellDefinition);
+                    }
                 }
 
                 Main.Settings.SpellListSpellEnabled[spellListName].TryAdd(spellName);
