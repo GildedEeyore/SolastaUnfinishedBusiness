@@ -138,8 +138,8 @@ internal static partial class Feats2024Extra
             [
                 featureImprovedDash,
                 GetDefinition<FeatureDefinitionPower>("PowerFeatCharger"),
-                GetDefinition<FeatureDefinitionPowerSharedPool>("PowerFeatChargerAddDamage"),
-                GetDefinition<FeatureDefinitionPowerSharedPool>("PowerFeatChargerShove")
+                GetDefinition<FeatureDefinitionPower>("PowerFeatChargerAddDamage"),
+                GetDefinition<FeatureDefinitionPower>("PowerFeatChargerShove")
             ]);
     }
 
@@ -471,7 +471,7 @@ internal static partial class Feats2024Extra
 
                 // invisibility is cast once per long rest without a spell slot from the feat repertoire
                 var invocation = CustomInvocationDefinitionBuilder
-                    .Create($"CustomInvocation{TAG}{Invisibility.Name}{x.Attribute}")
+                    .Create($"CustomInvocationFeatShadowTouched2024{Invisibility.Name}{x.Attribute}")
                     .SetGuiPresentation(Invisibility.GuiPresentation)
                     .AddCustomSubFeatures(ValidateRepertoireForAutoprepared.HasSpellCastingFeature(castSpell.Name))
                     .SetPoolType(InvocationPoolTypeCustom.Pools.PlaneMagic)
@@ -479,7 +479,7 @@ internal static partial class Feats2024Extra
                     .AddToDB();
 
                 var grantInvocations = FeatureDefinitionGrantInvocationsBuilder
-                    .Create($"GrantInvocations{TAG}{x.Attribute}")
+                    .Create($"GrantInvocationsFeatShadowTouched2024{x.Attribute}")
                     .SetGuiPresentationNoContent(true)
                     .SetInvocations(invocation)
                     .AddToDB();

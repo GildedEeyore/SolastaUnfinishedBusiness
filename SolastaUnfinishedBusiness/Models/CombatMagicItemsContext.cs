@@ -1229,7 +1229,7 @@ internal static class CombatMagicItemsContext
                 .RequireAttunement()
                 .SetGold(15000)
                 .SetStaticProperties(
-                    BuildFrom(GetDefinition<FeatureDefinitionAttributeModifier>("AttributeModifierArmorPlus1"), false),
+                    BuildFrom(FeatureDefinitionAttributeModifiers.AttributeModifierArmorPlus1, false),
                     BuildFrom(movementAffinity, false),
                     BuildFrom(powerActivate, false),
                     BuildFrom(powerTendrils, false))
