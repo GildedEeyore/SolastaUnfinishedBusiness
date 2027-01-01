@@ -321,6 +321,7 @@ internal static class SpellsContext
         RegisterSpell(Wrack, 0, SpellListCleric);
 
         // 1st level
+        RegisterSpell(BuildHex(), 0, SpellListWarlock);
         RegisterSpell(CausticZap, 0, SpellListSorcerer, SpellListWizard, spellListInventorClass);
         RegisterSpell(Command, 0, SpellListBard, SpellListPaladin, SpellListCleric);
         RegisterSpell(BuildLifeSiphon(), 0);
@@ -382,6 +383,9 @@ internal static class SpellsContext
         RegisterSpell(BuildWitherAndBloom(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
 
         // 3rd level
+        RegisterSpell(BuildBlink(), 0, SpellListSorcerer, SpellListWizard);
+        RegisterSpell(BuildConjureBarrage(), 0, SpellListRanger);
+        RegisterSpell(BuildPlantGrowth(), 0, SpellListBard, SpellListDruid, SpellListRanger);
         RegisterSpell(BuildAdderFangs(), 0, SpellListDruid, SpellListRanger, SpellListSorcerer, SpellListWarlock);
         RegisterSpell(AshardalonStride, 0, SpellListRanger, SpellListSorcerer, SpellListWizard,
             spellListInventorClass);
@@ -413,6 +417,8 @@ internal static class SpellsContext
         RegisterSpell(BuildWinterBreath(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
 
         // 4th level
+        RegisterSpell(BuildSummonAberration(), 0, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildSummonConstruct(), 0, SpellListWizard);
         RegisterSpell(BuildAuraOfPerseverance(), 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(AuraOfLife, 0, SpellListCleric, SpellListPaladin);
         RegisterSpell(BuildConjureWoodlandBeings(), 0, SpellListDruid, SpellListRanger);
@@ -442,6 +448,8 @@ internal static class SpellsContext
         RegisterSpell(VitriolicSphere, 0, SpellListSorcerer, SpellListWizard);
 
         //5th level
+        RegisterSpell(BuildAntilifeShell(), 0, SpellListDruid);
+        RegisterSpell(BuildBigbysHand(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BanishingSmite, 0, SpellListPaladin);
         RegisterSpell(CircleOfMagicalNegation, 0, SpellListPaladin, spellListInventorClass);
         RegisterSpell(BuildDawn(), 0, SpellListCleric, SpellListWizard);
@@ -469,6 +477,8 @@ internal static class SpellsContext
         RegisterSpell(BuildYolandesRegalPresence(), 0, SpellListBard, SpellListWizard);
 
         // 6th level
+        RegisterSpell(BuildFleshToStone(), 0, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildSummonFiend(), 0, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildDirge(), 0, SpellListBard, SpellListCleric);
         RegisterSpell(BuildFlashFreeze(), 0, SpellListDruid, SpellListSorcerer, SpellListWarlock);
         RegisterSpell(GravityFissure, 0, SpellListWizard);
@@ -485,6 +495,7 @@ internal static class SpellsContext
         RegisterSpell(WallOfIce, 0, SpellListWizard);
 
         // 7th level
+        RegisterSpell(BuildForcecage(), 0, SpellListBard, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildCrownOfStars(), 0, SpellListSorcerer, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildDraconicTransformation(), 0, SpellListDruid, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildFracturedAwareness(), 0, SpellListBard, SpellListSorcerer, SpellListWarlock, SpellListWizard);
@@ -495,6 +506,8 @@ internal static class SpellsContext
         RegisterSpell(BuildVoidStar(), 0, SpellListWarlock, SpellListWizard);
 
         // 8th level
+        RegisterSpell(BuildMomentOfPrescience(), 0, SpellListWizard);
+        RegisterSpell(BuildTsunami(), 0, SpellListDruid);
         RegisterSpell(BuildAbiDalzimHorridWilting(), 0, SpellListSorcerer, SpellListWizard);
         RegisterSpell(BuildGlibness(), 0, SpellListBard, SpellListWarlock);
         RegisterSpell(BuildMindBlank(), 0, SpellListBard, SpellListWizard);
@@ -502,6 +515,9 @@ internal static class SpellsContext
         RegisterSpell(BuildSoulExpulsion(), 0, SpellListCleric, SpellListSorcerer, SpellListWizard);
 
         // 9th level
+        RegisterSpell(BuildImprisonment(), 0, SpellListWarlock, SpellListWizard);
+        RegisterSpell(BuildPrismaticWall(), 0, SpellListBard, SpellListWizard);
+        RegisterSpell(BuildStormOfVengeance(), 0, SpellListDruid);
         RegisterSpell(BuildForesight(), 0, SpellListBard, SpellListDruid, SpellListWarlock, SpellListWizard);
         RegisterSpell(BuildInvulnerability(), 0, SpellListWizard);
         RegisterSpell(BuildMassHeal(), 0, SpellListCleric);
