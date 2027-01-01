@@ -83,7 +83,7 @@ public static partial class Tabletop2024Context
             .SetDungeonMakerPresence(MonsterDefinition.DungeonMaker.None)
             .AddToDB();
 
-        pack.SizeDefinition = CharacterSizeDefinitions.Large;
+        pack.SizeDefinition = GetDefinition<CharacterSizeDefinition>("Large");
 
         return pack;
     }

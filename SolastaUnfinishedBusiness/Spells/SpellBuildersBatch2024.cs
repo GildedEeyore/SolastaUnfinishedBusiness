@@ -269,7 +269,7 @@ internal static partial class SpellBuilders
             .SetGuiPresentation(Category.Condition, ConditionProtectedFromEnergyCold)
             .SetPossessive()
             // a shimmering shell around the caster while the spell lasts
-            .CopyParticleReferences(ConditionFireShieldCold)
+            .CopyParticleReferences(GetDefinition<ConditionDefinition>("ConditionFireShieldCold"))
             .AddCustomSubFeatures(AntilifeShellContext.Marker)
             .AddToDB();
 
