@@ -552,7 +552,6 @@ internal static class InventorClass
                 SpellDefinitions.Fly,
                 SpellDefinitions.Haste,
                 SpellDefinitions.ProtectionFromEnergy,
-                SpellDefinitions.WaterBreathing,
                 SpellDefinitions.WaterWalk,
                 SpellDefinitions.Revivify)
             // everything
