@@ -211,6 +211,12 @@ internal static class AdditionalMagicItemsContext
                 .SetWeaponDescription(new WeaponDescription(weapon.WeaponDescription))
                 .AddToDB();
 
+            // make sure the copy keeps the tags (Thrown, Ammunition...) and ranges of the weapon
+            item.WeaponDescription.weaponTags = [.. weapon.WeaponDescription.WeaponTags];
+            item.WeaponDescription.reachRange = weapon.WeaponDescription.reachRange;
+            item.WeaponDescription.closeRange = weapon.WeaponDescription.closeRange;
+            item.WeaponDescription.maxRange = weapon.WeaponDescription.maxRange;
+
             item.WeaponDescription.EffectDescription.effectForms.Add(
                 EffectFormBuilder
                     .Create()

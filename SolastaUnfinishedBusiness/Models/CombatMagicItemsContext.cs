@@ -1093,6 +1093,12 @@ internal static class CombatMagicItemsContext
         // RAW each hit can deal Lightning instead of Piercing; here the javelin always deals Lightning damage
         var weaponDescription = new WeaponDescription(ItemDefinitions.Javelin.WeaponDescription);
 
+        // make sure the copy keeps the Thrown tag and the throwing ranges, or the javelin cannot be thrown
+        weaponDescription.weaponTags = [.. ItemDefinitions.Javelin.WeaponDescription.WeaponTags];
+        weaponDescription.reachRange = ItemDefinitions.Javelin.WeaponDescription.reachRange;
+        weaponDescription.closeRange = ItemDefinitions.Javelin.WeaponDescription.closeRange;
+        weaponDescription.maxRange = ItemDefinitions.Javelin.WeaponDescription.maxRange;
+
         weaponDescription.EffectDescription
             .GetFirstFormOfType(EffectForm.EffectFormType.Damage).DamageForm.damageType = DamageTypeLightning;
 

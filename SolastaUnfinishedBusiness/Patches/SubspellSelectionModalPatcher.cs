@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Emit;
@@ -48,6 +48,26 @@ public static class SubspellSelectionModalPatcher
             return instructions.ReplaceCalls(subspellsListMethod, "SubspellSelectionModal.Bind",
                 new CodeInstruction(OpCodes.Ldarg, 5),
                 new CodeInstruction(OpCodes.Call, getSpellList));
+        }
+    }
+
+    [HarmonyPatch(typeof(SubspellSelectionModal), nameof(SubspellSelectionModal.Bind))]
+    [SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase", Justification = "Patch")]
+    [HarmonyPatch([
+        typeof(SpellDefinition), typeof(RulesetCharacter), typeof(RulesetSpellRepertoire),
+        typeof(SpellsByLevelBox.SpellCastEngagedHandler), typeof(int), typeof(RectTransform)
+    ])]
+    [UsedImplicitly]
+    public static class BindSingleChoice_Patch
+    {
+        [UsedImplicitly]
+        public static void Postfix(SubspellSelectionModal __instance)
+        {
+            //PATCH: a choice with only one option is taken for the player (Bigby's Hand)
+            if (UpcastConjureElementalAndFey.HasSingleChoice)
+            {
+                __instance.StartCoroutine(UpcastConjureElementalAndFey.AutoSelectSingleChoice(__instance));
+            }
         }
     }
 
