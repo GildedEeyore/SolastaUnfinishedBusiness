@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
@@ -1299,14 +1299,27 @@ internal static class CombatMagicItemsContext
             var rulesetDefender = defender.RulesetCharacter;
             var rulesetAttacker = attacker.RulesetCharacter;
 
+            if (rollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess))
+            {
+                yield break;
+            }
+
+            // the attack has to be a melee one made from within 5 feet. Monster and natural attacks are not items,
+            // so anything that isn't ranged counts
+            var isMelee = attackMode != null && (ValidatorsWeapon.IsMelee(attackMode) || !attackMode.Ranged);
+
             // "Large or smaller" creatures only
-            if (!IsMeleeHit(attackMode, rollOutcome) ||
+            if (!isMelee ||
+                !attacker.IsWithinRange(defender, 1) ||
                 rulesetDefender is not { IsDeadOrDyingOrUnconscious: false } ||
                 rulesetAttacker is not { IsDeadOrDyingOrUnconscious: false } ||
                 rulesetAttacker.SizeDefinition == CharacterSizeDefinitions.Huge ||
                 rulesetAttacker.SizeDefinition == CharacterSizeDefinitions.Gargantuan ||
                 !defender.CanReact())
             {
+                Main.Log($"RepulsionShield: skipped (melee={isMelee}, canReact={defender.CanReact()}, " +
+                         $"adjacent={attacker.IsWithinRange(defender, 1)})");
+
                 yield break;
             }
 
@@ -1314,8 +1327,12 @@ internal static class CombatMagicItemsContext
 
             if (rulesetDefender.GetRemainingUsesOfPower(usablePower) == 0)
             {
+                Main.Log("RepulsionShield: no charges left");
+
                 yield break;
             }
+
+            Main.Log("RepulsionShield: asking for the reaction");
 
             yield return defender.MyReactToUsePower(
                 ActionDefinitions.Id.PowerReaction,
