@@ -310,13 +310,21 @@ internal static class CombatMagicItemsContext
     {
         const int DC = 15;
 
-        var conditionIncapacitated = ConditionDefinitionBuilder
-            .Create(ConditionDefinitions.ConditionIncapacitated, $"Condition{BellowsName}Incapacitated")
-            .SetParentCondition(ConditionDefinitions.ConditionIncapacitated)
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionIncapacitated)
-            .AddToDB();
+        // one condition per command word so that each tooltip shows its own range / area, save and duration
+        ConditionDefinition BuildCondition(string name)
+        {
+            return ConditionDefinitionBuilder
+                .Create(ConditionDefinitions.ConditionIncapacitated, name)
+                .SetParentCondition(ConditionDefinitions.ConditionIncapacitated)
+                .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionIncapacitated)
+                .AddToDB();
+        }
 
-        FeatureDefinitionPower BuildPower(string suffix, TargetType targetType, RangeType rangeType, int range)
+        var conditionSingle = BuildCondition($"Condition{BellowsName}Incapacitated");
+        var conditionCone = BuildCondition($"Condition{BellowsName}ConeIncapacitated");
+
+        FeatureDefinitionPower BuildPower(
+            string suffix, TargetType targetType, RangeType rangeType, int range, ConditionDefinition condition)
         {
             return FeatureDefinitionPowerBuilder
                 .Create($"Power{BellowsName}{suffix}")
@@ -339,7 +347,7 @@ internal static class CombatMagicItemsContext
                         .SetEffectForms(
                             EffectFormBuilder
                                 .Create()
-                                .SetConditionForm(conditionIncapacitated, ConditionForm.ConditionOperation.Add)
+                                .SetConditionForm(condition, ConditionForm.ConditionOperation.Add)
                                 .HasSavingThrow(EffectSavingThrowType.Negates, TurnOccurenceType.EndOfTurn, true)
                                 .Build())
                         .SetParticleEffectParameters(SpellDefinitions.Slow)
@@ -348,8 +356,8 @@ internal static class CombatMagicItemsContext
                 .AddToDB();
         }
 
-        var powerSingle = BuildPower("Single", TargetType.IndividualsUnique, RangeType.Distance, Range60);
-        var powerCone = BuildPower("Cone", TargetType.Cone, RangeType.Self, 0);
+        var powerSingle = BuildPower("Single", TargetType.IndividualsUnique, RangeType.Distance, Range60, conditionSingle);
+        var powerCone = BuildPower("Cone", TargetType.Cone, RangeType.Self, 0, conditionCone);
 
         var item = ItemDefinitionBuilder
             .Create(ItemDefinitions.WandMagicMissile, BellowsName)
