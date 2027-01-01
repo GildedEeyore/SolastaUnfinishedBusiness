@@ -2063,6 +2063,12 @@ internal static class GambitsBuilders
 
     internal static DieType GetGambitDieSize(RulesetCharacter character)
     {
+        // 2024 Relentless: the maneuver in progress uses a d8
+        if (character.HasConditionOfType(SubclassEditionFighter.RelentlessD8ConditionName))
+        {
+            return DieType.D8;
+        }
+
         var level = character.GetSubclassLevel(CharacterClassDefinitions.Fighter, MartialTactician.Name);
 
         return level switch

@@ -771,6 +771,35 @@ public static class GameLocationBattleManagerPatcher
                 }
             }
 
+            if (__instance.Battle != null)
+            {
+                //PATCH: Support for `IOnAllyReducedToZeroHp` feature (owner or allies within 60 ft of the owner)
+                var owners = __instance.Battle
+                    .GetContenders(downedCreature, isOppositeSide: false, excludeSelf: false)
+                    .ToList();
+
+                // the downed creature is unconscious and not returned above
+                if (!owners.Contains(downedCreature))
+                {
+                    owners.Add(downedCreature);
+                }
+
+                foreach (var owner in owners)
+                {
+                    if (owner != downedCreature && !owner.IsWithinRange(downedCreature, 12))
+                    {
+                        continue;
+                    }
+
+                    foreach (var onAllyReducedToZeroHp in
+                             owner.RulesetActor.GetSubFeaturesByType<IOnAllyReducedToZeroHp>())
+                    {
+                        yield return onAllyReducedToZeroHp.HandleAllyReducedToZeroHp(
+                            attacker, downedCreature, owner, rulesetAttackMode, activeEffect);
+                    }
+                }
+            }
+
             // ReSharper disable once InvertIf
             if (__instance.Battle != null)
             {

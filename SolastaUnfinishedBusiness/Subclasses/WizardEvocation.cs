@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
@@ -94,6 +95,12 @@ public sealed class WizardEvocation : AbstractSubclass
             .AddToDB();
 
     private static CharacterSubclassDefinition _subclass;
+
+    // 2024 versions of Potent Cantrip and Sculpt Spells
+    private static bool _use2024;
+
+    // creatures spared by Sculpt Spells (2024) on each effect: 1 + the spell level of them
+    private static readonly ConditionalWeakTable<RulesetEffect, HashSet<ulong>> SculptedTargets = new();
 
     public WizardEvocation()
     {
@@ -199,6 +206,15 @@ public sealed class WizardEvocation : AbstractSubclass
         var featureUnlockMagicAffinityPotentCantrip = _subclass.FeatureUnlocks.FirstOrDefault(x =>
             x.FeatureDefinition == MagicAffinityPotentCantrip);
 
+        _use2024 = Main.Settings.SwapEvocationPotentCantripAndSculptSpell;
+
+        MagicAffinityPotentCantrip.GuiPresentation.description = _use2024
+            ? "Feature/&MagicAffinityWizardEvocationPotentCantrip2024Description"
+            : "Feature/&MagicAffinityWizardEvocationPotentCantripDescription";
+        FeatureSculptSpells.GuiPresentation.description = _use2024
+            ? "Feature/&FeatureWizardEvocationSculptSpells2024Description"
+            : "Feature/&FeatureWizardEvocationSculptSpellsDescription";
+
         if (Main.Settings.SwapEvocationPotentCantripAndSculptSpell)
         {
             featureUnlockSculptSpell!.level = 6;
@@ -286,6 +302,27 @@ public sealed class WizardEvocation : AbstractSubclass
                 return true;
             }
 
+            // 2014: every ally is spared
+            if (!_use2024)
+            {
+                return false;
+            }
+
+            // 2024: only 1 + the level of the spell creatures are spared
+            var sculpted = SculptedTargets.GetOrCreateValue(rulesetEffect);
+
+            if (sculpted.Contains(target.Guid))
+            {
+                return false;
+            }
+
+            if (sculpted.Count >= 1 + rulesetEffect.EffectLevel)
+            {
+                return true;
+            }
+
+            sculpted.Add(target.Guid);
+
             return false;
         }
     }
@@ -295,8 +332,85 @@ public sealed class WizardEvocation : AbstractSubclass
     //
 
     private sealed class MagicEffectBeforeHitConfirmedOnEnemyPotentCantrips
-        : IMagicEffectBeforeHitConfirmedOnEnemy, IModifyAdditionalDamage
+        : IMagicEffectBeforeHitConfirmedOnEnemy, IModifyAdditionalDamage, IMagicEffectFinishedByMe
     {
+        // 2024: when the attack roll of a cantrip misses, the target takes half the damage of the cantrip
+        public IEnumerator OnMagicEffectFinishedByMe(
+            CharacterAction action, GameLocationCharacter attacker, List<GameLocationCharacter> targets)
+        {
+            if (!_use2024 ||
+                action is not CharacterActionCastSpell actionCastSpell ||
+                actionCastSpell.Countered ||
+                actionCastSpell.ExecutionFailed ||
+                actionCastSpell.ActiveSpell.SpellDefinition.SpellLevel != 0 ||
+                action.AttackRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                targets.Count != 1)
+            {
+                yield break;
+            }
+
+            var effectDescription = actionCastSpell.ActiveSpell.EffectDescription;
+
+            if (effectDescription.RangeType is not (RangeType.MeleeHit or RangeType.RangeHit))
+            {
+                yield break;
+            }
+
+            var effectForm = effectDescription.EffectForms
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage);
+
+            if (effectForm == null)
+            {
+                yield break;
+            }
+
+            var rulesetAttacker = attacker.RulesetCharacter;
+            var target = targets[0];
+            var rulesetTarget = target.RulesetActor;
+            var damageForm = new DamageForm
+            {
+                DamageType = effectForm.DamageForm.DamageType,
+                DieType = effectForm.DamageForm.DieType,
+                DiceNumber = effectForm.DamageForm.DiceNumber,
+                BonusDamage = effectForm.DamageForm.BonusDamage
+            };
+
+            // cantrip dice scale with the character level
+            if (!effectForm.DamageForm.IgnoreSpellAdvancementDamageDice &&
+                effectDescription.EffectAdvancement.EffectIncrementMethod == EffectIncrementMethod.CasterLevelTable)
+            {
+                damageForm.DiceNumber += effectDescription.EffectAdvancement.ComputeAdditionalDiceByCasterLevel(
+                    rulesetAttacker.TryGetAttributeValue(AttributeDefinitions.CharacterLevel));
+            }
+
+            var rolls = new List<int>();
+            var damage = rulesetAttacker.RollDamage(damageForm, 0, false, 0, 0, 1, false, false, false, rolls) / 2;
+
+            if (damage <= 0)
+            {
+                yield break;
+            }
+
+            var applyFormsParams = new RulesetImplementationDefinitions.ApplyFormsParams
+            {
+                sourceCharacter = rulesetAttacker, targetCharacter = rulesetTarget, position = target.LocationPosition
+            };
+
+            RulesetActor.InflictDamage(
+                damage,
+                damageForm,
+                damageForm.DamageType,
+                applyFormsParams,
+                rulesetTarget,
+                false,
+                rulesetAttacker.Guid,
+                false,
+                [],
+                new RollInfo(damageForm.DieType, rolls, 0),
+                false,
+                out _);
+        }
+
         public IEnumerator OnMagicEffectBeforeHitConfirmedOnEnemy(
             GameLocationBattleManager battleManager,
             GameLocationCharacter attacker,
@@ -309,7 +423,9 @@ public sealed class WizardEvocation : AbstractSubclass
         {
             var isCantrip = rulesetEffect.SourceDefinition is SpellDefinition { SpellLevel: 0 };
 
-            if (!isCantrip ||
+            // 2024 has no extra damage on a hit
+            if (_use2024 ||
+                !isCantrip ||
                 !rulesetEffect.EffectDescription.NeedsToRollDie() ||
                 (!firstTarget &&
                  rulesetEffect.EffectDescription.TargetType is TargetType.Individuals or TargetType.IndividualsUnique))
@@ -339,7 +455,7 @@ public sealed class WizardEvocation : AbstractSubclass
             List<EffectForm> actualEffectForms,
             ref DamageForm damageForm)
         {
-            if (!CantripsAdditionalDamages.Contains(featureDefinitionAdditionalDamage.Name))
+            if (_use2024 || !CantripsAdditionalDamages.Contains(featureDefinitionAdditionalDamage.Name))
             {
                 return;
             }
