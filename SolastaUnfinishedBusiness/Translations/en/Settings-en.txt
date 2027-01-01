@@ -271,6 +271,8 @@ ModUi/&FactionRelations=<color=#F0DAA0>Factions:</color>
 ModUi/&FasterTimeModifier=<color=white>Game time modifier when pressing space bar</color>
 ModUi/&FeatGroups=<color=#F0DAA0>Feat Groups</color>
 ModUi/&FeatGroupsHelp=• Each group is a consolidation of similar <color=#D89555>feats</color> <i><color=#F0DAA0>[i.e.: creeds, fighting styles, metamagic, etc]</color></i>\n• Feats in these groups won't be directly visible anymore on the proficiency selection stage\n• The group, when selected, offers them on a dropdown list to de-clutter the game screen
+ModUi/&FeatsOnly2024=Only show 2024 feats <b><i><color=#C04040E0>[Hides non-2024 feats when picking a feat. Your saved feat choices are kept]</color></i></b>
+ModUi/&FeatsOnly2024Help=<i><color=#F0DAA0>[2024 feats are the feats in the 2024 Player's Handbook, Dungeon Master's Guide, Arcana Unleashed, Ravenloft: The Horrors Within, Forge of the Artificer and Heroes of Faerun, plus the fork's own 2024 versions. Characters that already have a hidden feat keep it.]</color></i>
 ModUi/&Feats=<color=#F0DAA0>Feats</color>
 ModUi/&FightingStyles=<color=#F0DAA0>Fighting Styles</color>
 ModUi/&FixAsianLanguagesTextWrap=Fix Asian languages' game UI text wrap <b><i><color=#C04040E0>[Requires Restart]</color></i></b>

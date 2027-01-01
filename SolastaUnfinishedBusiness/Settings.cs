@@ -48,6 +48,7 @@ public class Settings : UnityModManager.ModSettings
     public bool DisplaySubracesToggle { get; set; }
     public bool DisplayBackgroundsToggle { get; set; }
     public bool DisplayFeatsToggle { get; set; }
+    [Tag(Type = TagType.T2024)] public bool FeatsOnly2024 { get; set; }
     public bool DisplayFeatGroupsToggle { get; set; }
     public bool DisplayFightingStylesToggle { get; set; }
     public bool DisplayInvocationsToggle { get; set; }

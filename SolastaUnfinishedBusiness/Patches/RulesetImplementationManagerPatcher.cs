@@ -85,6 +85,12 @@ public static class RulesetImplementationManagerPatcher
                     {
                         healingAppliedByMe.OnHealingApplied(healer, target, healedAmount, formsParams.activeEffect);
                     }
+
+                    //PATCH: supports `IHealingAppliedOnMe`
+                    foreach (var healingAppliedOnMe in target.GetSubFeaturesByType<IHealingAppliedOnMe>())
+                    {
+                        healingAppliedOnMe.OnHealingAppliedOnMe(healer, target, healedAmount);
+                    }
                 }
             }
         }

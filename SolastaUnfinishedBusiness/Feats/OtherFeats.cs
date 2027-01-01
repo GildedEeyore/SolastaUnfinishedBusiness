@@ -2428,7 +2428,7 @@ internal static class OtherFeats
         return feat;
     }
 
-    private sealed class CustomBehaviorLucky(FeatureDefinitionPower powerLucky)
+    internal sealed class CustomBehaviorLucky(FeatureDefinitionPower powerLucky)
         : ITryAlterOutcomeAttack, ITryAlterOutcomeAttributeCheck, ITryAlterOutcomeSavingThrow
     {
         public int HandlerPriority => -10;

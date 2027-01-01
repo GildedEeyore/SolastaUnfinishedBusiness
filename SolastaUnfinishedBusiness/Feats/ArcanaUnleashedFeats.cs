@@ -1060,11 +1060,14 @@ internal static class ArcanaUnleashedFeats
         return evocationAdeptGroup;
     }
 
-    private sealed class MagicEffectBeforeHitConfirmedOnEnemyFueledEvocation(
+    // also used by Spellfire Adept, with its own name for usage key, prompt and feedback text and its own spell filter
+    internal sealed class MagicEffectBeforeHitConfirmedOnEnemyFueledEvocation(
         // ReSharper disable once SuggestBaseTypeForParameterInConstructor
-        FeatureDefinition featureFueledEvocation) : IMagicEffectBeforeHitConfirmedOnEnemy
+        FeatureDefinition featureFueledEvocation,
+        string fueledName = "FueledEvocation",
+        Func<RulesetEffect, bool> isValidSpell = null) : IMagicEffectBeforeHitConfirmedOnEnemy
     {
-        private const string FueledEvocation = "FueledEvocation";
+        private readonly string FueledEvocation = fueledName;
 
         private int _bonusDamage;
         private RulesetEffect _rulesetEffect;
@@ -1080,13 +1083,16 @@ internal static class ArcanaUnleashedFeats
             bool criticalHit)
         {
             if (rulesetEffect.SourceDefinition is not SpellDefinition ||
-                rulesetEffect.SchoolOfMagic != SchoolEvocation)
+                (isValidSpell == null
+                    ? rulesetEffect.SchoolOfMagic != SchoolEvocation
+                    : !isValidSpell(rulesetEffect)))
             {
                 yield break;
             }
 
             var effectForm = actualEffectForms
-                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage);
+                .FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage &&
+                                     (isValidSpell == null || x.DamageForm.DamageType == DamageTypeRadiant));
 
             // the hit dice total is added to one damage roll, and area spells roll damage once for all targets
             if (!firstTarget)
@@ -1142,12 +1148,12 @@ internal static class ArcanaUnleashedFeats
             yield return attacker.MyReactToSelectOption(
                 attacker,
                 FueledEvocation,
-                "CustomReactionFueledEvocationDescription".Formatted(
+                $"CustomReaction{FueledEvocation}Description".Formatted(
                     Category.Reaction, remainingHitDice.ToString()),
                 [
-                    (Gui.Localize("Reaction/&CustomReactionFueledEvocationZeroDice"), true),
-                    (Gui.Localize("Reaction/&CustomReactionFueledEvocationOneDie"), true),
-                    (Gui.Localize("Reaction/&CustomReactionFueledEvocationTwoDice"), remainingHitDice >= 2)
+                    (Gui.Localize($"Reaction/&CustomReaction{FueledEvocation}ZeroDice"), true),
+                    (Gui.Localize($"Reaction/&CustomReaction{FueledEvocation}OneDie"), true),
+                    (Gui.Localize($"Reaction/&CustomReaction{FueledEvocation}TwoDice"), remainingHitDice >= 2)
                 ],
                 option => hitDiceToSpend = option,
                 battleManager: battleManager);
@@ -1188,7 +1194,7 @@ internal static class ArcanaUnleashedFeats
 
             rulesetAttacker.LogCharacterActivatesAbility(
                 featureFueledEvocation.GuiPresentation.Title,
-                "Feedback/&FueledEvocationHitDiceRolled",
+                $"Feedback/&{FueledEvocation}HitDiceRolled",
                 extra:
                 [
                     (ConsoleStyleDuplet.ParameterType.AbilityInfo, string.Join(", ", rolls)),
