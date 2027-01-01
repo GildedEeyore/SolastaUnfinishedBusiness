@@ -4101,4 +4101,59 @@
       PublicKeyToken=b77a5c561934e089
     </value>
   </data>
+  <data name="RopeOfEntanglement" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RopeOfEntanglement.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="RingOfTheRam" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\RingOfTheRam.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="GiantSlayer" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\GiantSlayer.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="DragonSlayer" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\DragonSlayer.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="ArrowCatchingShield" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\ArrowCatchingShield.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="WallopingAmmunition" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\WallopingAmmunition.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="SpellRefuelingRing" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\SpellRefuelingRing.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BootsOfTheWindingPath" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BootsOfTheWindingPath.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="BloodAmulet" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\BloodAmulet.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="PotionOfDragonsBreath" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\PotionOfDragonsBreath.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
+  <data name="MartialistsQuarterstaff" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Items\MartialistsQuarterstaff.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral,
+      PublicKeyToken=b77a5c561934e089
+    </value>
+  </data>
 </root>
