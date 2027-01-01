@@ -12,6 +12,7 @@ using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.Feats;
 using SolastaUnfinishedBusiness.Interfaces;
 using SolastaUnfinishedBusiness.Models;
+using SolastaUnfinishedBusiness.Properties;
 using SolastaUnfinishedBusiness.Validators;
 using static RuleDefinitions;
 using static ActionDefinitions;
@@ -495,7 +496,7 @@ internal static class Races2024Builder
 
         race.FeatureUnlocks.Add(new FeatureUnlockByLevel(spiderClimb, 3));
 
-        WithSprite(race, Get<CharacterRaceDefinition>("RaceShadarKai"));
+        race.GuiPresentation.spriteReference = Sprites.GetSprite("Dhampir2024", Resources.Dhampir, 1024, 512);
     }
 
     private static FeatureDefinitionPower BuildVampiricBitePower(
@@ -713,7 +714,7 @@ internal static class Races2024Builder
             .AddFeatureSet(Resist(DamageTypePoison), Resist(DamageTypeCold), Resist(DamageTypeNecrotic))
             .AddToDB();
 
-        NewRace(Human, "Reborn", true,
+        var race = NewRace(Human, "Reborn", true,
             MoveModeMove6,
             SenseNormalVision,
             Languages,
@@ -722,6 +723,8 @@ internal static class Races2024Builder
             Group("RebornPastLifeSkill", FlexibleBackgroundsContext.SkillOne),
             powerPastLife,
             strangeEndurance);
+
+        race.GuiPresentation.spriteReference = Sprites.GetSprite("Reborn2024", Resources.Reborn, 1024, 512);
     }
 
     private sealed class TryAlterOutcomeAttributeCheckPastLife(FeatureDefinitionPower powerPastLife)
