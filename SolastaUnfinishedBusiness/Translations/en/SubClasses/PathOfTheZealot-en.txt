@@ -41,3 +41,5 @@ Reaction/&SpendPowerRevivificationDescription=<b>{0}</b> has dropped to 0 Hit Po
 Reaction/&SpendPowerRevivificationReactDescription=Revive the creature.
 Reaction/&SpendPowerRevivificationReactTitle=Revivification
 Reaction/&SpendPowerRevivificationTitle=Revivification
+Reaction/&CustomReactionFanaticalFocusTitle=Fanatical Focus
+Reaction/&CustomReactionFanaticalFocusReactTitle=Reroll

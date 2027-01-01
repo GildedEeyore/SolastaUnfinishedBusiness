@@ -38,3 +38,5 @@ Reaction/&CustomReactionRestoreBalanceDescription=<b>{0}</b> is rolling with Adv
 Reaction/&CustomReactionRestoreBalanceReactDescription=Roll a straight d20.
 Subclass/&SorcerousClockworkSorceryDescription=The cosmic force of order has suffused you with magic, arising from Mechanus or a realm like it, a plane shaped entirely by clockwork efficiency.
 Subclass/&SorcerousClockworkSorceryTitle=Clockwork Sorcery
+Reaction/&CustomReactionRestoreBalanceTitle=Restore Balance
+Reaction/&CustomReactionRestoreBalanceReactTitle=Restore

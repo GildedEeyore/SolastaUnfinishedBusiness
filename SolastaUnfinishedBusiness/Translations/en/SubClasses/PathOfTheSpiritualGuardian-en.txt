@@ -36,3 +36,5 @@ Reaction/&CustomReactionSpiritShieldDescription=<b>{0}</b> is about to be hit by
 Reaction/&CustomReactionSpiritShieldReactDescription=Reduce the damage.
 Subclass/&PathOfTheSpiritualGuardianDescription=Barbarians who walk the Path of the Spiritual Guardian call on spirits, whether bestial spirits of nature, spirits of departed ancestors, or spirits of raw elemental power, to guide and protect them. When these Barbarians rage, they contact the realm of the spirits and call on them for aid.
 Subclass/&PathOfTheSpiritualGuardianTitle=Path of the Spiritual Guardian
+Reaction/&CustomReactionSpiritShieldTitle=Spirit Shield
+Reaction/&CustomReactionSpiritShieldReactTitle=Shield
