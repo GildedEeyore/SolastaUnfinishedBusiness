@@ -317,12 +317,18 @@ public sealed class WayOfTheElements : AbstractSubclass
     }
 
     // one condition per damage type, each one cancels the others
+    // "DamageAcid" -> "Acid": the text keys are named after the damage type only
+    private static string Short(string damageType)
+    {
+        return damageType.Replace("Damage", string.Empty);
+    }
+
     private static ConditionDefinition[] BuildChoiceConditions(string kind, string titleSource)
     {
         var conditions = DamageTypes
             .Select(type => ConditionDefinitionBuilder
-                .Create($"Condition{Name}{kind}{type}")
-                .SetGuiPresentation($"Condition{Name}{kind}{type}", Category.Condition,
+                .Create($"Condition{Name}{kind}{Short(type)}")
+                .SetGuiPresentation($"Condition{Name}{kind}{Short(type)}", Category.Condition,
                     ConditionDefinitions.ConditionBlessed)
                 .SetPossessive()
                 .SetConditionType(ConditionType.Beneficial)
@@ -350,7 +356,7 @@ public sealed class WayOfTheElements : AbstractSubclass
         _ = category;
 
         return FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}{kind}{damageType}")
+            .Create($"Power{Name}{kind}{Short(damageType)}")
             .SetGuiPresentation(Category.Feature, FeatureDefinitionPowers.PowerMonkStepOfTheWindDash)
             .SetUsesFixed(ActivationTime.NoCost)
             .SetShowCasting(false)
@@ -402,7 +408,7 @@ public sealed class WayOfTheElements : AbstractSubclass
     private static FeatureDefinitionPower BuildBurst(string damageType)
     {
         var power = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}ElementalBurst{damageType}")
+            .Create($"Power{Name}ElementalBurst{Short(damageType)}")
             .SetGuiPresentation(Category.Feature, SpellDefinitions.Fireball)
             .SetUsesFixed(ActivationTime.Action, RechargeRate.KiPoints, 2, 2)
             .SetExplicitAbilityScore(AttributeDefinitions.Wisdom)
