@@ -29,9 +29,7 @@ internal static partial class Feats2024Extra
     {
         BuildAthlete2024(feats);
         BuildCharger2024(feats);
-        BuildDualWielder2024(feats);
         BuildHeavyArmorMaster2024(feats);
-        BuildMediumArmorMaster2024(feats);
         BuildInspiringLeader2024(feats);
         BuildPoisoner2024(feats);
         BuildAlert2024(feats);
@@ -73,14 +71,12 @@ internal static partial class Feats2024Extra
         GroupFeats.FeatGroupBodyResilience.AddFeats(db.GetElement("FeatGroupResilient"), db.GetElement("FeatDurable"));
         GroupFeats.FeatGroupMeleeCombat.AddFeats(db.GetElement("FeatGroupMartialWeaponTraining"));
         GroupFeats.FeatGroupAgilityCombat.AddFeats(db.GetElement("FeatGroupSpeedy"));
-        GroupFeats.FeatGroupTwoWeaponCombat.AddFeats(db.GetElement("FeatGroupDualWielder2024"));
 
         Place("FeatGroupLightlyArmored", "FeatGroupMediumArmor");
         Place("FeatGroupHeavilyArmored", "FeatGroupMediumArmor");
         Place("FeatGroupAthlete2024", "FeatGroupAthlete");
         Place("FeatGroupCharger2024", "FeatCharger");
         Place("FeatGroupHeavyArmorMaster2024", "FeatHeavyArmorMaster");
-        Place("FeatGroupMediumArmorMaster2024", "FeatMediumArmorMaster");
         Place("FeatGroupInspiringLeader2024", "FeatInspiringLeader");
         Place("FeatGroupPoisoner2024", "FeatPoisoner");
         Place("FeatGroupShadowTouched2024", "FeatGroupShadowTouched", "FeatShadowTouchedInt");
@@ -98,7 +94,7 @@ internal static partial class Feats2024Extra
         return feat;
     }
 
-    #region Athlete, Charger, Dual Wielder
+    #region Athlete, Charger
 
     private static void BuildAthlete2024(List<FeatDefinition> feats)
     {
@@ -147,17 +143,6 @@ internal static partial class Feats2024Extra
             ]);
     }
 
-    private static void BuildDualWielder2024(List<FeatDefinition> feats)
-    {
-        var attackModifier = FeatureDefinitionAttackModifierBuilder
-            .Create("AttackModifierFeatDualWielder2024")
-            .SetGuiPresentation(Category.Feature)
-            .SetDualWield()
-            .AddToDB();
-
-        BuildAbilityGroup(feats, "DualWielder2024", ["Str", "Dex"], _ => [attackModifier]);
-    }
-
     #endregion
 
     #region Armor Masters
@@ -181,18 +166,6 @@ internal static partial class Feats2024Extra
             _ => [reduceDamage],
             customize: (builder, _) =>
                 builder.SetArmorProficiencyPrerequisite(EquipmentDefinitions.HeavyArmorCategory));
-    }
-
-    private static void BuildMediumArmorMaster2024(List<FeatDefinition> feats)
-    {
-        // the armor class and stealth rules come from the existing Medium Armor Master hook in ArmorFeats
-        BuildAbilityGroup(
-            feats,
-            "MediumArmorMaster2024",
-            ["Str", "Dex"],
-            _ => [],
-            customize: (builder, _) =>
-                builder.SetArmorProficiencyPrerequisite(EquipmentDefinitions.MediumArmorCategory));
     }
 
     #endregion

@@ -7,6 +7,7 @@ using SolastaUnfinishedBusiness.Api.GameExtensions;
 using SolastaUnfinishedBusiness.Api.Helpers;
 using SolastaUnfinishedBusiness.Api.LanguageExtensions;
 using SolastaUnfinishedBusiness.Behaviors;
+using SolastaUnfinishedBusiness.Behaviors.Specific;
 using SolastaUnfinishedBusiness.Builders;
 using SolastaUnfinishedBusiness.Builders.Features;
 using SolastaUnfinishedBusiness.CustomUI;
@@ -43,6 +44,7 @@ internal static partial class Feats2024Extra
         {
             BuildBoonOfCombatProwess(feats),
             BuildBoonOfDimensionalTravel(feats),
+            BuildBoonOfEnergyResistance(feats),
             BuildBoonOfFate(feats),
             BuildBoonOfFortitude(feats),
             BuildBoonOfIrresistibleOffense(feats),
@@ -240,12 +242,15 @@ internal static partial class Feats2024Extra
         return BuildBoon(feats, "DimensionalTravel", AllAbilities, _ => [powerBlinkSteps, featureBlinkSteps]);
     }
 
+    private const string BlinkStepsKey = "BoonBlinkSteps";
+
     private sealed class ActionFinishedByMeBlinkSteps(ConditionDefinition conditionReady) : IActionFinishedByMe
     {
         public IEnumerator OnActionFinishedByMe(CharacterAction action)
         {
-            if (action is CharacterActionAttack ||
-                action is CharacterActionCastSpell { ActionId: Id.CastMain })
+            if ((action is CharacterActionAttack ||
+                 action is CharacterActionCastSpell { ActionId: Id.CastMain }) &&
+                action.ActingCharacter.OnceInMyTurnIsValid(BlinkStepsKey))
             {
                 InflictMarker(action.ActingCharacter.RulesetCharacter, conditionReady);
             }
@@ -260,6 +265,8 @@ internal static partial class Feats2024Extra
         public IEnumerator OnPowerOrSpellFinishedByMe(CharacterActionMagicEffect action, BaseDefinition baseDefinition)
         {
             var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+
+            action.ActingCharacter.UsedSpecialFeatures.TryAdd(BlinkStepsKey, 0);
 
             if (rulesetCharacter.TryGetConditionOfCategoryAndType(
                     AttributeDefinitions.TagEffect, conditionReady.Name, out var activeCondition))
@@ -295,11 +302,85 @@ internal static partial class Feats2024Extra
 
     // 2d4 added to or subtracted from the attack roll or saving throw of a creature within 60 feet
     private sealed class TryAlterOutcomeBoonOfFate(FeatureDefinitionPower power)
-        : ITryAlterOutcomeAttack, ITryAlterOutcomeSavingThrow
+        : ITryAlterOutcomeAttack, ITryAlterOutcomeSavingThrow, ITryAlterOutcomeAttributeCheck,
+            ICharacterBattleStartedListener
     {
         private const int RangeInCells = 12;
 
         public int HandlerPriority => -10;
+
+        // the use is regained when you roll Initiative
+        public void OnCharacterBattleStarted(GameLocationCharacter locationCharacter, bool surprise)
+        {
+            var rulesetCharacter = locationCharacter.RulesetCharacter;
+            var usablePower = PowerProvider.Get(power, rulesetCharacter);
+
+            if (rulesetCharacter.GetRemainingUsesOfPower(usablePower) == 0)
+            {
+                usablePower.RepayUse();
+            }
+        }
+
+        public IEnumerator OnTryAlterAttributeCheck(
+            GameLocationBattleManager battleManager,
+            int rawRoll,
+            AbilityCheckData abilityCheckData,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper)
+        {
+            var rulesetHelper = helper.RulesetCharacter;
+            var usablePower = PowerProvider.Get(power, rulesetHelper);
+
+            if (rawRoll == 0 ||
+                rulesetHelper.IsIncapacitated ||
+                rulesetHelper.GetRemainingUsesOfPower(usablePower) == 0 ||
+                (helper != defender && !IsInRangeAndPerceived(helper, defender)))
+            {
+                yield break;
+            }
+
+            // allies failing are helped, enemies succeeding are hindered
+            var bonus = defender.Side == helper.Side;
+
+            if (bonus
+                    ? abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Failure or RollOutcome.CriticalFailure) ||
+                      abilityCheckData.AbilityCheckSuccessDelta + 8 < 0
+                    : abilityCheckData.AbilityCheckRollOutcome is not (RollOutcome.Success or RollOutcome.CriticalSuccess) ||
+                      abilityCheckData.AbilityCheckSuccessDelta - 8 >= 0)
+            {
+                yield break;
+            }
+
+            // any reaction within an attribute check flow must use the yielder as waiter
+            yield return helper.MyReactToSpendPower(
+                usablePower,
+                helper,
+                "BoonFateCheck",
+                "SpendPowerBoonFateCheckDescription".Formatted(Category.Reaction, defender.Name),
+                ReactionValidated,
+                battleManager);
+
+            yield break;
+
+            void ReactionValidated()
+            {
+                usablePower.Consume();
+
+                var roll = Roll2D4(rulesetHelper);
+                var change = bonus ? roll : -roll;
+
+                abilityCheckData.AbilityCheckSuccessDelta += change;
+                abilityCheckData.AbilityCheckRoll += change;
+                abilityCheckData.AbilityCheckRollOutcome = abilityCheckData.AbilityCheckSuccessDelta >= 0
+                    ? RollOutcome.Success
+                    : RollOutcome.Failure;
+
+                rulesetHelper.LogCharacterUsedPower(
+                    power,
+                    "Feedback/&BoonOfFateRoll",
+                    extra: [(ConsoleStyleDuplet.ParameterType.Positive, change.ToString("+#;-#"))]);
+            }
+        }
 
         public IEnumerator OnTryAlterOutcomeAttack(
             GameLocationBattleManager battleManager,
@@ -543,9 +624,32 @@ internal static partial class Feats2024Extra
         }
     }
 
+    // the d20 is recorded when the attack roll is resolved, so the extra damage only happens on a natural 20
     private sealed class PhysicalAttackBeforeHitConfirmedOverwhelmingStrike(string attribute)
-        : IPhysicalAttackBeforeHitConfirmedOnEnemy
+        : IPhysicalAttackBeforeHitConfirmedOnEnemy, ITryAlterOutcomeAttack
     {
+        private const string Key = "BoonOverwhelmingStrikeNatural20";
+
+        public int HandlerPriority => -10;
+
+        public IEnumerator OnTryAlterOutcomeAttack(
+            GameLocationBattleManager battleManager,
+            CharacterAction action,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            GameLocationCharacter helper,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            RulesetEffect rulesetEffect)
+        {
+            if (helper == attacker)
+            {
+                attacker.UsedSpecialFeatures[Key] = action.AttackRoll == 20 ? 1 : 0;
+            }
+
+            yield break;
+        }
+
         public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnEnemy(
             GameLocationBattleManager battleManager,
             GameLocationCharacter attacker,
@@ -560,10 +664,14 @@ internal static partial class Feats2024Extra
         {
             var damageForm = actualEffectForms.FirstOrDefault(x => x.FormType == EffectForm.EffectFormType.Damage);
 
-            if (!criticalHit || damageForm == null)
+            if (damageForm == null ||
+                !attacker.UsedSpecialFeatures.TryGetValue(Key, out var natural20) ||
+                natural20 != 1)
             {
                 yield break;
             }
+
+            attacker.UsedSpecialFeatures[Key] = 0;
 
             var score = attacker.RulesetCharacter.TryGetAttributeValue(attribute);
 
@@ -647,7 +755,8 @@ internal static partial class Feats2024Extra
             {
                 usablePower.Consume();
 
-                var hitPoints = Math.Max(1, rulesetCharacter.TryGetAttributeValue(AttributeDefinitions.HitPoints) / 2);
+                // drops to 1 Hit Point and regains half the Hit Point maximum on top of it
+                var hitPoints = Math.Max(1, rulesetCharacter.TryGetAttributeValue(AttributeDefinitions.HitPoints) / 2) + 1;
 
                 defender.MyExecuteActionStabilizeAndStandUp(hitPoints);
             }
@@ -664,14 +773,45 @@ internal static partial class Feats2024Extra
                 yield break;
             }
 
-            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
-            var roll = ((RulesetActor)rulesetCharacter).RollDie(
-                DieType.D10, RollContext.HealValueRoll, false, AdvantageType.None, out _, out _);
+            var character = action.ActingCharacter;
+            var rulesetCharacter = character.RulesetCharacter;
+            var usablePower = PowerProvider.Get(power, rulesetCharacter);
+
+            // the die spent by the activation itself is the first one, the others are chosen here
+            var remaining = rulesetCharacter.GetRemainingUsesOfPower(usablePower);
+            var dice = 1;
+
+            if (remaining > 0)
+            {
+                var options = Enumerable.Range(1, remaining + 1)
+                    .Select(x => (Gui.Format("Reaction/&CustomReactionRecoverVitalityOption", x.ToString()), true))
+                    .ToList();
+
+                yield return character.MyReactToSelectOption(
+                    character,
+                    "RecoverVitality",
+                    "CustomReactionRecoverVitalityDescription".Formatted(
+                        Category.Reaction, (remaining + 1).ToString()),
+                    options,
+                    option => dice = option + 1);
+            }
+
+            for (var i = 1; i < dice; i++)
+            {
+                usablePower.Consume();
+            }
+
+            var total = 0;
+
+            for (var i = 0; i < dice; i++)
+            {
+                total += ((RulesetActor)rulesetCharacter).RollDie(
+                    DieType.D10, RollContext.HealValueRoll, false, AdvantageType.None, out _, out _);
+            }
 
             EffectHelpers.StartVisualEffect(
-                action.ActingCharacter, action.ActingCharacter,
-                SpellDefinitions.CureWounds, EffectHelpers.EffectType.Effect);
-            rulesetCharacter.ReceiveHealing(roll, true, rulesetCharacter.guid);
+                character, character, SpellDefinitions.CureWounds, EffectHelpers.EffectType.Effect);
+            rulesetCharacter.ReceiveHealing(total, true, rulesetCharacter.guid);
         }
     }
 
@@ -811,6 +951,11 @@ internal static partial class Feats2024Extra
     {
         const string NAME = "FeatBoonOfTheNightSpirit";
 
+        // the Invisible condition ends right after you take an action, Bonus Action, or Reaction
+        var conditionInvisible = ConditionDefinitionBuilder
+            .Create(ConditionDefinitions.ConditionInvisible, $"Condition{NAME}MergeWithShadows")
+            .AddToDB();
+
         var powerMergeWithShadows = FeatureDefinitionPowerBuilder
             .Create($"Power{NAME}MergeWithShadows")
             .SetGuiPresentation(Category.Feature, SpellDefinitions.Invisibility)
@@ -820,9 +965,11 @@ internal static partial class Feats2024Extra
                     .Create()
                     .SetDurationData(DurationType.Minute, 1)
                     .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(ConditionDefinitions.ConditionInvisible))
+                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionInvisible))
                     .Build())
             .AddToDB();
+
+        conditionInvisible.AddCustomSubFeatures(new ActionFinishedByMeMergeWithShadows(conditionInvisible));
 
         powerMergeWithShadows.AddCustomSubFeatures(
             new ValidatorsValidatePowerUse(character => ValidatorsCharacter.IsNotInBrightLight(character)));
@@ -849,6 +996,256 @@ internal static partial class Feats2024Extra
             .AddToDB();
 
         return BuildBoon(feats, "TheNightSpirit", AllAbilities, _ => [powerMergeWithShadows, featureSetShadowyForm]);
+    }
+
+    private sealed class ActionFinishedByMeMergeWithShadows(ConditionDefinition conditionInvisible)
+        : IActionFinishedByMe
+    {
+        public IEnumerator OnActionFinishedByMe(CharacterAction action)
+        {
+            // the bonus action that grants the condition doesn't end it
+            if (action.ActionType is not (ActionType.Main or ActionType.Bonus or ActionType.Reaction) ||
+                action.ActionParams.RulesetEffect is RulesetEffectPower
+                {
+                    PowerDefinition.Name: "PowerFeatBoonOfTheNightSpiritMergeWithShadows"
+                })
+            {
+                yield break;
+            }
+
+            var rulesetCharacter = action.ActingCharacter.RulesetCharacter;
+
+            if (rulesetCharacter.TryGetConditionOfCategoryAndType(
+                    AttributeDefinitions.TagEffect, conditionInvisible.Name, out var activeCondition))
+            {
+                rulesetCharacter.RemoveCondition(activeCondition);
+            }
+        }
+    }
+
+    #endregion
+
+    #region Energy Resistance
+
+    private static readonly string[] EnergyTypes =
+    [
+        DamageTypeAcid, DamageTypeCold, DamageTypeFire, DamageTypeLightning, DamageTypeNecrotic,
+        DamageTypePoison, DamageTypePsychic, DamageTypeRadiant, DamageTypeThunder
+    ];
+
+    private static FeatDefinition BuildBoonOfEnergyResistance(List<FeatDefinition> feats)
+    {
+        const string NAME = "FeatBoonOfEnergyResistance";
+
+        var dbDamageAffinities = DatabaseRepository.GetDatabase<FeatureDefinitionDamageAffinity>();
+
+        // Energy Resistances: choose two types, lasts until the next Long Rest, which is also when the uses return
+        var powerPool = FeatureDefinitionPowerBuilder
+            .Create($"Power{NAME}EnergyResistances")
+            .SetGuiPresentation(Category.Feature, SpellDefinitions.ProtectionFromEnergy)
+            .SetUsesFixed(ActivationTime.NoCost, RechargeRate.LongRest, 1, 2)
+            .SetShowCasting(false)
+            .AddToDB();
+
+        var subPowers = new List<FeatureDefinitionPower>();
+        var conditions = new Dictionary<string, ConditionDefinition>();
+        var redirections = new Dictionary<string, FeatureDefinitionPower>();
+
+        foreach (var damageType in EnergyTypes)
+        {
+            var damageTitle = Gui.Localize($"Rules/&{damageType}Title");
+            var shortName = damageType.Replace("Damage", string.Empty);
+
+            var condition = ConditionDefinitionBuilder
+                .Create($"Condition{NAME}{shortName}")
+                .SetGuiPresentation(
+                    "ConditionFeatBoonOfEnergyResistanceTitle".Formatted(Category.Condition, damageTitle),
+                    "ConditionFeatBoonOfEnergyResistanceDescription".Formatted(Category.Condition, damageTitle),
+                    ConditionDefinitions.ConditionProtectedInsideMagicCircle)
+                .SetPossessive()
+                .SetFeatures(dbDamageAffinities.GetElement($"DamageAffinity{shortName}Resistance"))
+                .AddToDB();
+
+            conditions.Add(damageType, condition);
+
+            subPowers.Add(FeatureDefinitionPowerSharedPoolBuilder
+                .Create($"Power{NAME}{shortName}")
+                .SetGuiPresentation(
+                    "PowerFeatBoonOfEnergyResistanceChoiceTitle".Formatted(Category.Feature, damageTitle),
+                    "PowerFeatBoonOfEnergyResistanceChoiceDescription".Formatted(Category.Feature, damageTitle),
+                    SpellDefinitions.ProtectionFromEnergy)
+                .SetSharedPool(ActivationTime.NoCost, powerPool)
+                .SetShowCasting(false)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetDurationData(DurationType.UntilLongRest)
+                        .SetTargetingData(Side.Ally, RangeType.Self, 0, TargetType.Self)
+                        .SetEffectForms(EffectFormBuilder.ConditionForm(condition))
+                        .Build())
+                .AddToDB());
+
+            // Energy Redirection: the damage dealt is of the type that was resisted
+            var redirection = FeatureDefinitionPowerBuilder
+                .Create($"Power{NAME}EnergyRedirection{shortName}")
+                .SetGuiPresentation(
+                    "PowerFeatBoonOfEnergyResistanceRedirectionTitle".Formatted(Category.Feature, damageTitle),
+                    "PowerFeatBoonOfEnergyResistanceRedirectionDescription".Formatted(Category.Feature, damageTitle),
+                    SpellDefinitions.ProtectionFromEnergy)
+                .SetUsesFixed(ActivationTime.NoCost)
+                .SetShowCasting(false)
+                .SetExplicitAbilityScore(AttributeDefinitions.Constitution)
+                .SetEffectDescription(
+                    EffectDescriptionBuilder
+                        .Create()
+                        .SetTargetingData(Side.All, RangeType.Distance, 12, TargetType.IndividualsUnique)
+                        .ExcludeCaster()
+                        .SetSavingThrowData(
+                            false,
+                            AttributeDefinitions.Dexterity,
+                            false,
+                            EffectDifficultyClassComputation.AbilityScoreAndProficiency,
+                            AttributeDefinitions.Constitution)
+                        .SetEffectForms(
+                            EffectFormBuilder
+                                .Create()
+                                .SetDamageForm(damageType, 2, DieType.D12)
+                                .SetBonusMode(AddBonusMode.AbilityBonus)
+                                .HasSavingThrow(EffectSavingThrowType.Negates)
+                                .Build())
+                        .Build())
+                .AddToDB();
+
+            redirection.AddCustomSubFeatures(ModifyPowerVisibility.Hidden);
+            redirections.Add(damageType, redirection);
+        }
+
+        PowerBundle.RegisterPowerBundle(powerPool, true, subPowers);
+
+        var featureRedirection = FeatureDefinitionBuilder
+            .Create($"Feature{NAME}EnergyRedirection")
+            .SetGuiPresentation(Category.Feature)
+            .AddToDB();
+
+        var behavior = new CustomBehaviorEnergyRedirection(conditions, redirections);
+
+        featureRedirection.AddCustomSubFeatures(behavior);
+
+        return BuildBoon(feats, "EnergyResistance", AllAbilities,
+            _ => [powerPool, featureRedirection, .. subPowers, .. redirections.Values]);
+    }
+
+    private sealed class CustomBehaviorEnergyRedirection(
+        Dictionary<string, ConditionDefinition> conditions,
+        Dictionary<string, FeatureDefinitionPower> redirections)
+        : IMagicEffectBeforeHitConfirmedOnMe, IPhysicalAttackBeforeHitConfirmedOnMe
+    {
+        private const string Key = "EnergyRedirection";
+
+        public IEnumerator OnMagicEffectBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetEffect rulesetEffect,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            yield return HandleReaction(battleManager, attacker, defender, actualEffectForms);
+        }
+
+        public IEnumerator OnPhysicalAttackBeforeHitConfirmedOnMe(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            ActionModifier actionModifier,
+            RulesetAttackMode attackMode,
+            bool rangedAttack,
+            AdvantageType advantageType,
+            List<EffectForm> actualEffectForms,
+            bool firstTarget,
+            bool criticalHit)
+        {
+            yield return HandleReaction(battleManager, attacker, defender, actualEffectForms);
+        }
+
+        private IEnumerator HandleReaction(
+            GameLocationBattleManager battleManager,
+            GameLocationCharacter attacker,
+            GameLocationCharacter defender,
+            List<EffectForm> actualEffectForms)
+        {
+            var rulesetDefender = defender.RulesetCharacter;
+
+            if (rulesetDefender == null || !defender.CanReact() || actualEffectForms == null)
+            {
+                yield break;
+            }
+
+            // the first damage of a chosen type the defender is about to take
+            var damageType = actualEffectForms
+                .Where(x => x.FormType == EffectForm.EffectFormType.Damage && x.DamageForm != null)
+                .Select(x => x.DamageForm.DamageType)
+                .FirstOrDefault(x => conditions.TryGetValue(x, out var condition) &&
+                                     rulesetDefender.HasConditionOfType(condition.Name));
+
+            if (damageType == null)
+            {
+                yield break;
+            }
+
+            var battle = ServiceRepository.GetService<IGameLocationBattleService>()?.Battle;
+
+            if (battle == null)
+            {
+                yield break;
+            }
+
+            // another creature that can be seen within 60 feet, which excludes total cover
+            var candidates = battle.AllContenders
+                .Where(x => x != defender &&
+                            x.RulesetCharacter is { IsDeadOrDyingOrUnconscious: false } &&
+                            defender.IsWithinRange(x, 12) &&
+                            defender.CanPerceiveTarget(x))
+                .ToList();
+
+            if (candidates.Count == 0)
+            {
+                yield break;
+            }
+
+            var options = candidates.Select(x => (x.Name, true)).ToList();
+            GameLocationCharacter target = null;
+
+            // any reaction within an attack flow must use the attacker as waiter
+            yield return defender.MyReactToSelectOption(
+                attacker,
+                Key,
+                "CustomReactionEnergyRedirectionDescription".Formatted(
+                    Category.Reaction, Gui.Localize($"Rules/&{damageType}Title")),
+                options,
+                option => target = candidates[option],
+                battleManager: battleManager);
+
+            if (target == null)
+            {
+                yield break;
+            }
+
+            var usablePower = PowerProvider.Get(redirections[damageType], rulesetDefender);
+            var implementationService = ServiceRepository.GetService<IRulesetImplementationService>();
+            var actionParams = new CharacterActionParams(defender, Id.PowerReaction)
+            {
+                ActionModifiers = { new ActionModifier() },
+                RulesetEffect = implementationService.InstantiateEffectPower(rulesetDefender, usablePower, false),
+                UsablePower = usablePower,
+                targetCharacters = [target],
+                IsReactionEffect = true
+            };
+
+            ServiceRepository.GetService<IGameLocationActionService>().ExecuteAction(actionParams, null, true);
+        }
     }
 
     #endregion

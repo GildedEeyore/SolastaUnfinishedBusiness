@@ -799,6 +799,10 @@ public static class GameLocationBattleManagerPatcher
                     {
                         yield return onAllyReducedToZeroHp.HandleAllyReducedToZeroHp(
                             attacker, downedCreature, owner, rulesetAttackMode, activeEffect);
+                    }
+                }
+            }
+
             if (__instance.Battle != null && attacker.IsOppositeSide(downedCreature.Side))
             {
                 //PATCH: Support for `IOnSideAllyReducedToZeroHp` feature
