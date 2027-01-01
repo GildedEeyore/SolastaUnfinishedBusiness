@@ -113,9 +113,8 @@ public static partial class Tabletop2024Context
     }
 
     //
-    // Conjure Animals: a Large pack of spectral animals in a hazard zone that moves up to 30 feet (like Cloud of
-    // Daggers, a movable proxy with its own action). Creatures that enter it or end their turn there make a Dexterity
-    // saving throw and take 3d10 slashing on a failure, once per turn.
+    // Conjure Animals: a Large pack of spectral animals, a summoned creature that the caster moves (see
+    // 2024ConjureAnimalsPack.cs). Enemies next to it make a Dexterity saving throw and take 3d10 slashing on a failure.
     //
 
     private static SpellDefinition _conjureAnimals;
@@ -131,38 +130,22 @@ public static partial class Tabletop2024Context
         _conjureAnimalsEffect2014 = EffectDescriptionBuilder.Create(_conjureAnimals.EffectDescription).Build();
         _conjureAnimalsSubSpells2014 = [.. _conjureAnimals.SubspellsList];
 
-        var proxy = EffectProxyDefinitionBuilder
-            .Create(EffectProxyDefinitions.ProxyVengefulSpirits, "ProxyConjureAnimals")
-            .SetOrUpdateGuiPresentation("ProxyConjureAnimals", Category.Proxy)
-            .SetPortrait(_conjureAnimals.GuiPresentation.SpriteReference)
-            .SetActionId(ExtraActionId.ProxyConjureAnimals)
-            .SetCanMove()
-            .SetAdditionalFeatures(FeatureDefinitionMoveModes.MoveModeMove6, FeatureDefinitionMoveModes.MoveModeFly6)
-            .AddToDB();
+        var pack = BuildConjureAnimalsPack();
 
         _conjureAnimalsEffect2024 = EffectDescriptionBuilder
             .Create()
             .SetDurationData(DurationType.Minute, 10)
-            .SetTargetingData(Side.Enemy, RangeType.Distance, 12, TargetType.Sphere, 2)
+            .SetTargetingData(Side.Ally, RangeType.Distance, 12, TargetType.Position)
             .SetEffectAdvancement(EffectIncrementMethod.PerAdditionalSlotLevel, additionalDicePerIncrement: 1)
-            .SetSavingThrowData(false, AttributeDefinitions.Dexterity, false,
-                EffectDifficultyClassComputation.SpellCastingFeature)
-            .SetRecurrentEffect(RecurrentEffect.OnEnter | RecurrentEffect.OnTurnEnd)
-            .SetParticleEffectParameters(SpellDefinitions.SpiritGuardians)
+            .SetParticleEffectParameters(SpellDefinitions.ConjureAnimals)
             .SetEffectForms(
                 EffectFormBuilder
                     .Create()
-                    .SetDamageForm(DamageTypeSlashing, 3, DieType.D10)
-                    .HasSavingThrow(EffectSavingThrowType.Negates)
-                    .Build(),
-                EffectFormBuilder
-                    .Create()
-                    .SetTopologyForm(TopologyForm.Type.DangerousZone, true)
-                    .Build(),
-                EffectFormBuilder.SummonEffectProxyForm(proxy))
+                    .SetSummonCreatureForm(1, pack.Name)
+                    .Build())
             .Build();
 
-        _conjureAnimals.AddCustomSubFeatures(RecurrentEffectOncePerTurn.Mark);
+        _conjureAnimals.AddCustomSubFeatures(new PowerOrSpellFinishedByMeConjureAnimalsPack());
     }
 
     private static void SwitchOneDndSpellConjureAnimals()

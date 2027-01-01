@@ -3,6 +3,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using SolastaUnfinishedBusiness.Api;
 using SolastaUnfinishedBusiness.Api.GameExtensions;
+using SolastaUnfinishedBusiness.Models;
 using SolastaUnfinishedBusiness.Spells;
 
 namespace SolastaUnfinishedBusiness.Interfaces;
@@ -111,6 +112,9 @@ public static class CharacterBattleListenersPatch
 
         //PATCH: supports Summon Undead Putrid spirit's Festering Aura
         SpellBuilders.HandleSummonUndeadFesteringAura(locationCharacter);
+
+        //PATCH: supports Conjure Animals (2024) spectral pack
+        Tabletop2024Context.HandleConjureAnimalsPack(locationCharacter);
 
         //PATCH: supports Oath of Vengeance Avenging Angel's Frightful Aura
         Subclasses.OathOfVengeance.HandleFrightfulAura(locationCharacter);
