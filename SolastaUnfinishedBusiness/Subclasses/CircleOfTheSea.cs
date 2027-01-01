@@ -194,6 +194,8 @@ public sealed class CircleOfTheSea : AbstractSubclass
             .SetGuiPresentation($"Power{Name}WrathStrike", Category.Feature, ConditionDefinitions.ConditionBlessed)
             .SetPossessive()
             .SetConditionType(ConditionType.Beneficial)
+            // frost and ocean spray around the Druid, so the Emanation can be seen
+            .CopyParticleReferences(PowerDomainElementalHeraldOfTheElementsCold)
             .SetSpecialInterruptions(ConditionInterruption.BattleEnd);
 
         if (stormborn)
