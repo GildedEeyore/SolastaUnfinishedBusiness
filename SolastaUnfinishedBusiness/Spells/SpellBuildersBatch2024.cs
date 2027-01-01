@@ -836,7 +836,9 @@ internal static partial class SpellBuilders
             powerCrush.AddCustomSubFeatures(new ModifyEffectDescriptionBigbysHand(powerCrush, conditionAttackRoll, CrushKind));
 
             var hand = MonsterDefinitionBuilder
-                .Create(Monster("Golem_Clay"), $"{NAME}Hand{level}")
+                // no hand model exists in the game: the translucent Spectral Spider (a crawling, many-fingered
+                // shape) stands in for the spectral hand
+                .Create(MonsterDefinitions.SpectralSpider, $"{NAME}Hand{level}")
                 .SetOrUpdateGuiPresentation($"{NAME}Spirit", Category.Monster)
                 .SetFeatures(
                     BuildSummonSpiritInitiative(NAME), FeatureDefinitionMoveModes.MoveModeMove12,
