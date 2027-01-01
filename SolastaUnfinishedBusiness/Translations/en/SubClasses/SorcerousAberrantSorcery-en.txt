@@ -1,7 +1,5 @@
 Condition/&ConditionSorcerousAberrantSorcerySeeTheInvisibleDescription=You can see any Invisible creature within 60 feet of yourself.
 Condition/&ConditionSorcerousAberrantSorcerySeeTheInvisibleTitle=See the Invisible
-Condition/&ConditionSorcerousAberrantSorceryTelepathicLinkDescription=This creature is connected to a sorcerer's mind by a telepathic link.
-Condition/&ConditionSorcerousAberrantSorceryTelepathicLinkTitle=Telepathic Link
 Condition/&ConditionSorcerousAberrantSorceryWormlikeMovementDescription=Your body is slimy and pliable, so you can't be Restrained.
 Condition/&ConditionSorcerousAberrantSorceryWormlikeMovementTitle=Wormlike Movement
 Feature/&AutoPreparedSpellsSorcerousAberrantSorceryDescription=When you reach a Sorcerer level specified below, you thereafter always have the listed spells prepared. You also know the Mind Sliver cantrip.\n• 3rd: Command, Calm Emotions, See Invisibility, Dissonant Whispers\n• 5th: Fear, Hypnotic Pattern\n• 7th: Black Tentacles, Confusion\n• 9th: Dominate Person, Telekinesis
@@ -40,8 +38,6 @@ Feature/&PowerSorcerousAberrantSorceryRevelationSeeTheInvisibleDescription=Spend
 Feature/&PowerSorcerousAberrantSorceryRevelationSeeTheInvisibleTitle=See the Invisible
 Feature/&PowerSorcerousAberrantSorceryRevelationWormlikeMovementDescription=Spend 1 Sorcery Point to become slimy and pliable for 10 minutes, so that you can't be Restrained.
 Feature/&PowerSorcerousAberrantSorceryRevelationWormlikeMovementTitle=Wormlike Movement
-Feature/&PowerSorcerousAberrantSorceryTelepathicSpeechDescription=As a Bonus Action, you form a telepathic connection between your mind and the mind of a creature you can see within 30 feet. The connection lasts for a number of minutes equal to your Sorcerer level.
-Feature/&PowerSorcerousAberrantSorceryTelepathicSpeechTitle=Telepathic Speech
 Feature/&PowerSorcerousAberrantSorceryWarpingImplosionBlastDescription=The space-warping blast of Warping Implosion.
 Feature/&PowerSorcerousAberrantSorceryWarpingImplosionBlastTitle=Warping Implosion Blast
 Feature/&PowerSorcerousAberrantSorceryWarpingImplosionDescription=You teleport to an unoccupied space you can see within 120 feet, and each enemy within 30 feet of the space you left takes 3d10 Force damage (Strength save for half) and is pulled toward that space on a failed save.

@@ -926,7 +926,7 @@ internal static class CombatMagicItemsContext
 
         featureReaction.AddCustomSubFeatures(new PhysicalAttackFinishedOnMeDazzlingWeapon(powerDazzle));
 
-        foreach (var (weaponName, weapon) in DazzlingWeaponTypes)
+        foreach (var (weaponName, weapon) in CustomWeaponsContext.WithAllMartialWeapons(DazzlingWeaponTypes))
         {
             var item = ItemDefinitionBuilder
                 .Create(weapon, $"{DazzlingWeaponName}{weaponName}")

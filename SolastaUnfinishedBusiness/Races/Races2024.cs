@@ -692,6 +692,17 @@ internal static class Races2024Builder
     // Reborn (Ravenloft: The Horrors Within)
     //
 
+    // one feature per damage type with the damage type in its title, so the Strange Endurance choice is readable
+    private static FeatureDefinition RebornResist(string damageType, string name)
+    {
+        return FeatureDefinitionDamageAffinityBuilder
+            .Create($"DamageAffinityReborn{name}Resistance{Suffix}")
+            .SetGuiPresentation(Category.Feature)
+            .SetDamageAffinityType(DamageAffinityType.Resistance)
+            .SetDamageType(damageType)
+            .AddToDB();
+    }
+
     private static void LoadReborn()
     {
         var powerPastLife = FeatureDefinitionPowerBuilder
@@ -709,7 +720,10 @@ internal static class Races2024Builder
             .Create($"FeatureSetRebornStrangeEndurance{Suffix}")
             .SetGuiPresentation(Category.Feature)
             .SetMode(FeatureDefinitionFeatureSet.FeatureSetMode.Exclusion)
-            .AddFeatureSet(Resist(DamageTypePoison), Resist(DamageTypeCold), Resist(DamageTypeNecrotic))
+            .AddFeatureSet(
+                RebornResist(DamageTypePoison, "Poison"),
+                RebornResist(DamageTypeCold, "Cold"),
+                RebornResist(DamageTypeNecrotic, "Necrotic"))
             .AddToDB();
 
         var race = NewRace(Human, "Reborn", true,

@@ -52,31 +52,6 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
             .SetBonusCantrips(SpellsContext.MindSpike)
             .AddToDB();
 
-        // Telepathic Speech (the telepathic connection is a condition on the creature, lasting a number of minutes
-        // equal to your Sorcerer level)
-
-        var conditionTelepathicLink = ConditionDefinitionBuilder
-            .Create($"Condition{Name}TelepathicLink")
-            .SetGuiPresentation(Category.Condition, ConditionDefinitions.ConditionBranded)
-            .SetPossessive()
-            .AddToDB();
-
-        var powerTelepathicSpeech = FeatureDefinitionPowerBuilder
-            .Create($"Power{Name}TelepathicSpeech")
-            .SetGuiPresentation(Category.Feature, DetectEvilAndGood)
-            .SetUsesFixed(ActivationTime.BonusAction)
-            .SetEffectDescription(
-                EffectDescriptionBuilder
-                    .Create()
-                    .SetDurationData(DurationType.Minute, 1)
-                    .SetTargetingData(Side.All, RangeType.Distance, 6, TargetType.IndividualsUnique)
-                    .SetEffectForms(EffectFormBuilder.ConditionForm(conditionTelepathicLink))
-                    .SetParticleEffectParameters(DetectEvilAndGood)
-                    .Build())
-            .AddToDB();
-
-        powerTelepathicSpeech.AddCustomSubFeatures(new ModifyEffectDescriptionTelepathicSpeech(powerTelepathicSpeech));
-
         // LEVEL 06
 
         // Psionic Sorcery (Tier 2: one power per Psionic Spell that spends Sorcery Points equal to its level)
@@ -232,7 +207,7 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
         Subclass = CharacterSubclassDefinitionBuilder
             .Create(Name)
             .SetGuiPresentation(Category.Subclass, Sprites.GetSprite(Name, Resources.SorcerousAberrantSorcery, 256))
-            .AddFeaturesAtLevel(1, autoPreparedSpells, bonusCantripMindSliver, powerTelepathicSpeech)
+            .AddFeaturesAtLevel(1, autoPreparedSpells, bonusCantripMindSliver)
             .AddFeaturesAtLevel(6, powerPsionicSorcery, featureSetPsychicDefenses)
             .AddFeaturesAtLevel(14, featureSetRevelation)
             .AddFeaturesAtLevel(18, featureSetImplosion)
@@ -272,27 +247,6 @@ public sealed class SorcerousAberrantSorcery : AbstractSubclass
                     .SetParticleEffectParameters(particle)
                     .Build())
             .AddToDB();
-    }
-
-    private sealed class ModifyEffectDescriptionTelepathicSpeech(FeatureDefinitionPower power)
-        : IModifyEffectDescription
-    {
-        public bool IsValid(BaseDefinition definition, RulesetCharacter character, EffectDescription effectDescription)
-        {
-            return definition == power;
-        }
-
-        public EffectDescription GetEffectDescription(
-            BaseDefinition definition,
-            EffectDescription effectDescription,
-            RulesetCharacter character,
-            RulesetEffect rulesetEffect)
-        {
-            effectDescription.durationParameter =
-                character.GetClassLevel(CharacterClassDefinitions.Sorcerer);
-
-            return effectDescription;
-        }
     }
 
     private sealed class WarpingImplosionBehavior(FeatureDefinitionPower powerBlast)

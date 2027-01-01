@@ -132,6 +132,8 @@ internal static class FeatsContext
         // handle Half Attributes subgroups special case
         SwitchHalfAttributes(Main.Settings.FeatGroupEnabled.Contains("FeatGroupHalfAttributes"));
 
+        EnableEpicBoonsOnce();
+
         // avoids restart on level up UI
         GuiWrapperContext.RecacheFeats();
 
@@ -139,6 +141,41 @@ internal static class FeatsContext
         SwitchFirstLevelTotalFeats();
         SwitchEveryFourLevelsFeats();
         SwitchEveryFourLevelsFeats(true);
+    }
+
+    // the Epic Boons are new, so settings saved before they existed have them switched off and the level 19
+    // feat choice shows nothing. Switch them on one time; afterwards the player's own choice is respected
+    private static void EnableEpicBoonsOnce()
+    {
+        foreach (var name in Feats2024Extra.BoonFeatNames)
+        {
+            if (Main.Settings.FeatsEnabledByDefaultOnce.Contains(name))
+            {
+                continue;
+            }
+
+            Main.Settings.FeatsEnabledByDefaultOnce.Add(name);
+
+            var feat = Feats.FirstOrDefault(x => x.Name == name);
+
+            if (feat)
+            {
+                Main.Settings.FeatEnabled.TryAdd(name);
+                UpdateFeatsVisibility(feat, false);
+
+                continue;
+            }
+
+            var group = FeatGroups.FirstOrDefault(x => x.Name == name);
+
+            if (!group)
+            {
+                continue;
+            }
+
+            Main.Settings.FeatGroupEnabled.TryAdd(name);
+            UpdateFeatGroupsVisibility(group);
+        }
     }
 
     private static void LoadFeat([NotNull] FeatDefinition featDefinition)

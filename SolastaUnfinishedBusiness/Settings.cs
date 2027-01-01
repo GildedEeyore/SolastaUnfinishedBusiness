@@ -496,6 +496,7 @@ public class Settings : UnityModManager.ModSettings
     public List<string> FeatEnabled { get; } = [];
     public int FeatGroupSliderPosition { get; set; } = ModUi.DontDisplayDescription;
     public List<string> FeatGroupEnabled { get; } = [];
+    public List<string> FeatsEnabledByDefaultOnce { get; } = [];
     public int FightingStyleSliderPosition { get; set; } = ModUi.DontDisplayDescription;
     public List<string> FightingStyleEnabled { get; } = [];
     public int InvocationSliderPosition { get; set; } = ModUi.DontDisplayDescription;

@@ -23,6 +23,9 @@ namespace SolastaUnfinishedBusiness.Feats;
 // Their ability score increase goes up to 30, so it raises the maximum of the score as well.
 internal static partial class Feats2024Extra
 {
+    // every Epic Boon feat and group, enabled once for existing settings so the level 19 choice is not empty
+    internal static readonly List<string> BoonFeatNames = ["FeatGroupEpicBoon"];
+
     private static readonly string[] AllAbilities = ["Str", "Dex", "Con", "Int", "Wis", "Cha"];
     private static readonly Dictionary<string, FeatureDefinition> BoonAsiFeatures = new();
 
@@ -110,6 +113,8 @@ internal static partial class Feats2024Extra
         }
 
         feats.AddRange(variants);
+        BoonFeatNames.AddRange(variants.Select(x => x.Name));
+        BoonFeatNames.Add($"FeatGroupBoonOf{name}");
 
         return Feats2024Set.Add(GroupFeats.MakeGroupWithPreRequisite(
             $"FeatGroupBoonOf{name}", $"BoonOf{name}", IsLevel19, [.. variants]));
