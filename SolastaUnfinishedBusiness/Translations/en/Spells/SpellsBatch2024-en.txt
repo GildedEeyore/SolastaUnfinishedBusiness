@@ -124,5 +124,5 @@ Spell/&SummonFiendDevilTitle=Devil Spirit
 Spell/&SummonFiendTitle=Summon Fiend
 Spell/&SummonFiendYugolothDescription=Summon a Yugoloth Fiendish spirit: 60 hit points plus 15 for each slot level above 6th. It attacks with Claws.
 Spell/&SummonFiendYugolothTitle=Yugoloth Spirit
-Spell/&TsunamiDescription=A wall of water up to 100 feet long sweeps the area for 10 minutes. Creatures in its area make a Strength saving throw, taking 6d10 bludgeoning damage on a failure, or half on a success, and are pushed away. The area is difficult terrain.
+Spell/&TsunamiDescription=A wall of water up to 300 feet long and 50 feet thick sweeps the area for 10 minutes. Creatures in its area make a Strength saving throw, taking 6d10 bludgeoning damage on a failure, or half on a success, and are pushed away. The area is difficult terrain.
 Spell/&TsunamiTitle=Tsunami

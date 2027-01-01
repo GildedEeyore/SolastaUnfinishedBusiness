@@ -430,6 +430,7 @@ internal static partial class SpellBuilders
         SpellDefinition particles,
         bool blocking,
         int length,
+        int thickness,
         params EffectForm[] damageForms)
     {
         // the wall reuses the Wall of Force proxy and blocking, like Wall of Ice
@@ -469,7 +470,7 @@ internal static partial class SpellBuilders
                 EffectDescriptionBuilder
                     .Create()
                     .SetDurationData(DurationType.Minute, 10)
-                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.WallLine, length, 2)
+                    .SetTargetingData(Side.All, RangeType.Distance, 24, TargetType.WallLine, length, thickness)
                     .SetSavingThrowData(false, AttributeDefinitions.Dexterity, false,
                         EffectDifficultyClassComputation.SpellCastingFeature)
                     .SetEffectForms([.. forms])
@@ -491,7 +492,7 @@ internal static partial class SpellBuilders
         }
 
         return BuildWall(
-            "PrismaticWall", 9, SchoolOfMagicDefinitions.SchoolAbjuration, Resources.PrismaticWall, PrismaticSpray, true, 20,
+            "PrismaticWall", 9, SchoolOfMagicDefinitions.SchoolAbjuration, Resources.PrismaticWall, PrismaticSpray, true, 20, 2,
             Layer(DamageTypeFire), Layer(DamageTypeAcid), Layer(DamageTypeLightning), Layer(DamageTypePoison),
             Layer(DamageTypeCold));
     }
@@ -499,7 +500,7 @@ internal static partial class SpellBuilders
     internal static SpellDefinition BuildTsunami()
     {
         var spell = BuildWall(
-            "Tsunami", 8, SchoolOfMagicDefinitions.SchoolConjuration, Resources.Tsunami, SleetStorm, false, 20,
+            "Tsunami", 8, SchoolOfMagicDefinitions.SchoolConjuration, Resources.Tsunami, SleetStorm, false, 60, 10,
             EffectFormBuilder
                 .Create()
                 .HasSavingThrow(EffectSavingThrowType.HalfDamage)
