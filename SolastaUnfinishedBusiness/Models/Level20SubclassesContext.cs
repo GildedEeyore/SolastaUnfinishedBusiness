@@ -868,9 +868,6 @@ internal static class Level20SubclassesContext
 
         OathOfDevotion.FeatureUnlocks.Add(new FeatureUnlockByLevel(powerOathOfDevotionHolyNimbus, 20));
 
-        // 2024 version of Holy Nimbus
-        SubclassEditionPaladin.RegisterHolyNimbus2024(
-            powerOathOfDevotionHolyNimbus, powerOathOfDevotionHolyNimbusLight);
 
         //
         // Oath of Judgement

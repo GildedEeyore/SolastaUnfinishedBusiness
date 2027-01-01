@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -801,14 +801,14 @@ public static class GameLocationBattleManagerPatcher
                             attacker, downedCreature, owner, rulesetAttackMode, activeEffect);
             if (__instance.Battle != null && attacker.IsOppositeSide(downedCreature.Side))
             {
-                //PATCH: Support for `IOnAllyReducedToZeroHp` feature
+                //PATCH: Support for `IOnSideAllyReducedToZeroHp` feature
                 foreach (var owner in __instance.Battle
                              .GetContenders(downedCreature, isOppositeSide: false, excludeSelf: false))
                 {
-                    foreach (var onAllyReducedToZeroHp in
-                             owner.RulesetActor.GetSubFeaturesByType<IOnAllyReducedToZeroHp>())
+                    foreach (var onSideAllyReducedToZeroHp in
+                             owner.RulesetActor.GetSubFeaturesByType<IOnSideAllyReducedToZeroHp>())
                     {
-                        yield return onAllyReducedToZeroHp.HandleAllyReducedToZeroHp(attacker, downedCreature, owner);
+                        yield return onSideAllyReducedToZeroHp.HandleSideAllyReducedToZeroHp(attacker, downedCreature, owner);
                     }
                 }
             }

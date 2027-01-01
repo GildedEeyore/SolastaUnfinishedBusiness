@@ -1280,9 +1280,6 @@ internal static partial class SubclassEditionContext
                 }
             }
 
-            // Smite of Protection (15)
-            GetOrCreateSwap(devotion).Only2024.Add(
-                new FeatureUnlockByLevel(SubclassEditionPaladin.BuildSmiteOfProtection(), 15));
             // 2024: Smite of Protection (15) and the 2024 Holy Nimbus (20, with its slot restore) replace the
             // 2014 Holy Nimbus
             SubclassEditionPaladin.Build();

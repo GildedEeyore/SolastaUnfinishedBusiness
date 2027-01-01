@@ -325,9 +325,9 @@ public sealed class PathOfTheZealot : AbstractSubclass
 
     // Revivification sets the Hit Points of a creature at 0 to the Barbarian level
     private sealed class OnAllyReducedToZeroHpRevivification(ConditionDefinition conditionRageOfTheGods)
-        : IOnAllyReducedToZeroHp
+        : IOnSideAllyReducedToZeroHp
     {
-        public IEnumerator HandleAllyReducedToZeroHp(
+        public IEnumerator HandleSideAllyReducedToZeroHp(
             GameLocationCharacter attacker,
             GameLocationCharacter downedCreature,
             GameLocationCharacter owner)
