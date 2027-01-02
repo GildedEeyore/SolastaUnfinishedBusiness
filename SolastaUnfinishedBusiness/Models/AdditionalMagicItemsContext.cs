@@ -472,9 +472,13 @@ internal static class AdditionalMagicItemsContext
             .MakeMagical()
             .SetRequiresIdentification(false)
             .RequireAttunement(Sorcerer)
+            // held in a hand, or carried in the utility slot where the component pouch goes
             .SetSlotTypes(
-                SlotTypeDefinitions.MainHandSlot, SlotTypeDefinitions.OffHandSlot, SlotTypeDefinitions.ContainerSlot)
-            .SetSlotsWhereActive(SlotTypeDefinitions.MainHandSlot, SlotTypeDefinitions.OffHandSlot)
+                SlotTypeDefinitions.MainHandSlot, SlotTypeDefinitions.OffHandSlot,
+                GetDefinition<SlotTypeDefinition>("UtilitySlot"), SlotTypeDefinitions.ContainerSlot)
+            .SetSlotsWhereActive(
+                SlotTypeDefinitions.MainHandSlot, SlotTypeDefinitions.OffHandSlot,
+                GetDefinition<SlotTypeDefinition>("UtilitySlot"))
             .SetGold(4000)
             .SetStaticProperties(
                 BuildFrom(featureTentacle, false),
