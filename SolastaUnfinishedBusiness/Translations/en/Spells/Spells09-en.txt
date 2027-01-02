@@ -42,6 +42,7 @@ Spell/&WishDescription=Wish is the mightiest spell a mortal can cast. By simply 
 Spell/&WishDirgeTitle=Wish: Dirge
 Spell/&WishDisintegrateTitle=Wish: Disintegrate
 Spell/&WishDraconicTransformationTitle=Wish: Draconic Transformation
+Spell/&WishForcecageTitle=Wish: Forcecage
 Spell/&WishFracturedAwarenessTitle=Wish: Fractured Awareness
 Spell/&WishGlobeOfInvulnerabilityTitle=Wish: Globe of Invulnerability
 Spell/&WishGreaterRestorationTitle=Wish: Greater Restoration

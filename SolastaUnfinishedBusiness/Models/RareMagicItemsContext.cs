@@ -497,6 +497,8 @@ internal static class RareMagicItemsContext
 
         var conditionNames = conditions.Select(x => x.Name).ToArray();
         var properties = new List<ItemPropertyDescription> { BuildFrom(chargesPower, false) };
+        // the element choices are functions of the rune, so they show when the item is used
+        var elementFunctions = new List<DeviceFunctionDescription>();
 
         for (var i = 0; i < RuneTypes.Length; i++)
         {
@@ -524,7 +526,10 @@ internal static class RareMagicItemsContext
                 .AddCustomSubFeatures(ValidatorsValidatePowerUse.HasNoneOfConditions(conditionNames))
                 .AddToDB();
 
-            properties.Add(BuildFrom(power, false));
+            elementFunctions.Add(new DeviceFunctionDescriptionBuilder()
+                .SetUsage(useAffinity: DeviceFunctionDescription.FunctionUseAffinity.AtWill)
+                .SetPower(power)
+                .Build());
         }
 
         var featureRune = FeatureDefinitionBuilder
@@ -550,7 +555,7 @@ internal static class RareMagicItemsContext
                     .SetChargesCapitalNumber(6)
                     .SetRecharge(RechargeRate.Dawn, 1, DieType.D6)
                     .SetOutOfChargesConsequence(EquipmentDefinitions.ItemOutOfCharges.Persist)
-                    .AddFunctions(ChargePowerFunction(chargesPower, 1))
+                    .AddFunctions([ChargePowerFunction(chargesPower, 1), .. elementFunctions])
                     .Build())
             .SetStaticProperties([.. properties])
             .AddToDB();
