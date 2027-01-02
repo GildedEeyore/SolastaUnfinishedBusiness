@@ -172,6 +172,12 @@ internal static class CustomWeaponsContext
     // the listed weapons plus the standard item of every other Martial weapon type in the game (vanilla and custom:
     // Pike, Halberd, Scimitar, Hand Crossbow, Heavy Crossbow...), so magic weapons can be made for any of them.
     // The names of the listed weapons are kept as they are, so existing items are unchanged
+    private static readonly HashSet<string> MartialWeaponNamesWithText =
+    [
+        "Battleaxe", "Greataxe", "Greatsword", "HeavyCrossbow", "Longbow", "Longsword", "Maul", "Morningstar", "Rapier",
+        "Scimitar", "Shortsword", "Warhammer", "Halberd", "Pike", "LongMace", "HandXbow", "Katana"
+    ];
+
     internal static List<(string name, ItemDefinition definition)> WithAllMartialWeapons(
         IEnumerable<(string name, ItemDefinition definition)> listed)
     {
@@ -181,7 +187,13 @@ internal static class CustomWeaponsContext
                      .Where(x => x.WeaponCategory == EquipmentDefinitions.MartialWeaponCategory)
                      .OrderBy(x => x.Name))
         {
-            var item = GetStandardWeaponOfType(weaponType.Name);
+            // a plain, non magical item of the type: some magic items (Longbow of Perfection) carry the Standard tag
+            var item = DatabaseRepository.GetDatabase<ItemDefinition>().GetAllElements()
+                .Where(x =>
+                    x.ItemTags.Contains(TagsDefinitions.ItemTagStandard) && x.IsWeapon &&
+                    x.WeaponDescription.WeaponTypeDefinition == weaponType)
+                .OrderBy(x => x.Magical || x.Name.Contains('_'))
+                .FirstOrDefault();
 
             if (!item || result.Any(x => x.definition == item))
             {
@@ -190,7 +202,9 @@ internal static class CustomWeaponsContext
 
             var name = item.Name.StartsWith("CE") ? item.Name.Substring(2) : item.Name;
 
-            if (result.Any(x => x.name == name))
+            // only the weapons the item translations cover: anything else would show a raw key as its name
+            if (!MartialWeaponNamesWithText.Contains(name) ||
+                result.Any(x => x.name == name))
             {
                 continue;
             }

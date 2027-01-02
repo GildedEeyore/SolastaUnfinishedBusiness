@@ -56,14 +56,17 @@ public static partial class Tabletop2024Context
         var actionAffinityNoAttacks = FeatureDefinitionActionAffinityBuilder
             .Create($"ActionAffinity{PackName}NoAttacks")
             .SetGuiPresentationNoContent(true)
+            .SetAllowedActionTypes(false, false, true, false, false, true)
             .SetForbiddenActions(
                 ActionDefinitions.Id.AttackMain, ActionDefinitions.Id.AttackOff,
-                ActionDefinitions.Id.AttackOpportunity)
+                ActionDefinitions.Id.AttackOpportunity, ActionDefinitions.Id.Dodge, ActionDefinitions.Id.Ready,
+                ActionDefinitions.Id.HideMain, ActionDefinitions.Id.HideBonus, ActionDefinitions.Id.DashMain, ActionDefinitions.Id.DashBonus,
+                ActionDefinitions.Id.Shove, ActionDefinitions.Id.ShoveBonus, ActionDefinitions.Id.DisengageMain, ActionDefinitions.Id.DisengageBonus)
             .AddToDB();
 
         var pack = MonsterDefinitionBuilder
             .Create(MonsterDefinitions.KindredSpiritWolf, PackName)
-            .SetGuiPresentation(Category.Monster)
+            .SetOrUpdateGuiPresentation(Category.Monster)
             .SetFeatures(
                 featureInitiative, _featurePackAura, actionAffinityNoAttacks,
                 FeatureDefinitionMoveModes.MoveModeMove6,
