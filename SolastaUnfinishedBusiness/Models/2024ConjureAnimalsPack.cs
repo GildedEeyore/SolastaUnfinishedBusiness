@@ -66,7 +66,7 @@ public static partial class Tabletop2024Context
 
         var pack = MonsterDefinitionBuilder
             .Create(MonsterDefinitions.KindredSpiritWolf, PackName)
-            .SetGuiPresentation(Category.Monster)
+            .SetOrUpdateGuiPresentation(Category.Monster)
             .SetFeatures(
                 featureInitiative, _featurePackAura, actionAffinityNoAttacks,
                 FeatureDefinitionMoveModes.MoveModeMove6,
